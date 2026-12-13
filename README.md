@@ -1,163 +1,173 @@
-# 🌍 Wanderlust Voyage AI — AgentTravelPlanner ✈️
-
 <div align="center">
+
+# 🌍 Wanderlust Voyage AI
 
 ![Wanderlust Voyage AI Banner](https://images.unsplash.com/photo-1507525428034-b723cf961d3e?q=80&w=1920&auto=format&fit=crop)
 
-### **Autonomous 32-Agent Travel, Hybrid Search & Agentic Commerce Platform (`V11.0`)**
-*Powered by **32 Cooperating AI Agents**, **Elasticsearch 8.15 Hybrid Search (BM25 + 768d kNN RRF)**, **Vision Lookbook Matching**, **ACP/UCP Delegated Checkout**, **Proactive Fare Radar**, **Post-Booking Price Drop Guard (`₪`)**, **Personal RAG**, **FastMCP (11 Tools)**, **Next.js 15 (BiDi RTL/LTR)** & **FastAPI**.*
+### **Autonomous 33-Agent Travel, Hybrid Search, Agentic Commerce & Telegram-to-Email Platform (`V12.0`)**
+
+*Spec-First multi-agent travel intelligence powered by **33 Cooperating AI Agents**, **Elasticsearch 8 Hybrid Search (BM25 + 768d kNN RRF)**, **Telegram-to-Email Vacation Bot (`@wanderlust_voyage_ai_bot`)**, **ACP/UCP Delegated Commerce**, **Vision Lookbook Matching**, **Next.js 15 (BiDi RTL/LTR)** & **FastAPI**.*
 
 [![CI - Multi-Agent Travel Planner](https://github.com/IDAN2468D/wanderlust-voyage-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/IDAN2468D/wanderlust-voyage-ai/actions/workflows/ci.yml)
-[![Next.js](https://img.shields.io/badge/Next.js-15.5-black?style=for-the-badge&logo=next.js)](https://nextjs.org/)
-[![React](https://img.shields.io/badge/React-19.0-61DAFB?style=for-the-badge&logo=react)](https://react.dev/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?style=for-the-badge&logo=fastapi)](https://fastapi.tiangolo.com/)
-[![Elasticsearch 8](https://img.shields.io/badge/Elasticsearch-8.15_Hybrid_kNN-005571?style=for-the-badge&logo=elasticsearch)](https://www.elastic.co/)
-[![Google Gemini](https://img.shields.io/badge/Google_Gemini-2.0%20%2F%202.5-4285F4?style=for-the-badge&logo=google)](https://ai.google.dev/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791?style=for-the-badge&logo=postgresql)](https://www.postgresql.org/)
-[![Zod](https://img.shields.io/badge/Zod-4.x_Validation-3E67B1?style=for-the-badge)](https://zod.dev/)
-[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker)](https://www.docker.com/)
+[![Next.js 15](https://img.shields.io/badge/Next.js-15-000000?style=for-the-badge&logo=next.js&logoColor=white)](https://nextjs.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![Elasticsearch 8](https://img.shields.io/badge/Elasticsearch-8.15_Hybrid_kNN-005571?style=for-the-badge&logo=elasticsearch&logoColor=white)](https://www.elastic.co/)
+[![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-336791?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![Docker & Kubernetes](https://img.shields.io/badge/Docker_%26_Kubernetes-Ready-2496ED?style=for-the-badge&logo=kubernetes&logoColor=white)](k8s/)
+[![Resend](https://img.shields.io/badge/Resend-RTL_Email-111111?style=for-the-badge&logo=resend&logoColor=white)](https://resend.com/)
+[![Telegram Bot API](https://img.shields.io/badge/Telegram_Bot_API-@wanderlust__voyage__ai__bot-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://core.telegram.org/bots/api)
+[![Pytest 94/94](https://img.shields.io/badge/Pytest-94%2F94_Passing-2EA44F?style=for-the-badge&logo=pytest&logoColor=white)](#-testing--verification)
 
-[🚀 Quick Start](#-getting-started) • [🔍 Elasticsearch 8 Hybrid](#-elasticsearch-8-hybrid-vacation-search-v110) • [🤖 32 Agents](#-the-32-autonomous-ai-agents) • [🏗️ Architecture](#️-architecture--dataflow) • [📡 API Reference](#-api-endpoints) • [🧪 Verification](#-testing--verification)
+[🏗️ Architecture](#️-architecture) • [✨ Feature Highlights](#-feature-highlights) • [🤖 33 Agents](#-33-agent-ecosystem) • [🚀 Quick Start](#-quick-start) • [📡 API Reference](#-api-endpoints) • [🔐 Environment Variables](#-environment-variables) • [🧪 Testing](#-testing--verification)
 
-[🌐 Local Frontend](http://localhost:3000) • [🛰️ Discover Hub](http://localhost:3000/discover) • [⚡ Live Render API](https://wanderlust-voyage-ai.onrender.com) • [📚 Swagger Docs](https://wanderlust-voyage-ai.onrender.com/docs) • [🧭 Agent Registry (32)](.agents/agents.json)
+[🌐 Live Frontend](https://wanderlust-frontend-rvw9.onrender.com) • [⚡ Live Render API](https://wanderlust-voyage-ai.onrender.com) • [📚 Swagger Docs](https://wanderlust-voyage-ai.onrender.com/docs) • [🧭 Agent Registry (33)](.agents/agents.json)
 
 </div>
 
 ---
 
-## 🌟 Platform Overview
-
-**Wanderlust Voyage AI (`V11.0`)** replaces dozens of hours of manual flight hunting, hotel cross-checking, Kosher/Shabbat verification, currency math, and itinerary building with a **Spec-First 5-Layer Autonomous Swarm of 32 Specialist, Meta, Commerce & Search Agents**.
-
-| Release Track | Headline Capabilities |
-|---|---|
-| **V11.0 — Elasticsearch 8 Hybrid Search** | **`wanderlust_vacations_v1`** bilingual index combining fuzzy **BM25 + 768d Cosine kNN** via **Reciprocal Rank Fusion (`RRF k=60`)**, `<15ms` Edge N-Gram autocomplete, live faceted aggregations, and `geo_point` proximity filtering (`Agent #32`). |
-| **V10.0 (Track H) — Agentic Commerce & Proactive AI** | Signed **ACP/UCP** external AI commerce gateway (`/.well-known/agent-commerce.json`), natural-language **Proactive Travel Interests Radar**, **Screenshot-to-Trip** pixel/EXIF vision lookbook (`-10%` bundles), **14/30d Price Drop Guard (`₪`)**, and 1-click **Sidekick Pulse**. |
-| **V8–V9 — Domain Safety, Shabbat & Persistence** | Live **Ben Gurion (TLV)** holiday & baggage board, stateful **Day Re-Planner**, **Group Split & Voting**, **Shabbat/Halacha walking radius**, **Personal Owner-Scoped RAG**, **Trip Critic Self-Repair Gate**, and **Offline IndexedDB Vault**. |
-
----
-
-## 🔍 Elasticsearch 8 Hybrid Vacation Search (`V11.0`)
-
-Powered by [`elasticsearch_catalog.py`](backend/app/tools/elasticsearch_catalog.py), [`elasticsearch_vacation_tools.py`](backend/app/tools/elasticsearch_vacation_tools.py), and [`ElasticVacationSearchModal.tsx`](frontend/components/track-h/ElasticVacationSearchModal.tsx):
-
-- **🧠 Hybrid RRF Fusion (`BM25 + 768d kNN`):** Dual-leg scoring over `wanderlust_vacations_v1` fusing bilingual fuzzy keyword matching (`fuzziness: AUTO`) and 768-dimensional `dense_vector` semantic similarity (`gemini-embedding-001` with offline Hebrew/English concept projection) via `RRF (k=60)`.
-- **⚡ Sub-15ms Bilingual Autocomplete:** Custom `edge_ngram` + `search_as_you_type` analyzer predicting cities, IATA codes (`TLV`, `CDG`, `JTR`, `BUD`, `ZRH`), hotels, and vibes in Hebrew and English as you type.
-- **🎛️ Live Faceted Aggregations:** Dynamic facet counts across trip styles (`ROMANTIC`, `SNOW_ALPINE`, `WELLNESS_SPA`, `KOSHER_FRIENDLY`, `CULINARY`, `BEACH_LUXURY`, `FAMILY`), star ratings, price ceiling in **ILS (`₪`)**, and Shabbat compatibility.
-- **📍 `geo_point` Landmark Proximity & Radius Filter:** Filter and distance-sort resorts within radius (`km`) of iconic anchors (e.g., Eiffel Tower, Matterhorn, Oia Cliffs, Danube Parliament, Western Wall) using ES `geo_distance` & Haversine telemetry.
-- **🛡️ Zero-Downtime Hybrid Fallback:** Automatically switches between a live **Elasticsearch 8.15** cluster (`AsyncElasticsearch`) and a deterministic **In-Memory 768d Hybrid Engine** so local dev, Render, and tests stay 100% green even without an active container.
-
----
-
-## ✨ Core Platform Capabilities
-
-- **⚡ Transparent Real-Time SSE Streaming:** Live multi-agent deliberation cards (`AgentStreamLogs.tsx`) stream orchestrator, domain, critic, and `[STAGE: TRACK_H_COMMERCE]` milestones without static spinners.
-- **📸 Screenshot-to-Trip Vision Matcher:** Upload screenshots or paste image URLs; decodes base64/pixel EXIF GPS + visual palette & scene heuristics to generate interactive `(x, y, w, h)` bounding-box hotspots, `-10%` bundles, and `fit_accuracy_pct` suitability checks.
-- **🌐 BiDi Localization (`HE` RTL ↔ `EN` LTR) & Self-Hosted Typography:** Instant direction & language switch (`LocaleContext.tsx`), Israeli `DD/MM/YYYY` formatting, tri-currency FX (`₪ ILS`, `$ USD`, `€ EUR`), and bundled `@fontsource-variable/heebo` + `@fontsource-variable/frank-ruhl-libre`.
-- **🔄 Co-Pilot Day Re-Planner & Geo Map:** Pin favorite days, swap individual morning/afternoon/evening slots with structured cost diffs, and preview walking radiuses around Chabad houses.
-- **💳 Sandbox Checkout, Offline Vault & Google Workspace:** Supports Visa/MC (16 digits), Amex (15 digits), Isracard (8–9 digits), `bit`, 1-click Luhn-valid demo autofill, automatic 30-day Price Guard enrollment, IndexedDB offline pass storage (`offlineVault.ts`), `.ics` calendar packs, and Gmail/Docs exports.
-
----
-
-## 🤖 The 32 Autonomous AI Agents
-
-All **32 agents** are formally registered in [`.agents/agents.json`](.agents/agents.json) and enforced by [`.agents/scripts/verify_agent_suite.py`](.agents/scripts/verify_agent_suite.py):
-
-<details open>
-<summary><strong>🏛️ Core, Domain & Reasoning Specialists (#1–#16)</strong></summary>
-
-| # | Agent | Codename | Module | Responsibility |
-|---:|---|---|---|---|
-| 1 | 🧭 **Master Orchestrator** | `wanderlust-orchestrator` | [`orchestrator.py`](backend/app/agents/orchestrator.py) | Coordinates sub-agents, streams SSE deliberation, and synthesizes full itineraries. |
-| 2 | 🛫 **TLV Holiday Flight Specialist** | `tlv-holiday-flight-specialist` | [`tlv_flight_board_tools.py`](backend/app/tools/tlv_flight_board_tools.py) | Ben Gurion holiday schedules, Shabbat/Chag conflicts, full baggage math & BOI FX. |
-| 3 | ✈️ **Flight Specialist** | `flight-specialist` | [`flight_tools.py`](backend/app/tools/flight_tools.py) | Evaluates routes, layovers, airline blocks, and true airfare pricing. |
-| 4 | 🏨 **Places & Hotel Specialist** | `places-specialist` | [`places_tools.py`](backend/app/tools/places_tools.py) | Curates top hotels, landmarks, and restaurants with Nominatim & Maps links. |
-| 5 | ⛅ **Weather & Packing Specialist** | `weather-packing-specialist` | [`weather_tools.py`](backend/app/tools/weather_tools.py) | Open-Meteo forecasts, rain probabilities, and seasonal packing checklists. |
-| 6 | 🛡️ **Safety Advisory Specialist** | `safety-advisory-specialist` | [`safety_tools.py`](backend/app/tools/safety_tools.py) | Passport validity windows, visa policies, embassy hotlines, and health rules. |
-| 7 | 🎭 **Culture & Events Specialist** | `culture-events-specialist` | [`events_tools.py`](backend/app/tools/events_tools.py) | Live seasonal festivals, concerts, sunset spots, and neighborhood gems. |
-| 8 | 💰 **Budget Optimizer** | `budget-optimizer` | [`budget_tools.py`](backend/app/tools/budget_tools.py) | Frankfurter tri-currency FX (`₪`/`$`/`€`) + strict 10% contingency reserve. |
-| 9 | 🚇 **Transit Navigator** | `transit-navigator` | [`transit_tools.py`](backend/app/tools/transit_tools.py) | City transit passes (Navigo, Oyster, Suica), airport trains, and walkability. |
-| 10 | 🍽️ **Culinary & Kosher Specialist** | `culinary-kosher-specialist` | [`culinary_tools.py`](backend/app/tools/culinary_tools.py) | Glatt kosher dining, Chabad centers, street food, and tipping etiquette. |
-| 11 | 🛍️ **Shopping & Tax-Free Specialist** | `shopping-taxfree-specialist` | [`shopping_tools.py`](backend/app/tools/shopping_tools.py) | VAT refund thresholds and airport digital customs kiosks (PABLO, DIVA). |
-| 12 | 📅 **Calendar & Workspace Syncer** | `calendar-workspace-syncer` | [`calendar_tools.py`](backend/app/tools/calendar_tools.py) | RFC 5545 `.ics` itinerary bundles + Google Calendar, Docs & Resend sync. |
-| 13 | 🚨 **Ground Sentinel** | `ground-sentinel` | [`sentinel_tools.py`](backend/app/tools/sentinel_tools.py) | Scans transit strike risks, local scam alerts, and emergency dispatch info. |
-| 14 | 📱 **WhatsApp Concierge Butler** | `whatsapp-concierge-butler` | [`briefing_tools.py`](backend/app/tools/briefing_tools.py) | Formats clean daily WhatsApp-ready briefings with 1-click sharing. |
-| 15 | 🧠 **Knowledge RAG Specialist** | `knowledge-rag-specialist` | [`retriever.py`](backend/app/rag/retriever.py) | Bilingual VectorStore retrieval across travel handbooks and Tax-Free rules. |
-| 16 | 🧩 **Reasoning Audit Specialist** | `reasoning-audit-specialist` | [`reasoning.py`](backend/app/agents/reasoning.py) | 4-stage Chain-of-Thought reasoning over dates, budget, RAG, and pacing. |
-
-</details>
-
-<details open>
-<summary><strong>🛡️ Sprint 8–9 Reliability, Halacha, Concierge & Quality Gate (#17–#25)</strong></summary>
-
-| # | Agent | Codename | Module | Responsibility |
-|---:|---|---|---|---|
-| 17 | 🔄 **Trip Disruption Re-Plan Specialist** | `trip-disruption-replan-specialist` | [`replan_tools.py`](backend/app/tools/replan_tools.py) | Stateful day/slot swapping with real-time budget & calendar diffs. |
-| 18 | ✅ **Trip Critic Meta-Agent** | `trip-critic-meta-agent` | [`critic.py`](backend/app/agents/critic.py) | Mandatory pre-completion audit & auto-repair gate across all invariants. |
-| 19 | 🪪 **Travel Memory Specialist** | `travel-memory-specialist` | [`memory_tools.py`](backend/app/tools/memory_tools.py) | DB-persisted preferences, passport checks, and user-isolated Personal RAG. |
-| 20 | 🕯️ **Shabbat & Halacha Strategist** | `shabbat-halacha-specialist` | [`shabbat_halacha_tools.py`](backend/app/tools/shabbat_halacha_tools.py) | Candle-lighting, Havdalah, Friday 14:00 cutoff, mechanical keys & Eruv radii. |
-| 21 | 👥 **Group Split Specialist** | `group-split-specialist` | [`group_split_tools.py`](backend/app/tools/group_split_tools.py) | Multi-traveler cost splitting (adults/children), voting & Bit settlements. |
-| 22 | 📶 **Connectivity & Mobility Specialist** | `connectivity-mobility-specialist` | [`connectivity_mobility_tools.py`](backend/app/tools/connectivity_mobility_tools.py) | eSIM comparisons plus IDP, ZTL/LEZ zones, highway vignettes & CDW checks. |
-| 23 | ⚖️ **Protection & Rerouting Specialist** | `protection-rerouting-specialist` | [`protection_rerouting_tools.py`](backend/app/tools/protection_rerouting_tools.py) | Travel insurance audits, MCT layover Plan B, Tibi Law & EU261 rights. |
-| 24 | 💎 **Loyalty & Vault Specialist** | `loyalty-vault-specialist` | [`loyalty_vault_tools.py`](backend/app/tools/loyalty_vault_tools.py) | Matmid / Fly Card / Flying Blue redemption valuation & TLV lounge access. |
-| 25 | 🛎️ **Post-Booking Concierge Watchdog** | `post-booking-concierge-watchdog` | [`concierge_tools.py`](backend/app/tools/concierge_tools.py) | T-30d / T-7d / T-24h readiness timelines & DB-backed HITL approvals. |
-
-</details>
-
-<details open>
-<summary><strong>🛰️ Sprint 10–11 Commerce, Vision & Elasticsearch 8 Hybrid Search (#26–#32)</strong></summary>
-
-| # | Agent | Codename | Module | Responsibility |
-|---:|---|---|---|---|
-| 26 | 🌐 **External Agent Handshake (ACP/UCP)** | `external-agent-handshake-specialist` | [`acp_gateway_tools.py`](backend/app/tools/acp_gateway_tools.py) | HMAC-signed commerce manifest, `DelegatedSpendToken` (`₪`) & atomic checkouts. |
-| 27 | 🛰️ **Interests Watchdog Scout** | `interests-watchdog-specialist` | [`interests_scout_tools.py`](backend/app/tools/interests_scout_tools.py) | Monitors Hebrew/English deal wishes with VIP 15-minute auto-reserve holds. |
-| 28 | 📸 **Vision Lookbook Matcher** | `vision-lookbook-specialist` | [`vision_trip_tools.py`](backend/app/tools/vision_trip_tools.py) | Decomposes photos into `(x, y, w, h)` hotspots (`-10%` bundles) & fit scores. |
-| 29 | 🛡️ **Post-Booking Price Drop Guard** | `post-booking-price-guard-specialist` | [`price_guard_tools.py`](backend/app/tools/price_guard_tools.py) | Watches 14/30-day fare & hotel drops and credits `₪ ILS` directly to Wallet. |
-| 30 | ⚡ **Travel Pulse Autopilot** | `travel-pulse-autopilot-specialist` | [`pulse_negotiator_tools.py`](backend/app/tools/pulse_negotiator_tools.py) | Turns live TLV, FX & booking telemetry into 1-click Sidekick Pulse cards. |
-| 31 | 🤝 **Bundle Deal Negotiator** | `bundle-deal-negotiator-specialist` | [`pulse_negotiator_tools.py`](backend/app/tools/pulse_negotiator_tools.py) | Negotiates dynamic Flight + Hotel + eSIM/Transfer bundle discounts. |
-| 32 | 🔍 **Elastic Vacation Search Specialist** | `elastic-vacation-search-specialist` | [`elasticsearch_vacation_tools.py`](backend/app/tools/elasticsearch_vacation_tools.py) | **Elasticsearch 8 Hybrid BM25 + 768d kNN (RRF)**, `<15ms` autocomplete, facets & `geo_point` ranking. |
-
-</details>
-
----
-
-## 🏗️ Architecture & Dataflow
+## 🏗️ Architecture
 
 ```mermaid
-flowchart TD
-    User(["👤 Traveler / External AI Agent"]) -->|"Liquid Glass 4.0 Pro RTL / ACP"| UI["Next.js 15 App Router + /discover + Elastic Search Modal"]
-    UI -->|"REST / SSE / Zod Proxy"| API["FastAPI Gateway & Auth"]
-
-    subgraph Swarm ["32-Agent Autonomous Ecosystem (V11.0)"]
-        API --> Orch["Master Orchestrator (#1)"]
-        Orch --> Core["Core & Reasoning (#2–#16)"]
-        Orch --> Ops["Domain, Halacha & Concierge (#17, #19–#25)"]
-        Orch --> Commerce["Track H Commerce & Vision (#26–#31)"]
-        Orch --> ElasticAgent["Elastic Search Agent (#32)"]
-        Core & Ops & Commerce & ElasticAgent --> Critic["Trip Critic & Self-Repair Gate (#18)"]
+flowchart LR
+    subgraph Clients["Client Surfaces"]
+        Web["Next.js 15 Frontend (Render / Local RTL & LTR)"]
+        TG["Telegram Bot (@wanderlust_voyage_ai_bot) — Dual-Mode Webhook & Polling"]
     end
 
-    ElasticAgent <-->|"BM25 + 768d kNN + Facets + Geo"| ES[("Elasticsearch 8.15 / In-Memory Hybrid")]
-    Swarm -->|"Scoped Vector Retrieval"| RAG[("Personal & Curated RAG")]
-    Swarm -->|"Sessions, Watchers, Wallet & HITL"| DB[("PostgreSQL 16 / SQLite")]
-    Swarm -->|"Reasoning & 768d Embeddings"| Gemini["Google Gemini Models"]
-    API <-->|"11 MCP Tools"| MCP["FastMCP Travel Server"]
+    subgraph Core["FastAPI Multi-Agent Backend (Python 3.12)"]
+        Orch["33-Agent Orchestrator & Critic Gate"]
+        ElasticAgent["Agent #32: Elastic Hybrid Search"]
+        TGBot["Agent #33: Telegram-to-Email Relay"]
+        MCP["FastMCP Server (11 Tools)"]
+    end
 
-    API -.->|"Real-Time SSE Thoughts"| Stream["AgentStreamLogs"]
-    Critic -->|"Verified Plan & Bundles"| Output["TripResultView & IndexedDB Vault / Workspace"]
+    subgraph DataAI["Data, Search, Messaging & AI"]
+        ES[("Elasticsearch 8.15 (BM25 + 768d kNN RRF)")]
+        PG[("PostgreSQL 16 (Sessions, Watchers, Subscribers)")]
+        Resend["Resend API (Curated RTL HTML Email)"]
+        Gemini["Google Gemini (Reasoning & 768d Embeddings)"]
+    end
+
+    Web -->|"REST / SSE / Zod"| Orch
+    TG -->|"Webhook (Render) / Polling (K8s)"| TGBot
+    TGBot --> Orch
+    Orch --> ElasticAgent
+    Orch --> MCP
+
+    ElasticAgent <-->|"Hybrid RRF + Facets + Geo"| ES
+    Orch <-->|"State & Personal RAG"| PG
+    TGBot -->|"Subscribers & Digests"| PG
+    TGBot -->|"Send Deal Cards"| Resend
+    Orch <-->|"LLM & Embeddings"| Gemini
 ```
 
 ---
 
-## 🚀 Getting Started
+## ✨ Feature Highlights
 
-### Prerequisites
-- [Docker](https://www.docker.com/) & [Docker Compose](https://docs.docker.com/compose/)
-- [Node.js 20+](https://nodejs.org/)
-- [Python 3.11+](https://www.python.org/)
-- Optional: `GEMINI_API_KEY` ([Google AI Studio](https://ai.google.dev/)) — all search, planning, vision, and commerce flows also operate seamlessly in deterministic offline fallback mode.
+| Track / Capability | Agent(s) | Highlights |
+|---|---|---|
+| **33-Agent Autonomous Ecosystem** | `#1–#33` | Spec-First multi-agent swarm with real-time SSE deliberation (`AgentStreamLogs`), **Trip Critic** auto-repair gate (`#18`), Ben Gurion (`TLV`) holiday & baggage board (`#2`), Shabbat/Halacha radius (`#20`), Group Split (`#21`), Vision Lookbook (`#28`), ACP/UCP Delegated Checkout (`#26`), and 14/30-day Price Drop Guard in `₪` (`#29`). |
+| **Sprint 11 — Elasticsearch 8 Hybrid Search** | `#32` | Bilingual `wanderlust_vacations_v1` index combining fuzzy **BM25 + 768d Cosine kNN** via **Reciprocal Rank Fusion (`RRF k=60`)**, `<15ms` Edge N-Gram autocomplete, live faceted aggregations (`₪` ceiling, styles, Shabbat), `geo_point` landmark proximity, and automatic zero-downtime in-memory fallback. |
+| **Sprint 12 — Telegram-to-Email Vacation Bot** | `#33` | Live `@wanderlust_voyage_ai_bot` supporting **Dual-Mode** execution (Production Webhook on Render + Local Polling Worker on Docker K8s). Commands: `/start`, `/search`, `/deals`, `/setemail`, `/alerts`. Interactive inline buttons: **`📧 שלח למייל`** (instant Resend RTL HTML deal digest) and **`🔔 עקוב אחר דילים`** (PostgreSQL-backed alert subscriptions). |
+| **Liquid Glass 4.0 Pro & BiDi UX** | Frontend | Next.js 15 App Router + React 19 + Framer Motion with instant Hebrew (`RTL`) ↔ English (`LTR`) switching, Israeli `DD/MM/YYYY` formatting, tri-currency FX (`₪`, `$`, `€`), IndexedDB offline pass vault, and `.ics` / Google Workspace exports. |
 
-### Option 1: Docker Compose (Full Stack + PostgreSQL 16 + Elasticsearch 8.15) 🐳
+### 📲 Telegram Bot Commands & Inline Actions (`Agent #33`)
+
+| Command / Action | Behavior |
+|---|---|
+| `/start` or `/help` | Sends Hebrew/English onboarding guide and registers the subscriber in PostgreSQL. |
+| `/search <query>` | Runs bilingual **Elasticsearch 8 Hybrid Search** (e.g., `/search פראג זוגי עד 4000`) and returns interactive vacation deal cards. |
+| `/deals` | Fetches top curated TLV vacation deals ranked by value and availability. |
+| `/setemail <address>` | Saves the user's preferred email address for 1-tap RTL HTML package forwarding. |
+| `/alerts on \| off` | Toggles proactive deal broadcast alerts for the chat. |
+| Inline `📧 שלח למייל` | Dispatches a styled RTL HTML vacation dossier via **Resend** directly to the subscriber's saved email. |
+| Inline `🔔 עקוב אחר דילים` | Enables deal-watch tracking for that specific package and confirms via Telegram callback toast. |
+
+---
+
+## 🤖 33-Agent Ecosystem
+
+All **33 agents** are registered in [`.agents/agents.json`](.agents/agents.json) and verified by [`.agents/scripts/verify_agent_suite.py`](.agents/scripts/verify_agent_suite.py).
+
+<details>
+<summary><strong>View Full 33-Agent Roster (#1–#33)</strong></summary>
+
+| # | Agent | Codename | Module |
+|---:|---|---|---|
+| 1 | 🧭 Master Orchestrator | `wanderlust-orchestrator` | [`orchestrator.py`](backend/app/agents/orchestrator.py) |
+| 2 | 🛫 TLV Holiday Flight Specialist | `tlv-holiday-flight-specialist` | [`tlv_flight_board_tools.py`](backend/app/tools/tlv_flight_board_tools.py) |
+| 3 | ✈️ Flight Specialist | `flight-specialist` | [`flight_tools.py`](backend/app/tools/flight_tools.py) |
+| 4 | 🏨 Places & Hotel Specialist | `places-specialist` | [`places_tools.py`](backend/app/tools/places_tools.py) |
+| 5 | ⛅ Weather & Packing Specialist | `weather-packing-specialist` | [`weather_tools.py`](backend/app/tools/weather_tools.py) |
+| 6 | 🛡️ Safety Advisory Specialist | `safety-advisory-specialist` | [`safety_tools.py`](backend/app/tools/safety_tools.py) |
+| 7 | 🎭 Culture & Events Specialist | `culture-events-specialist` | [`events_tools.py`](backend/app/tools/events_tools.py) |
+| 8 | 💰 Budget Optimizer | `budget-optimizer` | [`budget_tools.py`](backend/app/tools/budget_tools.py) |
+| 9 | 🚇 Transit Navigator | `transit-navigator` | [`transit_tools.py`](backend/app/tools/transit_tools.py) |
+| 10 | 🍽️ Culinary & Kosher Specialist | `culinary-kosher-specialist` | [`culinary_tools.py`](backend/app/tools/culinary_tools.py) |
+| 11 | 🛍️ Shopping & Tax-Free Specialist | `shopping-taxfree-specialist` | [`shopping_tools.py`](backend/app/tools/shopping_tools.py) |
+| 12 | 📅 Calendar & Workspace Syncer | `calendar-workspace-syncer` | [`calendar_tools.py`](backend/app/tools/calendar_tools.py) |
+| 13 | 🚨 Ground Sentinel | `ground-sentinel` | [`sentinel_tools.py`](backend/app/tools/sentinel_tools.py) |
+| 14 | 📱 WhatsApp Concierge Butler | `whatsapp-concierge-butler` | [`briefing_tools.py`](backend/app/tools/briefing_tools.py) |
+| 15 | 🧠 Knowledge RAG Specialist | `knowledge-rag-specialist` | [`retriever.py`](backend/app/rag/retriever.py) |
+| 16 | 🧩 Reasoning Audit Specialist | `reasoning-audit-specialist` | [`reasoning.py`](backend/app/agents/reasoning.py) |
+| 17 | 🔄 Trip Disruption Re-Plan Specialist | `trip-disruption-replan-specialist` | [`replan_tools.py`](backend/app/tools/replan_tools.py) |
+| 18 | ✅ Trip Critic Meta-Agent | `trip-critic-meta-agent` | [`critic.py`](backend/app/agents/critic.py) |
+| 19 | 🪪 Travel Memory Specialist | `travel-memory-specialist` | [`memory_tools.py`](backend/app/tools/memory_tools.py) |
+| 20 | 🕯️ Shabbat & Halacha Strategist | `shabbat-halacha-specialist` | [`shabbat_halacha_tools.py`](backend/app/tools/shabbat_halacha_tools.py) |
+| 21 | 👥 Group Split Specialist | `group-split-specialist` | [`group_split_tools.py`](backend/app/tools/group_split_tools.py) |
+| 22 | 📶 Connectivity & Mobility Specialist | `connectivity-mobility-specialist` | [`connectivity_mobility_tools.py`](backend/app/tools/connectivity_mobility_tools.py) |
+| 23 | ⚖️ Protection & Rerouting Specialist | `protection-rerouting-specialist` | [`protection_rerouting_tools.py`](backend/app/tools/protection_rerouting_tools.py) |
+| 24 | 💎 Loyalty & Vault Specialist | `loyalty-vault-specialist` | [`loyalty_vault_tools.py`](backend/app/tools/loyalty_vault_tools.py) |
+| 25 | 🛎️ Post-Booking Concierge Watchdog | `post-booking-concierge-watchdog` | [`concierge_tools.py`](backend/app/tools/concierge_tools.py) |
+| 26 | 🌐 External Agent Handshake (ACP/UCP) | `external-agent-handshake-specialist` | [`acp_gateway_tools.py`](backend/app/tools/acp_gateway_tools.py) |
+| 27 | 🛰️ Interests Watchdog Scout | `interests-watchdog-specialist` | [`interests_scout_tools.py`](backend/app/tools/interests_scout_tools.py) |
+| 28 | 📸 Vision Lookbook Matcher | `vision-lookbook-specialist` | [`vision_trip_tools.py`](backend/app/tools/vision_trip_tools.py) |
+| 29 | 🛡️ Post-Booking Price Drop Guard | `post-booking-price-guard-specialist` | [`price_guard_tools.py`](backend/app/tools/price_guard_tools.py) |
+| 30 | ⚡ Travel Pulse Autopilot | `travel-pulse-autopilot-specialist` | [`pulse_negotiator_tools.py`](backend/app/tools/pulse_negotiator_tools.py) |
+| 31 | 🤝 Bundle Deal Negotiator | `bundle-deal-negotiator-specialist` | [`pulse_negotiator_tools.py`](backend/app/tools/pulse_negotiator_tools.py) |
+| 32 | 🔍 Elastic Vacation Search Specialist | `elastic-vacation-search-specialist` | [`elasticsearch_vacation_tools.py`](backend/app/tools/elasticsearch_vacation_tools.py) |
+| 33 | 📲 Telegram Vacation Relay Specialist | `telegram-vacation-relay-specialist` | [`telegram_service.py`](backend/app/bot/telegram_service.py) |
+
+</details>
+
+---
+
+## 🚀 Quick Start
+
+### 1. Docker Desktop Kubernetes (`k8s/`) — Recommended Local Cluster ☸️
+
+Deploys **PostgreSQL 16**, **Elasticsearch 8.15**, **FastAPI Backend** (`localhost:8001`), and the dedicated **Telegram Polling Worker** (`app.bot.polling_runner`) into the `wanderlust` namespace.
+
+```powershell
+# 1. Build local backend image & apply all manifests in k8s/
+.\k8s\deploy-docker-k8s.ps1
+
+# 2. (Optional) Patch live API keys into Kubernetes Secret (never commit real secrets)
+kubectl -n wanderlust patch secret wanderlust-secrets -p '{
+  "stringData": {
+    "GEMINI_API_KEY": "<YOUR_GEMINI_API_KEY>",
+    "RESEND_API_KEY": "<YOUR_RESEND_API_KEY>",
+    "TELEGRAM_BOT_TOKEN": "<YOUR_TELEGRAM_BOT_TOKEN>",
+    "TELEGRAM_WEBHOOK_SECRET": "<YOUR_WEBHOOK_SECRET>",
+    "TELEGRAM_DEFAULT_CHAT_ID": "<YOUR_CHAT_ID>",
+    "TELEGRAM_DEFAULT_EMAIL": "<YOUR_EMAIL>"
+  }
+}'
+
+# 3. Restart backend & bot pods to pick up patched secrets
+kubectl -n wanderlust rollout restart deployment/wanderlust-backend deployment/wanderlust-telegram-bot
+```
+
+**Verify Local K8s Deployment:**
+- Backend Health: `http://localhost:8001/health`
+- Telegram Bot & Subscriber Status: `http://localhost:8001/api/telegram/status`
+
+---
+
+### 2. Docker Compose (Full Stack) 🐳
 
 ```bash
 git clone https://github.com/IDAN2468D/wanderlust-voyage-ai.git
@@ -166,68 +176,97 @@ cd wanderlust-voyage-ai
 cp .env.example .env
 cp backend/.env.example backend/.env
 
-docker compose up --build -d
+docker compose up --build
 ```
 
-- **Frontend Portal & Search:** [http://localhost:3000](http://localhost:3000)
-- **Track H Discovery & Elastic Hub:** [http://localhost:3000/discover](http://localhost:3000/discover)
-- **FastAPI Backend & Swagger:** [http://localhost:8000](http://localhost:8000) • [http://localhost:8000/docs](http://localhost:8000/docs)
-- **Elasticsearch 8.15 Cluster:** [http://localhost:9200](http://localhost:9200) (`wanderlust_vacations_v1`)
+- **Frontend Portal & Discover Hub:** `http://localhost:3000` • `http://localhost:3000/discover`
+- **FastAPI Backend & Swagger:** `http://localhost:8000` • `http://localhost:8000/docs`
+- **Elasticsearch 8.15 Cluster:** `http://localhost:9200` (`wanderlust_vacations_v1`)
 
-### Option 2: Local Development 💻
+---
+
+### 3. Render Production Deployment ☁️
+
+Production infrastructure is defined declaratively in [`render.yaml`](render.yaml) (Python 3.12 FastAPI Web Service + managed PostgreSQL 16 database).
+
+- **Live Frontend:** [https://wanderlust-frontend-rvw9.onrender.com](https://wanderlust-frontend-rvw9.onrender.com)
+- **Live Backend API:** [https://wanderlust-voyage-ai.onrender.com](https://wanderlust-voyage-ai.onrender.com)
+- **Swagger OpenAPI Docs:** [https://wanderlust-voyage-ai.onrender.com/docs](https://wanderlust-voyage-ai.onrender.com/docs)
+
+**Configure Telegram Production Webhook:**
+Set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_WEBHOOK_SECRET` in the Render Dashboard, then register the webhook with Telegram (verified via `X-Telegram-Bot-Api-Secret-Token`):
 
 ```bash
-# Terminal 1 — FastAPI Backend
-cd backend
-python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8000
-
-# Terminal 2 — Next.js 15 Frontend
-cd frontend
-npm install
-npm run dev
+curl -X POST "https://api.telegram.org/bot<YOUR_TELEGRAM_BOT_TOKEN>/setWebhook" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "url": "https://wanderlust-voyage-ai.onrender.com/api/telegram/webhook",
+    "secret_token": "<YOUR_WEBHOOK_SECRET>"
+  }'
 ```
 
 ---
 
 ## 📡 API Endpoints
 
-| Method | Path | Purpose |
+| Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/health` | Service health, build version, and active Gemini model posture |
-| `GET` | `/.well-known/agent-commerce.json` | Signed ACP/UCP external agent discovery manifest (`HMAC-SHA256`) |
-| `GET` | `/api/v1/trips/stream` | Real-time SSE channel streaming multi-agent deliberation & Track H stage |
-| `POST` | `/api/v1/trips/plan` | Synchronous itinerary generation with Critic audit & `track_h_insights` |
+| `GET` | `/health` | Service health, build metadata, and active Gemini model posture |
+| `GET` | `/api/v1/trips/stream` | Real-time SSE stream of multi-agent deliberation & Track H stages |
+| `POST` | `/api/v1/trips/plan` | Synchronous itinerary generation with Trip Critic audit & `track_h_insights` |
 | `POST` | `/api/v1/search/vacations` | **Elasticsearch 8 Hybrid Search** (`BM25 + 768d kNN RRF`, facets, `geo_point` radius) |
-| `GET` | `/api/v1/search/vacations/autocomplete` | Sub-15ms Edge N-Gram & IATA bilingual autocomplete |
-| `GET` / `POST` | `/api/v1/search/vacations/status` & `/reindex` | Cluster/hybrid status, 768d mapping telemetry & bulk index seeding |
-| `POST` | `/api/v1/acp/tokens/delegate` & `/acp/checkout` | Mint bounded `DelegatedSpendToken` (`₪`) and execute atomic AI checkout |
-| `GET` / `POST` | `/api/v1/interests` & `/interests/{id}/evaluate` | Create & scan natural-language Proactive Travel Interest watchers |
-| `POST` | `/api/v1/vision-trip/decompose-screenshot` & `/fit-assessment` | Screenshot-to-Trip hotspot extraction, `-10%` bundles & fit score |
-| `GET` / `POST` | `/api/v1/price-guard`, `/register` & `/scan-drops` | 14/30-day Price Drop Protection & automatic `₪` Wallet credits |
-| `GET` / `POST` | `/api/v1/pulse/actions`, `/execute` & `/trips/negotiate-bundle` | Sidekick TravelOps Pulse cards & dynamic bundle negotiation |
-| `POST` | `/api/v1/trips/{session_id}/replan` & `/replan/stream` | Stateful day/slot replanner with structured diffs & SSE stream |
-| `POST` | `/api/v1/trips/{session_id}/group-split` & `/vote` | Multi-traveler settlement ledger & collaborative voting |
-| `GET` / `PUT` | `/api/v1/profile/preferences` & `/knowledge/ingest-personal` | Persistent traveler preferences & owner-isolated Personal RAG |
-| `GET` | `/api/v1/ops/live-pulse` & `/ops/metrics` | Live TLV FX rates & **32-agent** operational telemetry |
+| `GET` | `/api/v1/search/vacations/autocomplete` | Sub-15ms bilingual Edge N-Gram & IATA autocomplete |
+| `GET` / `POST` | `/api/v1/search/vacations/status` & `/reindex` | Cluster/hybrid engine telemetry & bulk index seeding |
+| `GET` | `/api/telegram/status` | Telegram bot live/simulated mode, connection health & subscriber counts |
+| `POST` | `/api/telegram/webhook` | Telegram Bot API webhook receiver (enforces `X-Telegram-Bot-Api-Secret-Token`) |
+| `POST` | `/api/telegram/send-vacation` | Push a catalog package or search query to Telegram (with optional RTL email) |
+| `POST` | `/api/telegram/broadcast-deals` | Trigger proactive hot-deals broadcast to all subscribers with alerts enabled |
+| `GET` / `POST` | `/.well-known/agent-commerce.json` & `/api/v1/acp/*` | Signed ACP/UCP commerce manifest, `DelegatedSpendToken` (`₪`) & atomic checkout |
+| `POST` | `/api/v1/vision-trip/decompose-screenshot` | Screenshot-to-Trip hotspot extraction (`-10%` bundles) & fit assessment |
+| `GET` / `POST` | `/api/v1/interests` & `/api/v1/price-guard` | Proactive Travel Interest watchers & 14/30-day Price Drop Protection (`₪`) |
+| `POST` | `/api/v1/trips/{session_id}/replan` & `/group-split` | Stateful day/slot replanner & multi-traveler settlement ledger |
+| `GET` | `/api/v1/ops/live-pulse` & `/api/v1/ops/metrics` | Live TLV FX rates & **33-agent** operational telemetry |
 
-> **🔌 FastMCP Server ([`travel_mcp_server.py`](backend/app/mcp/travel_mcp_server.py)):** Exposes **11 MCP tools**, including `search_flights`, `get_destination_weather`, `calculate_trip_budget`, `search_travel_knowledge`, `replan_trip_day`, `get_booking_readiness_timeline`, `get_acp_commerce_manifest`, `create_travel_interest_watcher`, `decompose_travel_screenshot`, `scan_booking_price_drops`, and **`search_vacations_elasticsearch`**.
+> **🔌 FastMCP Server ([`travel_mcp_server.py`](backend/app/mcp/travel_mcp_server.py)):** Exposes **11 MCP tools** including `search_flights`, `get_destination_weather`, `calculate_trip_budget`, `search_travel_knowledge`, `replan_trip_day`, `get_booking_readiness_timeline`, `get_acp_commerce_manifest`, `create_travel_interest_watcher`, `decompose_travel_screenshot`, `scan_booking_price_drops`, and `search_vacations_elasticsearch`.
+
+---
+
+## 🔐 Environment Variables
+
+Configure via `.env`, Render Dashboard, or Kubernetes `wanderlust-secrets` (placeholders shown — **never commit real keys**):
+
+| Variable | Example / Placeholder | Purpose |
+|---|---|---|
+| `DATABASE_URL` | `postgresql+psycopg2://user:pass@host:5432/travel_agent_db` | PostgreSQL 16 connection string (falls back to SQLite locally) |
+| `ELASTICSEARCH_URL` | `http://elasticsearch:9200` | Elasticsearch 8.15 endpoint (auto-falls back to in-memory 768d hybrid) |
+| `ELASTICSEARCH_INDEX` | `wanderlust_vacations_v1` | Target vacation catalog index name |
+| `GEMINI_API_KEY` | `<YOUR_GEMINI_API_KEY>` | Google Gemini API key for reasoning & 768d embeddings (optional offline fallback) |
+| `JWT_SECRET_KEY` | `<MIN_32_CHAR_RANDOM_SECRET>` | Signing secret for session & auth JWTs |
+| `RESEND_API_KEY` | `<YOUR_RESEND_API_KEY>` | Resend API key for RTL HTML vacation email digests |
+| `RESEND_FROM_EMAIL` | `Wanderlust Voyage AI <onboarding@resend.dev>` | Verified sender address for outbound emails |
+| `TELEGRAM_BOT_TOKEN` | `<YOUR_TELEGRAM_BOT_TOKEN>` | BotFather token for `@wanderlust_voyage_ai_bot` (runs in offline simulation if empty) |
+| `TELEGRAM_WEBHOOK_SECRET` | `<YOUR_WEBHOOK_SECRET>` | Shared secret validated via `X-Telegram-Bot-Api-Secret-Token` on `/api/telegram/webhook` |
+| `TELEGRAM_DEFAULT_CHAT_ID` | `<YOUR_CHAT_ID>` | Default Telegram chat ID for `/api/telegram/send-vacation` fallback |
+| `TELEGRAM_DEFAULT_EMAIL` | `<YOUR_EMAIL>` | Fallback recipient email when a subscriber has not set `/setemail` |
+| `FRONTEND_URL` | `https://wanderlust-frontend-rvw9.onrender.com` | Base frontend URL embedded in Telegram cards & email CTAs |
+| `ALLOWED_ORIGINS` | `https://wanderlust-frontend-rvw9.onrender.com,http://localhost:3000` | Comma-separated CORS allowlist |
 
 ---
 
 ## 🧪 Testing & Verification
 
+All **94 backend tests** run deterministically with **built-in offline simulation fallback** — no live Gemini, Resend, Telegram, or Elasticsearch credentials are required.
+
 ```bash
-# 1. Backend full pytest suite (89 tests) + compile & lint check
+# 1. Full Backend Pytest Suite (94/94 Passing) + Syntax & Lint Checks
 backend/.venv/bin/pytest backend/tests/ -v
 backend/.venv/bin/python -m compileall -q backend/app
 backend/.venv/bin/python -m flake8 backend/app backend/tests --select=E9,F63,F7,F82 --show-source
 
-# 2. Spec-First agent & skills contract check (15 Skills + 32 Registered Agents)
+# 2. Spec-First Agent & Skills Registry Verification (33 Agents)
 python3 .agents/scripts/verify_agent_suite.py
 
-# 3. Frontend TypeScript strict check & Next.js 15 production build
+# 3. Frontend TypeScript Strict Check & Next.js 15 Production Build
 cd frontend && npx tsc --noEmit && npm run build
 ```
 
