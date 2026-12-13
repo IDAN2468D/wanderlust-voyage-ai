@@ -64,6 +64,25 @@ class Settings(BaseSettings):
         default="AgentTravelPlanner <onboarding@resend.dev>",
         description="Sender email identity approved in Resend",
     )
+
+    # Telegram-to-Email Vacation Bot (Sprint 12 - Agent #33)
+    TELEGRAM_BOT_TOKEN: str = Field(
+        default="",
+        description="Telegram Bot API token from @BotFather (optional; runs in mock/dev mode when empty)",
+    )
+    TELEGRAM_WEBHOOK_SECRET: str = Field(
+        default="",
+        description="Shared secret token for X-Telegram-Bot-Api-Secret-Token webhook verification",
+    )
+    TELEGRAM_DEFAULT_CHAT_ID: str = Field(
+        default="",
+        description="Optional default Telegram chat_id for broadcast or smoke-test alerts",
+    )
+    TELEGRAM_DEFAULT_EMAIL: str = Field(
+        default="",
+        description="Optional default recipient email for Telegram-to-Email vacation digests",
+    )
+
     PRODUCTION_FRONTEND_URL: str = "https://wanderlust-frontend-rvw9.onrender.com"
     FRONTEND_URL: str = Field(
         default="https://wanderlust-frontend-rvw9.onrender.com",

@@ -227,3 +227,17 @@ class PulseActionExecutionModel(Base):
     outcome_summary_he = Column(Text, nullable=False)
     status = Column(String(32), default="EXECUTED", nullable=False)
     created_at = Column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
+class TelegramSubscriberModel(Base):
+    __tablename__ = "telegram_subscribers"
+
+    chat_id = Column(String(64), primary_key=True, index=True)
+    telegram_username = Column(String(128), nullable=True)
+    email = Column(String(255), index=True, nullable=True)
+    max_price_ils = Column(Float, nullable=True)
+    shabbat_only = Column(Boolean, default=False, nullable=False)
+    alerts_enabled = Column(Boolean, default=True, nullable=False)
+    created_at = Column(DateTime(timezone=True), default=_utcnow, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False)
+    last_digest_at = Column(DateTime(timezone=True), nullable=True)

@@ -225,6 +225,14 @@
       "skills": [
         "elastic-vacation-search"
       ]
+    },
+    {
+      "name": "telegram-vacation-relay-specialist",
+      "description": "Relays Telegram vacation search commands, inline deal cards, and subscriber alert preferences into curated bilingual HTML/RTL email digests via Resend.",
+      "tool_module": "backend.app.bot.telegram_service",
+      "skills": [
+        "telegram-vacation-relay"
+      ]
     }
   ]
 }

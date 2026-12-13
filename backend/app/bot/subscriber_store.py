@@ -1,0 +1,92 @@
+"""
+SQLAlchemy repository helpers for TelegramSubscriberModel (telegram_subscribers)
+and static Hebrew bot copy used by TelegramVacationBotService.
+"""
+import re
+from datetime import datetime
+from typing import Any, Dict, List, Optional, Tuple
+
+from app.core.config import settings
+from app.db.database import get_db_session
+from app.db.models import TelegramSubscriberModel
+
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+HELP_TEXT_HE = (
+    "✈️ <b>ברוכים הבאים לבוט החופשות של Wanderlust Voyage AI!</b>\n\n"
+    "פקודות זמינות:\n"
+    "• <code>/search בודפשט עד 4000 כשר</code> — חיפוש חכם לפי יעד, תקציב וכשרות\n"
+    "• <code>/deals</code> — 3 הדילים החמים ביותר כרגע\n"
+    "• <code>/setemail name@example.com</code> — שמירת מייל לשליחת חבילות\n"
+    "• <code>/alerts on</code> | <code>/alerts off</code> — הפעלה/כיבוי של התראות דילים\n"
+    "• <code>/help</code> — הצגת תפריט זה\n\n"
+    "💡 ניתן גם לשלוח הודעה חופשית בעברית או באנגלית, למשל: <i>ספא רומנטי עד 4500</i>"
+)
+
+
+def upsert_subscriber(
+    chat_id: str,
+    username: Optional[str] = None,
+    email: Optional[str] = None,
+    alerts_enabled: Optional[bool] = None,
+    max_price_ils: Optional[float] = None,
+    shabbat_only: Optional[bool] = None,
+) -> Dict[str, Any]:
+    cid = str(chat_id)
+    with get_db_session() as db:
+        sub = db.query(TelegramSubscriberModel).filter(TelegramSubscriberModel.chat_id == cid).first()
+        if sub is None:
+            sub = TelegramSubscriberModel(chat_id=cid, telegram_username=username)
+            db.add(sub)
+        if username is not None:
+            sub.telegram_username = username
+        if email is not None:
+            sub.email = email
+        if alerts_enabled is not None:
+            sub.alerts_enabled = alerts_enabled
+        if max_price_ils is not None:
+            sub.max_price_ils = max_price_ils
+        if shabbat_only is not None:
+            sub.shabbat_only = shabbat_only
+        db.commit()
+        db.refresh(sub)
+        return {
+            "chat_id": sub.chat_id,
+            "telegram_username": sub.telegram_username,
+            "email": sub.email,
+            "alerts_enabled": sub.alerts_enabled,
+            "max_price_ils": sub.max_price_ils,
+            "shabbat_only": sub.shabbat_only,
+        }
+
+
+def resolve_recipient_email(chat_id: str, explicit_email: Optional[str] = None) -> str:
+    if explicit_email and EMAIL_RE.match(explicit_email.strip()):
+        return explicit_email.strip()
+    with get_db_session() as db:
+        sub = db.query(TelegramSubscriberModel).filter(TelegramSubscriberModel.chat_id == str(chat_id)).first()
+        if sub and sub.email and EMAIL_RE.match(sub.email.strip()):
+            return sub.email.strip()
+    default_email = (getattr(settings, "TELEGRAM_DEFAULT_EMAIL", "") or "").strip()
+    return default_email if EMAIL_RE.match(default_email) else ""
+
+
+def get_subscriber_counts() -> Tuple[int, int]:
+    with get_db_session() as db:
+        total = db.query(TelegramSubscriberModel).count()
+        active = db.query(TelegramSubscriberModel).filter(TelegramSubscriberModel.alerts_enabled.is_(True)).count()
+    return total, active
+
+
+def list_active_alert_subscribers() -> List[Tuple[str, Optional[float], bool]]:
+    with get_db_session() as db:
+        subs = db.query(TelegramSubscriberModel).filter(TelegramSubscriberModel.alerts_enabled.is_(True)).all()
+        return [(s.chat_id, s.max_price_ils, bool(s.shabbat_only)) for s in subs]
+
+
+def mark_digest_sent(chat_id: str, sent_at: datetime) -> None:
+    with get_db_session() as db:
+        row = db.query(TelegramSubscriberModel).filter(TelegramSubscriberModel.chat_id == str(chat_id)).first()
+        if row:
+            row.last_digest_at = sent_at
+            db.commit()
