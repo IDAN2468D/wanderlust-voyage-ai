@@ -70,10 +70,48 @@ services:
       - GOOGLE_REDIRECT_URI=${GOOGLE_REDIRECT_URI:-http://localhost:3000/api/auth/callback/google}
       - RESEND_API_KEY=${RESEND_API_KEY:-}
       - RESEND_FROM_EMAIL=${RESEND_FROM_EMAIL:-Wanderlust Voyage AI <onboarding@resend.dev>}
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
+      - TELEGRAM_WEBHOOK_SECRET=${TELEGRAM_WEBHOOK_SECRET:-}
+      - TELEGRAM_DEFAULT_CHAT_ID=${TELEGRAM_DEFAULT_CHAT_ID:-}
+      - TELEGRAM_DEFAULT_EMAIL=${TELEGRAM_DEFAULT_EMAIL:-}
       - FRONTEND_URL=${FRONTEND_URL:-http://localhost:3000}
     volumes:
       - ./backend/app:/app/app
       - ./backend/tests:/app/tests
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - travel_network
+
+  # Telegram-to-Email Vacation Bot Worker (Sprint 12 - Agent #33)
+  telegram-bot:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: travel_planner_telegram_bot
+    restart: unless-stopped
+    command: ["python", "-m", "app.bot.polling_runner"]
+    environment:
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-2.0-flash}
+      - ELASTICSEARCH_URL=${ELASTICSEARCH_URL:-http://elasticsearch:9200}
+      - ELASTICSEARCH_INDEX=${ELASTICSEARCH_INDEX:-wanderlust_vacations_v1}
+      - DATABASE_URL=postgresql+psycopg2://${POSTGRES_USER:-travel_agent}:${POSTGRES_PASSWORD:-travel_agent_secret}@postgres:5432/${POSTGRES_DB:-travel_agent_db}
+      - POSTGRES_USER=${POSTGRES_USER:-travel_agent}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-travel_agent_secret}
+      - POSTGRES_DB=${POSTGRES_DB:-travel_agent_db}
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - RESEND_API_KEY=${RESEND_API_KEY:-}
+      - RESEND_FROM_EMAIL=${RESEND_FROM_EMAIL:-Wanderlust Voyage AI <onboarding@resend.dev>}
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
+      - TELEGRAM_WEBHOOK_SECRET=${TELEGRAM_WEBHOOK_SECRET:-}
+      - TELEGRAM_DEFAULT_CHAT_ID=${TELEGRAM_DEFAULT_CHAT_ID:-}
+      - TELEGRAM_DEFAULT_EMAIL=${TELEGRAM_DEFAULT_EMAIL:-}
+      - FRONTEND_URL=${FRONTEND_URL:-http://localhost:3000}
+    volumes:
+      - ./backend/app:/app/app
     depends_on:
       postgres:
         condition: service_healthy

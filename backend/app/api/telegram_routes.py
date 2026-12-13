@@ -1,0 +1,114 @@
+"""
+FastAPI Router for Sprint 12 — Telegram-to-Email Vacation Bot (Agent #33).
+Mounted under `/api` in `app.main` -> `/api/telegram/*`.
+"""
+import hmac
+from typing import Any, Dict, Optional, Union
+
+from fastapi import APIRouter, Body, Header, HTTPException, status
+from pydantic import BaseModel, Field, field_validator
+
+from app.bot import telegram_bot_service
+from app.core.config import settings
+
+router = APIRouter(prefix="/telegram", tags=["Telegram Vacation Bot"])
+telegram_router = router
+
+
+class TelegramSendVacationRequest(BaseModel):
+    """Request payload for sending vacation cards (and optional email) to a Telegram chat."""
+
+    chat_id: Optional[Union[str, int]] = Field(
+        default=None,
+        description="Target Telegram chat ID; falls back to TELEGRAM_DEFAULT_CHAT_ID when omitted.",
+    )
+    package_id: Optional[str] = Field(
+        default=None,
+        description="Optional specific catalog package_id to dispatch.",
+    )
+    query: Optional[str] = Field(
+        default=None,
+        description="Optional Hebrew/English vacation search query when package_id is omitted.",
+    )
+    also_send_email: bool = Field(
+        default=False,
+        description="When True, also dispatches the top matched package as an RTL HTML email.",
+    )
+    email: Optional[str] = Field(
+        default=None,
+        description="Optional explicit recipient email override when also_send_email is True.",
+    )
+
+    @field_validator("chat_id", mode="before")
+    @classmethod
+    def _coerce_chat_id(cls, value: Any) -> Optional[str]:
+        if value is None:
+            return None
+        coerced = str(value).strip()
+        return coerced or None
+
+
+class TelegramBroadcastRequest(BaseModel):
+    """Optional request payload for triggering a proactive hot-deals broadcast."""
+
+    limit: int = Field(
+        default=3,
+        ge=1,
+        le=10,
+        description="Maximum number of vacation deal cards to send per active subscriber.",
+    )
+
+
+@router.get("/status", status_code=status.HTTP_200_OK)
+async def telegram_status_endpoint() -> Dict[str, Any]:
+    """Health check, live/simulated bot connection status, and active subscriber counts."""
+    return await telegram_bot_service.get_status()
+
+
+@router.post("/webhook", status_code=status.HTTP_200_OK)
+async def telegram_webhook_endpoint(
+    payload: Dict[str, Any] = Body(...),
+    x_telegram_bot_api_secret_token: Optional[str] = Header(
+        default=None,
+        alias="X-Telegram-Bot-Api-Secret-Token",
+    ),
+) -> Dict[str, Any]:
+    """Receive Telegram Bot API Update webhooks with optional secret-token verification."""
+    expected_secret = (getattr(settings, "TELEGRAM_WEBHOOK_SECRET", "") or "").strip()
+    if expected_secret:
+        provided = (x_telegram_bot_api_secret_token or "").strip()
+        if not provided or not hmac.compare_digest(provided, expected_secret):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Invalid Telegram webhook secret token.",
+            )
+    return await telegram_bot_service.handle_update(payload)
+
+
+@router.post("/send-vacation", status_code=status.HTTP_200_OK)
+async def telegram_send_vacation_endpoint(
+    payload: TelegramSendVacationRequest,
+) -> Dict[str, Any]:
+    """Push a specific vacation package or search results to Telegram (and optionally email)."""
+    result = await telegram_bot_service.send_vacation(
+        chat_id=payload.chat_id,
+        package_id=payload.package_id,
+        query=payload.query,
+        also_send_email=payload.also_send_email,
+        email=payload.email,
+    )
+    if result.get("status") == "error":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=result.get("detail", "Failed to send vacation package."),
+        )
+    return result
+
+
+@router.post("/broadcast-deals", status_code=status.HTTP_200_OK)
+async def telegram_broadcast_deals_endpoint(
+    payload: Optional[TelegramBroadcastRequest] = Body(default=None),
+) -> Dict[str, Any]:
+    """Trigger proactive vacation deals broadcast to all subscribers with alerts_enabled=True."""
+    limit = payload.limit if payload is not None else 3
+    return await telegram_bot_service.broadcast_deals(limit=limit)

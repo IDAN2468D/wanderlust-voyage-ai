@@ -9,6 +9,7 @@ from app.db.database import init_db, get_active_db_backend
 from app.api.auth import router as auth_router
 from app.api.routes import router as trip_router, core_router as trip_compat_router
 from app.api.track_h_routes import track_h_core_router, track_h_v1_router
+from app.api.telegram_routes import router as telegram_router
 from app.tools.acp_gateway_tools import get_acp_manifest
 
 # Configure structured logging
@@ -83,6 +84,7 @@ app.include_router(trip_router, prefix="/api")
 app.include_router(trip_compat_router, prefix="/api")
 app.include_router(track_h_v1_router, prefix="/api")
 app.include_router(track_h_core_router, prefix="/api")
+app.include_router(telegram_router, prefix="/api")
 
 
 if __name__ == "__main__":
