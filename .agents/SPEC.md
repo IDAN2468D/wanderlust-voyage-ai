@@ -184,3 +184,27 @@
 - `frontend/components/track-h/elasticSearchTypes.ts` — Types, geo-point landmark anchors & client fallback
 - `frontend/components/track-h/ElasticVacationSearchModal.tsx` (`<= 195 LOC`) — Liquid Glass 4.0 Pro RTL Hybrid Search & Facets UI
 - MCP Tool (`backend/app/mcp/travel_mcp_server.py`): `search_vacations_elasticsearch(query, max_price_ils, vibe_tags, shabbat_only, limit)`
+
+---
+
+## 10. Sprint 13 (V13.0) Technical Spec: Telegram-to-Swarm Concierge, Multimodal & HITL
+
+- **Document ID:** `SPEC-2026-V13-TELEGRAM-SWARM`
+- **Target Directory:** `backend/app/bot/`, `backend/app/api/telegram_routes.py`
+- **Guardrail:** Every module in `backend/app/bot/` MUST remain `<= 200 LOC` (`flake8` + `pytest` clean).
+
+### 10.1 Modular Bot Architecture (`<= 200 LOC` per File)
+| File | Responsibility | Key Functions / Classes |
+|---|---|---|
+| `backend/app/bot/telegram_client.py` | Async `httpx` Telegram API wrapper + Simulation Mode | `send_chat_action()`, `edit_message_text()`, `send_message_draft()`, `get_file()`, `download_file_bytes()` |
+| `backend/app/bot/swarm_bridge.py` | Connects Telegram chats to `orchestrator.run_trip_chat()` & formats RTL HTML | `is_swarm_planning_intent()`, `run_swarm_for_telegram()`, `format_swarm_reply_html()` |
+| `backend/app/bot/media_handler.py` | Handles `photo` (Agent #28) & `voice`/`audio` (`google-genai`) | `handle_photo_update()`, `handle_voice_update()` |
+| `backend/app/bot/hitl_callbacks.py` | Manages `PendingActionModel` creation & `hitl_ok:`/`hitl_no:` callbacks | `create_telegram_hitl_card()`, `resolve_hitl_callback()` |
+| `backend/app/bot/telegram_service.py` | Thin update router delegating to query parser, Swarm bridge, media handler & HITL | `handle_update()`, `_handle_callback()`, `push_hitl_approval()` |
+
+### 10.2 Client, Swarm, Multimodal & HITL Contracts
+- **Client Extensions (`telegram_client.py`)**: `send_chat_action` (appends to `self.simulated_actions` in Simulation Mode), `edit_message_text` (in-place updates), `send_message_draft` (Bot API 2026 progressive draft with graceful fallback to `edit_message_text`), `get_file` (`{"ok": True, "result": {"file_path": f"sim/{file_id}.bin"}}`), and `download_file_bytes` (`b"SIMULATED_MEDIA_BYTES"`).
+- **Swarm Bridge (`swarm_bridge.py`)**: Fast catalog queries stay on `ElasticVacationSearchEngine.hybrid_search()`; `/plan` and multi-day Hebrew/English intents invoke `run_trip_chat(session_id=f"tg:{chat_id}")` with `typing` status, HTML escaping (`<= 4096` chars), and `swarm_email:` / `watch_session:` buttons.
+- **Multimodal (`media_handler.py`)**: `photo` -> `decompose_travel_screenshot()` + hybrid catalog matches; `voice`/`audio` -> `google-genai` (`gemini-2.5-flash`) transcription with offline stub (`"חופשה ביוון עד 4000 שח שומר שבת"`).
+- **HITL (`hitl_callbacks.py`)**: Reuses `PendingActionModel` (`action_id="tg_<12hex>"`, `user_id=f"tg:{chat_id}"`, `action_type` in `acp_checkout | replan_day | price_guard_claim`), enforces `chat_id` ownership & `status == "pending_approval"` idempotency, dispatches execution, and updates card via `edit_message_text()`.
+- **API Extensions (`backend/app/api/telegram_routes.py`)**: `POST /api/telegram/webhook` (routes `photo`, `voice`, `audio`, `/plan`, `/watch`, `hitl_ok:`, `hitl_no:`), `POST /api/telegram/hitl-push` (`TelegramHitlPushRequest`), and `GET /api/telegram/status` (`swarm_bridge_ready: true`, `multimodal_enabled: true`).

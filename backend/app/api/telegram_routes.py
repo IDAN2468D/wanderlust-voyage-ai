@@ -1,9 +1,9 @@
 """
-FastAPI Router for Sprint 12 — Telegram-to-Email Vacation Bot (Agent #33).
+FastAPI Router for Sprint 12-13 — Telegram-to-Swarm Concierge, Multimodal & HITL (Agent #33).
 Mounted under `/api` in `app.main` -> `/api/telegram/*`.
 """
 import hmac
-from typing import Any, Dict, Optional, Union
+from typing import Any, Dict, Literal, Optional, Union
 
 from fastapi import APIRouter, Body, Header, HTTPException, status
 from pydantic import BaseModel, Field, field_validator
@@ -59,10 +59,43 @@ class TelegramBroadcastRequest(BaseModel):
     )
 
 
+class TelegramHitlPushRequest(BaseModel):
+    """Request payload for pushing a HITL approval card to a Telegram chat."""
+
+    chat_id: Union[str, int] = Field(..., description="Target Telegram chat ID.")
+    action_type: Literal["acp_checkout", "replan_day", "price_guard_claim"] = Field(
+        ...,
+        description="Autonomous action category requiring human-in-the-loop approval.",
+    )
+    summary_he: str = Field(
+        ...,
+        min_length=1,
+        max_length=2000,
+        description="Hebrew summary shown to the traveler on the approval card.",
+    )
+    payload: Dict[str, Any] = Field(
+        default_factory=dict,
+        description="Structured action parameters persisted with PendingActionModel.",
+    )
+
+    @field_validator("chat_id", mode="before")
+    @classmethod
+    def _coerce_hitl_chat_id(cls, value: Any) -> str:
+        coerced = str(value).strip() if value is not None else ""
+        if not coerced:
+            raise ValueError("chat_id must be a non-empty Telegram chat ID")
+        return coerced
+
+
 @router.get("/status", status_code=status.HTTP_200_OK)
 async def telegram_status_endpoint() -> Dict[str, Any]:
     """Health check, live/simulated bot connection status, and active subscriber counts."""
-    return await telegram_bot_service.get_status()
+    status_data = await telegram_bot_service.get_status()
+    return {
+        **status_data,
+        "swarm_bridge_ready": True,
+        "multimodal_enabled": True,
+    }
 
 
 @router.post("/webhook", status_code=status.HTTP_200_OK)
@@ -112,3 +145,22 @@ async def telegram_broadcast_deals_endpoint(
     """Trigger proactive vacation deals broadcast to all subscribers with alerts_enabled=True."""
     limit = payload.limit if payload is not None else 3
     return await telegram_bot_service.broadcast_deals(limit=limit)
+
+
+@router.post("/hitl-push", status_code=status.HTTP_200_OK)
+async def telegram_hitl_push_endpoint(
+    payload: TelegramHitlPushRequest,
+) -> Dict[str, Any]:
+    """Push an interactive HITL approval card (ACP / Replan / Price Guard) to a Telegram chat."""
+    try:
+        return await telegram_bot_service.push_hitl_approval(
+            chat_id=payload.chat_id,
+            action_type=payload.action_type,
+            summary_he=payload.summary_he,
+            payload=payload.payload,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc

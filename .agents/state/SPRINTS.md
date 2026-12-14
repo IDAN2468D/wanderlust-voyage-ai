@@ -16,3 +16,9 @@
 
 ## Sprint 11: V11.0 — Elasticsearch 8 Hybrid Vacation Search & 32-Agent Swarm (Completed)
 - Elasticsearch 8.15 `wanderlust_vacations_v1` index (`BM25 + 768d dense_vector kNN + RRF`), `<15ms` Edge N-Gram autocomplete, live faceted aggregations, `geo_point` radius ranking, Agent #32 (`ElasticVacationSearchAgent`), MCP tool, and Next.js 15 Liquid Glass modal.
+
+## Sprint 12: V12.0 — Agent #33 Telegram-to-Email Vacation Relay Bot (Completed)
+- Bidirectional Telegram Bot (`backend/app/bot/`) backed by `ElasticVacationSearchEngine.hybrid_search()`, regex `parse_vacation_query()`, Resend email forwarding, and `TelegramSubscriberModel`.
+
+## Sprint 13: V13.0 — Telegram-to-Swarm Concierge, Multimodal & HITL (In Progress)
+- Deep Swarm integration for Agent #33: `telegram_client.py` streaming/media extensions, `swarm_bridge.py` (`/plan` -> `orchestrator.run_trip_chat`), `media_handler.py` (photo Lookbook Agent #28 + voice transcription), `hitl_callbacks.py` (`PendingActionModel` `hitl_ok:`/`hitl_no:` + `POST /api/telegram/hitl-push`), and `/watch` watchdog alerts (`<= 200 LOC` per bot module).

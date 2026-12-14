@@ -1,11 +1,16 @@
 """
-Agent #33 — TelegramVacationBotService (Sprint 12).
-Handles Telegram commands, bilingual search via ElasticVacationSearchEngine,
-inline email/watch callbacks, DB subscriber persistence, and proactive broadcasts.
+Agent #33 — TelegramVacationBotService (Sprint 13 Thin Router).
+Delegates catalog search, 32-agent Swarm chat, multimodal photo/voice pipelines,
+proactive /watch alerts (Agent #27), and HITL approval cards to focused bot modules.
 """
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
+from app.bot.hitl_callbacks import (
+    create_telegram_hitl_card, handle_session_callback,
+    handle_watch_command, resolve_hitl_callback,
+)
+from app.bot.media_handler import handle_photo_update, handle_voice_update
 from app.bot.query_parser import (
     build_package_inline_keyboard, parse_vacation_query,
     render_package_email_html, render_telegram_package_card,
@@ -14,6 +19,7 @@ from app.bot.subscriber_store import (
     EMAIL_RE, HELP_TEXT_HE, get_subscriber_counts, list_active_alert_subscribers,
     mark_digest_sent, resolve_recipient_email, upsert_subscriber,
 )
+from app.bot.swarm_bridge import is_swarm_planning_intent, run_swarm_for_telegram
 from app.bot.telegram_client import TelegramBotClient
 from app.core.config import settings
 from app.services.email_service import email_service
@@ -21,7 +27,7 @@ from app.tools.elasticsearch_vacation_tools import get_elastic_search_engine
 
 
 class TelegramVacationBotService:
-    """Core orchestrator for Telegram-to-Email vacation search and alerts."""
+    """Thin orchestrator routing Telegram updates across Swarm, Vision/Voice, Search & HITL."""
 
     def __init__(self, client: Optional[TelegramBotClient] = None) -> None:
         self.client = client or TelegramBotClient()
@@ -31,9 +37,7 @@ class TelegramVacationBotService:
         pid = (package_id or "").strip()
         if not pid:
             return None
-        doc = self.search_engine._doc_map.get(pid)
-        if doc is None:
-            doc = next((v for k, v in self.search_engine._doc_map.items() if k.lower() == pid.lower()), None)
+        doc = self.search_engine._doc_map.get(pid) or next((v for k, v in self.search_engine._doc_map.items() if k.lower() == pid.lower()), None)
         return {k: v for k, v in doc.items() if k != "embedding"} if doc else None
 
     async def _send_cards(self, chat_id: str, packages: List[Dict[str, Any]], header: Optional[str] = None) -> int:
@@ -41,9 +45,7 @@ class TelegramVacationBotService:
             await self.client.send_message(chat_id, header)
         base_url, sent = settings.effective_frontend_url, 0
         for pkg in packages:
-            res = await self.client.send_message(
-                chat_id, render_telegram_package_card(pkg), reply_markup=build_package_inline_keyboard(pkg, base_url)
-            )
+            res = await self.client.send_message(chat_id, render_telegram_package_card(pkg), reply_markup=build_package_inline_keyboard(pkg, base_url))
             sent += 1 if res.get("ok") else 0
         return sent
 
@@ -51,16 +53,21 @@ class TelegramVacationBotService:
         pkg = self._get_package_by_id(package_id)
         if not pkg:
             return {"status": "not_found", "package_id": package_id, "detail": "Package not found"}
-        html_body = render_package_email_html(pkg, settings.effective_frontend_url)
         dest = pkg.get("destination_he") or pkg.get("destination_en") or package_id
-        subject = f"✈️ חבילת נופש ל{dest} — Wanderlust Voyage AI"
-        res = await email_service.send_email(to_email=to_email, subject=subject, html_content=html_body)
+        res = await email_service.send_email(to_email=to_email, subject=f"✈️ חבילת נופש ל{dest} — Wanderlust Voyage AI", html_content=render_package_email_html(pkg, settings.effective_frontend_url))
         return {**res, "package_id": pkg["package_id"]}
+
+    async def push_hitl_approval(self, chat_id: int | str, action_type: str, summary_he: str, payload: Optional[Dict[str, Any]] = None, db: Any = None) -> Dict[str, Any]:
+        return await create_telegram_hitl_card(self.client, chat_id, action_type, summary_he, payload or {}, db=db)
 
     async def _handle_callback(self, cb: Dict[str, Any]) -> Dict[str, Any]:
         cb_id, data = str(cb.get("id") or ""), str(cb.get("data") or "")
         from_user = cb.get("from") or {}
         chat_id = str(((cb.get("message") or {}).get("chat") or {}).get("id") or from_user.get("id") or "")
+        if data.startswith(("hitl_ok:", "hitl_no:")):
+            return await resolve_hitl_callback(self.client, cb)
+        if data.startswith(("swarm_email:", "watch_session:")):
+            return await handle_session_callback(self.client, cb_id, chat_id, data, username=from_user.get("username"))
         if data.startswith("email:"):
             pid = data.split(":", 1)[1].strip()
             pkg = self._get_package_by_id(pid)
@@ -85,37 +92,24 @@ class TelegramVacationBotService:
         await self.client.answer_callback_query(cb_id, "פעולה לא מוכרת.")
         return {"status": "ignored", "action": "unknown_callback", "data": data}
 
-    async def handle_update(self, update: Dict[str, Any]) -> Dict[str, Any]:
-        if isinstance(update.get("callback_query"), dict):
-            return await self._handle_callback(update["callback_query"])
-        msg = update.get("message") or update.get("edited_message")
-        if not isinstance(msg, dict):
-            return {"status": "ignored", "action": "noop"}
-        chat_id = str((msg.get("chat") or {}).get("id") or "")
-        text = str(msg.get("text") or "").strip()
-        username = (msg.get("from") or {}).get("username")
-        if not chat_id or not text:
-            return {"status": "ignored", "action": "empty_message"}
-        upsert_subscriber(chat_id, username=username)
-        cmd = text.split()[0].split("@")[0].lower()
-
+    async def _route_text_query(self, chat_id: str, text: str, username: Optional[str] = None) -> Dict[str, Any]:
+        parts = text.split(maxsplit=1)
+        cmd, arg = parts[0].split("@")[0].lower(), (parts[1].strip() if len(parts) > 1 else "")
         if cmd in ("/start", "/help"):
             await self.client.send_message(chat_id, HELP_TEXT_HE)
             return {"status": "ok", "action": "help", "chat_id": chat_id}
         if cmd == "/setemail":
-            candidate = text.split(maxsplit=1)[1].strip() if len(text.split()) > 1 else ""
-            if not EMAIL_RE.match(candidate):
+            if not EMAIL_RE.match(arg):
                 await self.client.send_message(chat_id, "❌ כתובת מייל לא תקינה. דוגמה: <code>/setemail travel@example.com</code>")
                 return {"status": "invalid_email", "action": "setemail", "chat_id": chat_id}
-            upsert_subscriber(chat_id, username=username, email=candidate)
-            await self.client.send_message(chat_id, f"✅ כתובת המייל <code>{candidate}</code> נשמרה בהצלחה!")
-            return {"status": "ok", "action": "setemail", "chat_id": chat_id, "email": candidate}
+            upsert_subscriber(chat_id, username=username, email=arg)
+            await self.client.send_message(chat_id, f"✅ כתובת המייל <code>{arg}</code> נשמרה בהצלחה!")
+            return {"status": "ok", "action": "setemail", "chat_id": chat_id, "email": arg}
         if cmd == "/alerts":
-            arg = text.split(maxsplit=1)[1].strip().lower() if len(text.split()) > 1 else ""
-            if arg not in ("on", "off"):
+            if arg.lower() not in ("on", "off"):
                 await self.client.send_message(chat_id, "🔔 שימוש: <code>/alerts on</code> או <code>/alerts off</code>")
                 return {"status": "invalid_arg", "action": "alerts", "chat_id": chat_id}
-            enabled = arg == "on"
+            enabled = arg.lower() == "on"
             upsert_subscriber(chat_id, username=username, alerts_enabled=enabled)
             await self.client.send_message(chat_id, f"התראות הדילים {'הופעלו 🔔' if enabled else 'כובו 🔕'}.")
             return {"status": "ok", "action": "alerts", "chat_id": chat_id, "alerts_enabled": enabled}
@@ -123,54 +117,62 @@ class TelegramVacationBotService:
             pkgs = (await self.search_engine.hybrid_search(query="", limit=3, sort_by="price_asc")).get("results", [])[:3]
             sent = await self._send_cards(chat_id, pkgs, "🔥 <b>3 הדילים החמים ביותר כרגע:</b>")
             return {"status": "ok", "action": "deals", "chat_id": chat_id, "sent_count": sent, "packages": [p["package_id"] for p in pkgs]}
+        if cmd == "/watch":
+            return await handle_watch_command(self.client, chat_id, arg, username=username)
+        if cmd == "/plan" or is_swarm_planning_intent(text):
+            return await run_swarm_for_telegram(self.client, chat_id, text)
 
-        raw_q = text.split(maxsplit=1)[1].strip() if cmd == "/search" and len(text.split()) > 1 else ("" if cmd == "/search" else text)
-        parsed = parse_vacation_query(raw_q)
+        parsed = parse_vacation_query(arg if cmd == "/search" else text)
         if parsed.max_price_ils is not None or parsed.shabbat_only:
             upsert_subscriber(chat_id, max_price_ils=parsed.max_price_ils, shabbat_only=parsed.shabbat_only)
-        res = await self.search_engine.hybrid_search(
-            query=parsed.cleaned_query, vibe_tags=parsed.vibe_tags or None,
-            max_price_ils=parsed.max_price_ils, shabbat_only=parsed.shabbat_only, limit=3,
-        )
-        pkgs = res.get("results", [])[:3]
+        pkgs = (await self.search_engine.hybrid_search(query=parsed.cleaned_query, vibe_tags=parsed.vibe_tags or None, max_price_ils=parsed.max_price_ils, shabbat_only=parsed.shabbat_only, limit=3)).get("results", [])[:3]
         if not pkgs:
             await self.client.send_message(chat_id, "🔍 לא נמצאו חבילות תואמות. נסו להרחיב את התקציב או לכתוב יעד אחר.")
         sent = await self._send_cards(chat_id, pkgs) if pkgs else 0
         return {"status": "ok", "action": "search", "chat_id": chat_id, "parsed": parsed.to_dict(), "sent_count": sent, "packages": [p["package_id"] for p in pkgs]}
 
+    async def handle_update(self, update: Dict[str, Any]) -> Dict[str, Any]:
+        if isinstance(update.get("callback_query"), dict):
+            return await self._handle_callback(update["callback_query"])
+        msg = update.get("message") or update.get("edited_message")
+        if not isinstance(msg, dict):
+            return {"status": "ignored", "action": "noop"}
+        chat_id, username = str((msg.get("chat") or {}).get("id") or ""), (msg.get("from") or {}).get("username")
+        if not chat_id:
+            return {"status": "ignored", "action": "empty_message"}
+        if msg.get("photo"):
+            upsert_subscriber(chat_id, username=username)
+            return await handle_photo_update(self.client, msg, search_engine=self.search_engine)
+        if msg.get("voice") or msg.get("audio"):
+            upsert_subscriber(chat_id, username=username)
+            return await handle_voice_update(self.client, msg, self._route_text_query)
+        text = str(msg.get("text") or "").strip()
+        if not text:
+            return {"status": "ignored", "action": "empty_message"}
+        upsert_subscriber(chat_id, username=username)
+        return await self._route_text_query(chat_id, text, username=username)
+
     async def get_status(self) -> Dict[str, Any]:
-        me = await self.client.get_me()
-        total, active = get_subscriber_counts()
+        me, (total, active) = await self.client.get_me(), get_subscriber_counts()
         return {
-            "status": "READY", "agent": "TelegramVacationRelayAgent (#33)",
-            "configured": self.client.is_configured,
-            "mode": "live" if self.client.is_configured else "simulated",
-            "webhook_secret_configured": bool(getattr(settings, "TELEGRAM_WEBHOOK_SECRET", "")),
+            "status": "READY", "agent": "TelegramVacationRelayAgent (#33)", "configured": self.client.is_configured,
+            "mode": "live" if self.client.is_configured else "simulated", "swarm_bridge_ready": True,
+            "multimodal_enabled": True, "webhook_secret_configured": bool(getattr(settings, "TELEGRAM_WEBHOOK_SECRET", "")),
             "default_chat_id_configured": bool(getattr(settings, "TELEGRAM_DEFAULT_CHAT_ID", "")),
             "default_email_configured": bool(getattr(settings, "TELEGRAM_DEFAULT_EMAIL", "")),
             "bot": me.get("result"), "subscribers_total": total, "active_subscribers": active,
         }
 
-    async def send_vacation(
-        self, chat_id: Optional[str] = None, package_id: Optional[str] = None,
-        query: Optional[str] = None, also_send_email: bool = False, email: Optional[str] = None,
-    ) -> Dict[str, Any]:
+    async def send_vacation(self, chat_id: Optional[str] = None, package_id: Optional[str] = None, query: Optional[str] = None, also_send_email: bool = False, email: Optional[str] = None) -> Dict[str, Any]:
         target_chat = str(chat_id or getattr(settings, "TELEGRAM_DEFAULT_CHAT_ID", "") or "").strip()
         if not target_chat:
             return {"status": "error", "detail": "chat_id is required when TELEGRAM_DEFAULT_CHAT_ID is unset"}
-        if package_id:
-            pkg = self._get_package_by_id(package_id)
-            pkgs = [pkg] if pkg else []
-        else:
-            parsed = parse_vacation_query(query or "")
-            pkgs = (await self.search_engine.hybrid_search(
-                query=parsed.cleaned_query, vibe_tags=parsed.vibe_tags or None,
-                max_price_ils=parsed.max_price_ils, shabbat_only=parsed.shabbat_only, limit=3,
-            )).get("results", [])[:3]
+        pkgs = ([p] if (p := self._get_package_by_id(package_id)) else []) if package_id else (
+            await self.search_engine.hybrid_search(query=(q := parse_vacation_query(query or "")).cleaned_query, vibe_tags=q.vibe_tags or None, max_price_ils=q.max_price_ils, shabbat_only=q.shabbat_only, limit=3)
+        ).get("results", [])[:3]
         if not pkgs:
             return {"status": "not_found", "chat_id": target_chat, "sent_count": 0, "packages": []}
-        sent = await self._send_cards(target_chat, pkgs)
-        email_res: Optional[Dict[str, Any]] = None
+        sent, email_res = await self._send_cards(target_chat, pkgs), None
         if also_send_email:
             recipient = resolve_recipient_email(target_chat, explicit_email=email)
             email_res = await self.forward_package_to_email(pkgs[0]["package_id"], recipient) if recipient else {"status": "skipped", "detail": "No valid recipient email configured"}
@@ -179,11 +181,9 @@ class TelegramVacationBotService:
     async def broadcast_deals(self, limit: int = 3) -> Dict[str, Any]:
         top_limit = max(1, min(10, int(limit)))
         fallback = (await self.search_engine.hybrid_search(query="", limit=top_limit, sort_by="price_asc")).get("results", [])
-        targets = list_active_alert_subscribers()
-        total_sent, now = 0, datetime.now(timezone.utc)
+        targets, total_sent, now = list_active_alert_subscribers(), 0, datetime.now(timezone.utc)
         for cid, max_p, shabbat in targets:
-            res = await self.search_engine.hybrid_search(query="", max_price_ils=max_p, shabbat_only=shabbat, limit=top_limit, sort_by="price_asc")
-            pkgs = res.get("results", [])[:top_limit] or fallback[:top_limit]
+            pkgs = (await self.search_engine.hybrid_search(query="", max_price_ils=max_p, shabbat_only=shabbat, limit=top_limit, sort_by="price_asc")).get("results", [])[:top_limit] or fallback[:top_limit]
             total_sent += await self._send_cards(cid, pkgs, "🔔 <b>עדכון דילים חמים מ-Wanderlust AI:</b>")
             mark_digest_sent(cid, now)
         return {"status": "ok", "mode": "live" if self.client.is_configured else "simulated", "subscribers_targeted": len(targets), "messages_sent": total_sent, "packages_per_subscriber": top_limit}

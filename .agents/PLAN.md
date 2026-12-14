@@ -64,3 +64,10 @@
 - [x] Expose FastAPI `/api/v1/search/vacations*`, MCP tool `search_vacations_elasticsearch`, & Docker Compose ES 8.15 service
 - [x] Build Zod schemas (`searchSchemas.ts`), Next.js proxy (`/api/elastic-search`), and `ElasticVacationSearchModal.tsx` (`<= 200 LOC`)
 - [x] Verify full pytest suite, `verify_agent_suite.py` (32 agents), `tsc --noEmit`, `next build`, and CI pipeline
+
+## Sprint 13 (V13.0): Telegram-to-Swarm Concierge, Multimodal & HITL (`PLAN-2026-V13-TELEGRAM-SWARM`)
+- [x] Phase 1: Sync Sprint 13 Spec-First docs (`.agents/PRD.md`, `.agents/SPEC.md`, `.agents/PLAN.md`, `.agents/state/SPRINTS.md`), extend `telegram_client.py` (`<= 200 LOC`) with `send_chat_action`, `edit_message_text`, `send_message_draft`, `get_file`, `download_file_bytes`, and update `HELP_TEXT_HE` in `subscriber_store.py`
+- [ ] Phase 2: Create `backend/app/bot/swarm_bridge.py` (`<= 200 LOC`) and wire `/plan` + multi-day intent routing into `telegram_service.py`
+- [ ] Phase 3: Create `backend/app/bot/media_handler.py` (`<= 200 LOC`) for photo Lookbook (Agent #28) & voice transcription and dispatch in `telegram_service.py`
+- [ ] Phase 4: Create `backend/app/bot/hitl_callbacks.py` (`<= 200 LOC`), add `/watch` command, and expose `POST /api/telegram/hitl-push` in `telegram_routes.py`
+- [ ] Phase 5: Add `backend/tests/test_sprint13_telegram_swarm.py`, audit `backend/app/bot/*.py <= 200 LOC`, and run `pytest`, `flake8`, and `verify_agent_suite.py`
