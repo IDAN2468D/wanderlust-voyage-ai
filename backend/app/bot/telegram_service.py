@@ -16,8 +16,8 @@ from app.bot.query_parser import (
     render_package_email_html, render_telegram_package_card,
 )
 from app.bot.subscriber_store import (
-    EMAIL_RE, HELP_TEXT_HE, get_subscriber_counts, list_active_alert_subscribers,
-    mark_digest_sent, resolve_recipient_email, upsert_subscriber,
+    EMAIL_RE, HELP_TEXT_HE, get_subscriber_counts, is_help_intent,
+    list_active_alert_subscribers, mark_digest_sent, resolve_recipient_email, upsert_subscriber,
 )
 from app.bot.swarm_bridge import is_swarm_planning_intent, run_swarm_for_telegram
 from app.bot.telegram_client import TelegramBotClient
@@ -95,7 +95,7 @@ class TelegramVacationBotService:
     async def _route_text_query(self, chat_id: str, text: str, username: Optional[str] = None) -> Dict[str, Any]:
         parts = text.split(maxsplit=1)
         cmd, arg = parts[0].split("@")[0].lower(), (parts[1].strip() if len(parts) > 1 else "")
-        if cmd in ("/start", "/help"):
+        if cmd in ("/start", "/help") or is_help_intent(text):
             await self.client.send_message(chat_id, HELP_TEXT_HE)
             return {"status": "ok", "action": "help", "chat_id": chat_id}
         if cmd == "/setemail":

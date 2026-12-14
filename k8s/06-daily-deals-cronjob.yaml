@@ -1,0 +1,47 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: wanderlust-daily-deals
+  namespace: wanderlust
+  labels:
+    app: wanderlust-daily-deals
+    app.kubernetes.io/name: wanderlust-daily-deals
+    app.kubernetes.io/part-of: wanderlust-voyage-ai
+spec:
+  # Daily at 07:00 UTC (09:00 Israel winter / 10:00 Israel summer)
+  schedule: "0 7 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        metadata:
+          labels:
+            app: wanderlust-daily-deals
+            app.kubernetes.io/name: wanderlust-daily-deals
+            app.kubernetes.io/part-of: wanderlust-voyage-ai
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: daily-deals-trigger
+              image: wanderlust-backend:local
+              imagePullPolicy: IfNotPresent
+              command:
+                - sh
+                - -c
+                - |
+                  set -eu
+                  echo "Triggering daily hotel+flight+all-inclusive Telegram deals broadcast..."
+                  RESP=$(curl -fsS -X POST "http://backend:8001/api/telegram/broadcast-deals" \
+                    -H "Content-Type: application/json" \
+                    -d '{"limit": 3}')
+                  echo "Broadcast response: $RESP"
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 200m
+                  memory: 128Mi

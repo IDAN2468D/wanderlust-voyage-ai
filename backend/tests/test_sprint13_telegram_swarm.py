@@ -16,9 +16,10 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.bot import media_handler, swarm_bridge, telegram_bot_service
-from app.bot.subscriber_store import HELP_TEXT_HE
+from app.bot.subscriber_store import HELP_TEXT_HE, is_help_intent
 from app.bot.swarm_bridge import (
     TELEGRAM_MAX_HTML_CHARS,
+    _markdown_to_telegram_html,
     format_swarm_reply_html,
     get_last_swarm_reply,
     is_swarm_planning_intent,
@@ -560,3 +561,56 @@ def test_watch_command_and_fastapi_sprint13_contracts():
     assert cb_resp.status_code == 200
     assert cb_resp.json()["status"] == "approved"
     assert cb_resp.json()["action_type"] == "acp_checkout"
+
+
+def test_markdown_to_telegram_html_and_truncation_safety():
+    """Verify _markdown_to_telegram_html escapes HTML first, converts headings/bold/code, and truncates safely."""
+    raw = (
+        "### יום 1: רומא <IT>\n"
+        "ביקור ב-**קולוסיאום & פורום** עם קוד `ROM-01` ו-<script>alert(1)</script>"
+    )
+    converted = _markdown_to_telegram_html(raw)
+    assert "<b>יום 1: רומא &lt;IT&gt;</b>" in converted
+    assert "<b>קולוסיאום &amp; פורום</b>" in converted
+    assert "<code>ROM-01</code>" in converted
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in converted
+    assert "<script>" not in converted
+
+    formatted, _ = format_swarm_reply_html({"reply": raw}, session_id="tg:77")
+    assert "<b>יום 1: רומא &lt;IT&gt;</b>" in formatted
+    assert "<code>ROM-01</code>" in formatted
+
+    long_md = "**" + ("רומא " * 1200) + "**"
+    trunc_html, _ = format_swarm_reply_html({"reply": long_md}, session_id="tg:77")
+    assert len(trunc_html) <= TELEGRAM_MAX_HTML_CHARS
+    assert trunc_html.count("<b>") == trunc_html.count("</b>")
+    assert trunc_html.count("<code>") == trunc_html.count("</code>")
+
+
+def test_help_intent_detection_and_routing():
+    """Verify is_help_intent matches Hebrew/English help queries and routes to HELP_TEXT_HE before Swarm/Search."""
+    for phrase in (
+        "איזה משימות אתה יכול לבצע?",
+        "מה אתה יודע לעשות",
+        "מה אפשר לעשות כאן?",
+        "איך משתמשים בבוט",
+        "מה היכולות שלך",
+        "הצג פקודות",
+        "תפריט ראשי",
+        "What can you do?",
+        "Show me your capabilities",
+    ):
+        assert is_help_intent(phrase) is True, f"Expected help intent for: {phrase}"
+
+    for non_help in ("כרתים עד 3000", "תכנן לי טיול לרומא", "/deals", ""):
+        assert is_help_intent(non_help) is False, f"Did not expect help intent for: {non_help}"
+
+    chat_id = "800900100"
+    res = asyncio.run(
+        telegram_bot_service.handle_update(
+            {"message": {"chat": {"id": chat_id}, "from": {"username": "dan"}, "text": "איזה משימות אתה יודע?"}}
+        )
+    )
+    assert res["status"] == "ok"
+    assert res["action"] == "help"
+    assert telegram_bot_service.client.simulated_messages[-1]["text"] == HELP_TEXT_HE

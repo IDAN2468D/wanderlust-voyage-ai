@@ -4,9 +4,9 @@
 
 ![Wanderlust Voyage AI Banner](https://images.unsplash.com/photo-1507525428034-b723cf961d3e?q=80&w=1920&auto=format&fit=crop)
 
-### **Autonomous 33-Agent Travel, Hybrid Search, Agentic Commerce & Telegram-to-Email Platform (`V12.0`)**
+### **Autonomous 33-Agent Travel, Hybrid Search, Agentic Commerce & Telegram-to-Swarm Platform (`V13.0`)**
 
-*Spec-First multi-agent travel intelligence powered by **33 Cooperating AI Agents**, **Elasticsearch 8 Hybrid Search (BM25 + 768d kNN RRF)**, **Telegram-to-Email Vacation Bot (`@wanderlust_voyage_ai_bot`)**, **ACP/UCP Delegated Commerce**, **Vision Lookbook Matching**, **Next.js 15 (BiDi RTL/LTR)** & **FastAPI**.*
+*Spec-First multi-agent travel intelligence powered by **33 Cooperating AI Agents**, **Google Gemini 3.5**, **Elasticsearch 8 Hybrid Search (BM25 + 768d kNN RRF)**, **Telegram-to-Swarm Multimodal & HITL Concierge (`@wanderlust_voyage_ai_bot`)**, **ACP/UCP Delegated Commerce**, **Vision Lookbook Matching**, **Next.js 15 (BiDi RTL/LTR)** & **FastAPI**.*
 
 [![CI - Multi-Agent Travel Planner](https://github.com/IDAN2468D/wanderlust-voyage-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/IDAN2468D/wanderlust-voyage-ai/actions/workflows/ci.yml)
 [![Next.js 15](https://img.shields.io/badge/Next.js-15-000000?style=for-the-badge&logo=next.js&logoColor=white)](https://nextjs.org/)
@@ -17,7 +17,7 @@
 [![Docker & Kubernetes](https://img.shields.io/badge/Docker_%26_Kubernetes-Ready-2496ED?style=for-the-badge&logo=kubernetes&logoColor=white)](k8s/)
 [![Resend](https://img.shields.io/badge/Resend-RTL_Email-111111?style=for-the-badge&logo=resend&logoColor=white)](https://resend.com/)
 [![Telegram Bot API](https://img.shields.io/badge/Telegram_Bot_API-@wanderlust__voyage__ai__bot-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://core.telegram.org/bots/api)
-[![Pytest 94/94](https://img.shields.io/badge/Pytest-94%2F94_Passing-2EA44F?style=for-the-badge&logo=pytest&logoColor=white)](#-testing--verification)
+[![Pytest 103/103](https://img.shields.io/badge/Pytest-103%2F103_Passing-2EA44F?style=for-the-badge&logo=pytest&logoColor=white)](#-testing--verification)
 
 [🏗️ Architecture](#️-architecture) • [✨ Feature Highlights](#-feature-highlights) • [🤖 33 Agents](#-33-agent-ecosystem) • [🚀 Quick Start](#-quick-start) • [📡 API Reference](#-api-endpoints) • [🔐 Environment Variables](#-environment-variables) • [🧪 Testing](#-testing--verification)
 
@@ -39,7 +39,7 @@ flowchart LR
     subgraph Core["FastAPI Multi-Agent Backend (Python 3.12)"]
         Orch["33-Agent Orchestrator & Critic Gate"]
         ElasticAgent["Agent #32: Elastic Hybrid Search"]
-        TGBot["Agent #33: Telegram-to-Email Relay"]
+        TGBot["Agent #33: Telegram-to-Swarm Concierge (Multimodal + HITL)"]
         MCP["FastMCP Server (11 Tools)"]
     end
 
@@ -47,7 +47,7 @@ flowchart LR
         ES[("Elasticsearch 8.15 (BM25 + 768d kNN RRF)")]
         PG[("PostgreSQL 16 (Sessions, Watchers, Subscribers)")]
         Resend["Resend API (Curated RTL HTML Email)"]
-        Gemini["Google Gemini (Reasoning & 768d Embeddings)"]
+        Gemini["Google Gemini 3.5 (Reasoning, Audio & 768d Embeddings)"]
     end
 
     Web -->|"REST / SSE / Zod"| Orch
@@ -72,19 +72,24 @@ flowchart LR
 | **33-Agent Autonomous Ecosystem** | `#1–#33` | Spec-First multi-agent swarm with real-time SSE deliberation (`AgentStreamLogs`), **Trip Critic** auto-repair gate (`#18`), Ben Gurion (`TLV`) holiday & baggage board (`#2`), Shabbat/Halacha radius (`#20`), Group Split (`#21`), Vision Lookbook (`#28`), ACP/UCP Delegated Checkout (`#26`), and 14/30-day Price Drop Guard in `₪` (`#29`). |
 | **Sprint 11 — Elasticsearch 8 Hybrid Search** | `#32` | Bilingual `wanderlust_vacations_v1` index combining fuzzy **BM25 + 768d Cosine kNN** via **Reciprocal Rank Fusion (`RRF k=60`)**, `<15ms` Edge N-Gram autocomplete, live faceted aggregations (`₪` ceiling, styles, Shabbat), `geo_point` landmark proximity, and automatic zero-downtime in-memory fallback. |
 | **Sprint 12 — Telegram-to-Email Vacation Bot** | `#33` | Live `@wanderlust_voyage_ai_bot` supporting **Dual-Mode** execution (Production Webhook on Render + Local Polling Worker on Docker K8s). Commands: `/start`, `/search`, `/deals`, `/setemail`, `/alerts`. Interactive inline buttons: **`📧 שלח למייל`** (instant Resend RTL HTML deal digest) and **`🔔 עקוב אחר דילים`** (PostgreSQL-backed alert subscriptions). |
+| **Sprint 13 — Telegram-to-Swarm Concierge, Multimodal & HITL** | `#33, #28, #27, #26, #17, #29` | Deep Swarm integration via `/plan` & natural-language routing to `run_trip_chat` (`tg:{chat_id}`) with progressive status updates & Markdown-to-Telegram-HTML rendering; **Multimodal** Photo Lookbook (`Agent #28` `decompose_travel_screenshot`) & Voice/Audio transcription (`google-genai` `gemini-3.5-flash-lite` + deterministic offline fallback); **HITL Approval Cards** (`PendingActionModel`, `hitl_ok:`/`hitl_no:` with chat ownership & double-tap idempotency guards); `/watch` watchdog (`Agent #27`) & Hebrew/English `is_help_intent`; strictly `<= 200 LOC` modular architecture under [`backend/app/bot/`](backend/app/bot/). |
 | **Liquid Glass 4.0 Pro & BiDi UX** | Frontend | Next.js 15 App Router + React 19 + Framer Motion with instant Hebrew (`RTL`) ↔ English (`LTR`) switching, Israeli `DD/MM/YYYY` formatting, tri-currency FX (`₪`, `$`, `€`), IndexedDB offline pass vault, and `.ics` / Google Workspace exports. |
 
-### 📲 Telegram Bot Commands & Inline Actions (`Agent #33`)
+### 📲 Telegram Bot Commands, Multimodal & HITL Actions (`Agent #33`)
 
-| Command / Action | Behavior |
+| Command / Input / Action | Behavior |
 |---|---|
-| `/start` or `/help` | Sends Hebrew/English onboarding guide and registers the subscriber in PostgreSQL. |
+| `/start`, `/help`, or natural-language help (`is_help_intent`) | Sends Hebrew/English onboarding guide (also triggered by phrases like *"מה אתה יודע לעשות?"* / *"what can you do"*) and registers the subscriber in PostgreSQL. |
+| `/plan <prompt>` or multi-day travel prompt | Routes to `orchestrator.run_trip_chat(session_id="tg:{chat_id}")` with progressive typing/status updates, Markdown-to-Telegram-HTML formatting, and inline `📧 שלח סיכום למייל` (`swarm_email:`) + `🔔 צור התראת מחיר` (`watch_session:`) buttons. |
 | `/search <query>` | Runs bilingual **Elasticsearch 8 Hybrid Search** (e.g., `/search פראג זוגי עד 4000`) and returns interactive vacation deal cards. |
+| `/watch <prompt>` | Creates a proactive **Interests Watchdog** (`Agent #27`) alert linked to `chat_id` for price drops & Shabbat-friendly deals. |
 | `/deals` | Fetches top curated TLV vacation deals ranked by value and availability. |
 | `/setemail <address>` | Saves the user's preferred email address for 1-tap RTL HTML package forwarding. |
 | `/alerts on \| off` | Toggles proactive deal broadcast alerts for the chat. |
-| Inline `📧 שלח למייל` | Dispatches a styled RTL HTML vacation dossier via **Resend** directly to the subscriber's saved email. |
-| Inline `🔔 עקוב אחר דילים` | Enables deal-watch tracking for that specific package and confirms via Telegram callback toast. |
+| 📸 Photo Upload (Screenshot Lookbook) | Downloads the image, runs `Agent #28` (`decompose_travel_screenshot`), and replies with detected destination, `Fit Accuracy Score %`, `-10%` Lookbook hotspots, and matching catalog deals. |
+| 🎙️ Voice / Audio Note | Downloads OGG/MP3, transcribes Hebrew/English via `google-genai` (`gemini-3.5-flash-lite`, with deterministic offline fallback), echoes the transcript, and routes to Swarm or Hybrid Search. |
+| Inline `✅ אשר וביצוע` / `❌ בטל` (`hitl_ok:` / `hitl_no:`) | Resolves `PendingActionModel` HITL approval cards (ACP Checkout, Disruption Replan, Price Guard Claim) with `chat_id` ownership & double-tap idempotency guards, editing the card in-place with the final receipt. |
+| Inline `📧 שלח למייל` / `🔔 עקוב אחר דילים` | Dispatches a styled RTL HTML vacation dossier via **Resend** or enables deal-watch tracking for that package. |
 
 ---
 
@@ -217,8 +222,9 @@ curl -X POST "https://api.telegram.org/bot<YOUR_TELEGRAM_BOT_TOKEN>/setWebhook" 
 | `POST` | `/api/v1/search/vacations` | **Elasticsearch 8 Hybrid Search** (`BM25 + 768d kNN RRF`, facets, `geo_point` radius) |
 | `GET` | `/api/v1/search/vacations/autocomplete` | Sub-15ms bilingual Edge N-Gram & IATA autocomplete |
 | `GET` / `POST` | `/api/v1/search/vacations/status` & `/reindex` | Cluster/hybrid engine telemetry & bulk index seeding |
-| `GET` | `/api/telegram/status` | Telegram bot live/simulated mode, connection health & subscriber counts |
-| `POST` | `/api/telegram/webhook` | Telegram Bot API webhook receiver (enforces `X-Telegram-Bot-Api-Secret-Token`) |
+| `GET` | `/api/telegram/status` | Telegram bot live/simulated mode, `swarm_bridge_ready`, `multimodal_enabled`, connection health & subscriber counts |
+| `POST` | `/api/telegram/webhook` | Telegram Bot API webhook receiver (`photo`, `voice`, `audio`, `/plan`, `/watch`, `hitl_ok:`, `hitl_no:`; enforces `X-Telegram-Bot-Api-Secret-Token`) |
+| `POST` | `/api/telegram/hitl-push` | Push a `PendingActionModel` HITL approval card to a Telegram `chat_id` (`acp_checkout`, `replan_day`, `price_guard_claim`) |
 | `POST` | `/api/telegram/send-vacation` | Push a catalog package or search query to Telegram (with optional RTL email) |
 | `POST` | `/api/telegram/broadcast-deals` | Trigger proactive hot-deals broadcast to all subscribers with alerts enabled |
 | `GET` / `POST` | `/.well-known/agent-commerce.json` & `/api/v1/acp/*` | Signed ACP/UCP commerce manifest, `DelegatedSpendToken` (`₪`) & atomic checkout |
@@ -240,7 +246,7 @@ Configure via `.env`, Render Dashboard, or Kubernetes `wanderlust-secrets` (plac
 | `DATABASE_URL` | `postgresql+psycopg2://user:pass@host:5432/travel_agent_db` | PostgreSQL 16 connection string (falls back to SQLite locally) |
 | `ELASTICSEARCH_URL` | `http://elasticsearch:9200` | Elasticsearch 8.15 endpoint (auto-falls back to in-memory 768d hybrid) |
 | `ELASTICSEARCH_INDEX` | `wanderlust_vacations_v1` | Target vacation catalog index name |
-| `GEMINI_API_KEY` | `<YOUR_GEMINI_API_KEY>` | Google Gemini API key for reasoning & 768d embeddings (optional offline fallback) |
+| `GEMINI_API_KEY` | `<YOUR_GEMINI_API_KEY>` | Google Gemini 3.5 (`gemini-3.5-flash` / `gemini-3.5-flash-lite`) key for reasoning, audio transcription & 768d embeddings (optional offline fallback) |
 | `JWT_SECRET_KEY` | `<MIN_32_CHAR_RANDOM_SECRET>` | Signing secret for session & auth JWTs |
 | `RESEND_API_KEY` | `<YOUR_RESEND_API_KEY>` | Resend API key for RTL HTML vacation email digests |
 | `RESEND_FROM_EMAIL` | `Wanderlust Voyage AI <onboarding@resend.dev>` | Verified sender address for outbound emails |
@@ -255,10 +261,10 @@ Configure via `.env`, Render Dashboard, or Kubernetes `wanderlust-secrets` (plac
 
 ## 🧪 Testing & Verification
 
-All **94 backend tests** run deterministically with **built-in offline simulation fallback** — no live Gemini, Resend, Telegram, or Elasticsearch credentials are required.
+All **103 backend tests** run deterministically with **built-in offline simulation fallback** — no live Gemini, Resend, Telegram, or Elasticsearch credentials are required. All modules under `backend/app/bot/*.py` adhere to a strict `<= 200 LOC` ceiling.
 
 ```bash
-# 1. Full Backend Pytest Suite (94/94 Passing) + Syntax & Lint Checks
+# 1. Full Backend Pytest Suite (103/103 Passing) + Syntax & Lint Checks
 backend/.venv/bin/pytest backend/tests/ -v
 backend/.venv/bin/python -m compileall -q backend/app
 backend/.venv/bin/python -m flake8 backend/app backend/tests --select=E9,F63,F7,F82 --show-source
