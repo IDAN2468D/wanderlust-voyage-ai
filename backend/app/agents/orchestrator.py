@@ -1274,7 +1274,10 @@ async def run_trip_chat(session_id: str, message: str) -> Dict[str, Any]:
     if AGNO_AVAILABLE and travel_orchestrator is not None and gemini_key:
         try:
             run_output = await travel_orchestrator.arun(message, session_id=session_id)
+            run_status = str(getattr(run_output, "status", "") or "").lower()
             content = getattr(run_output, "content", run_output)
+            if run_status.endswith("error") or (isinstance(content, str) and "pip install " in content):
+                raise RuntimeError(f"Agno Team run error: {content}")
             if isinstance(content, TripPlanResponse):
                 updated_plan = validate_trip_output(content.model_dump(), content.total_budget)
                 _SESSION_PLANS[session_id] = updated_plan
