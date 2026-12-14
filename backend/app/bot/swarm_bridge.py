@@ -68,10 +68,19 @@ def _extract_reply_text(result: Any) -> str:
     return str(content if content is not None else result).strip()
 
 
+def _markdown_to_telegram_html(text: str) -> str:
+    """Escape HTML first, then convert Markdown headings, **bold**, and `code` to Telegram HTML."""
+    escaped = html.escape(text or "", quote=False)
+    escaped = re.sub(r"(?m)^#{1,6}\s+(.+?)\s*$", lambda m: f"<b>{m.group(1).replace('**', '')}</b>", escaped)
+    escaped = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", escaped)
+    escaped = re.sub(r"`([^`\n]+)`", r"<code>\1</code>", escaped)
+    return escaped
+
+
 def format_swarm_reply_html(result: Any, session_id: str) -> Tuple[str, Dict[str, Any]]:
-    """Escape HTML entities, cap output at <= 4096 chars, and attach Swarm inline buttons."""
+    """Escape HTML entities, convert Markdown to Telegram HTML, cap <= 4096 chars, attach buttons."""
     body_raw = _extract_reply_text(result) or "צוות הסוכנים השלים את הניתוח עבור הבקשה שלך."
-    escaped_body = html.escape(body_raw, quote=False)
+    formatted_body = _markdown_to_telegram_html(body_raw)
 
     meta_line = ""
     if isinstance(result, dict) and isinstance(result.get("updated_plan"), dict):
@@ -82,17 +91,20 @@ def format_swarm_reply_html(result: Any, session_id: str) -> Tuple[str, Dict[str
             meta_line = f"\n📍 <b>יעד:</b> {dest} | 💰 <b>עלות משוערת:</b> ${float(est):,.0f}\n"
 
     header = f"🧠 <b>תשובת צוות הסוכנים (Wanderlust Swarm)</b>{meta_line}\n"
-    full_html = f"{header}{escaped_body}"
+    full_html = f"{header}{formatted_body}"
 
     if len(full_html) > TELEGRAM_MAX_HTML_CHARS:
         suffix = "\n…"
-        max_body = max(0, TELEGRAM_MAX_HTML_CHARS - len(header) - len(suffix))
-        truncated = escaped_body[:max_body]
-        # Avoid slicing inside an HTML entity like &amp; or &lt;
-        last_amp = truncated.rfind("&")
-        if last_amp != -1 and ";" not in truncated[last_amp:]:
-            truncated = truncated[:last_amp]
-        full_html = f"{header}{truncated.rstrip()}{suffix}"
+        max_body = max(0, TELEGRAM_MAX_HTML_CHARS - len(header) - len(suffix) - 16)
+        truncated = formatted_body[:max_body]
+        for ch, end_ch in (("<", ">"), ("&", ";")):
+            pos = truncated.rfind(ch)
+            if pos != -1 and end_ch not in truncated[pos:]:
+                truncated = truncated[:pos]
+        closers = "".join(
+            f"</{tag}>" for tag in ("code", "b") if truncated.count(f"<{tag}>") > truncated.count(f"</{tag}>")
+        )
+        full_html = f"{header}{truncated.rstrip()}{closers}{suffix}"
 
     sid = str(session_id or "tg:unknown").strip()
     reply_markup: Dict[str, Any] = {

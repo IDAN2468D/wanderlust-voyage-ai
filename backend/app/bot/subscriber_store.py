@@ -11,6 +11,16 @@ from app.db.database import get_db_session
 from app.db.models import TelegramSubscriberModel
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+HELP_INTENT_RE = re.compile(
+    r"(איזה משימות|מה אתה יודע|מה אפשר לעשות|איך משתמשים|יכולות|פקודות|תפריט|what can you do|capabilities)",
+    re.IGNORECASE,
+)
+
+
+def is_help_intent(text: str) -> bool:
+    """Return True when free-text asks about bot capabilities, commands, or menu."""
+    return bool(text and HELP_INTENT_RE.search(text))
+
 
 HELP_TEXT_HE = (
     "✈️ <b>ברוכים הבאים לבוט החופשות של Wanderlust Voyage AI!</b>\n\n"
