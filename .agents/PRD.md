@@ -80,3 +80,22 @@ Sprint 10 brings the four leading 2026 Agentic Commerce breakthroughs into Wande
 3. **Real-Time Faceted Aggregations**: Live counts (`vibe_tags`, `price_ils` ranges, `star_rating`, `weather_badge`, price `stats`).
 4. **Geo-Point Proximity & Radius Filtering (`geo_point`)**: Filter & rank results within `radius_km` of iconic landmarks (`Paris Eiffel`, `Rome Colosseum`, `Tokyo Shibuya`, `Santorini Oia`, `Jerusalem Kotel`) or custom `(lat, lon)`.
 5. **Agent #32 (`ElasticVacationSearchAgent`) + MCP Tool + Zero-Downtime Fallback**: Seamless `AsyncElasticsearch` execution against Elasticsearch 8.15 with deterministic **In-Memory Hybrid Fallback** when Elasticsearch container is offline.
+
+---
+
+## 9. Sprint 13 (V13.0): Telegram-to-Swarm Concierge, Multimodal & HITL
+
+- **Release Target:** `V13.0 (Sprint 13 — Agent #33 Deep Swarm Upgrade)`
+- **Document ID:** `PRD-2026-V13-TELEGRAM-SWARM`
+- **Architecture Law:** Spec-First (`PRD -> SPEC -> PLAN`), `<= 200 LOC` per module under `backend/app/bot/`, Offline Simulation Mode for CI/pytest
+
+### 9.1 Product Goals & Functional Requirements
+1. **Swarm Chat Integration (`FR-1`)**: Route `/plan <prompt>` and conversational multi-day travel requests through `orchestrator.py` (`run_trip_chat(session_id=f"tg:{chat_id}")`) with progressive `sendChatAction(typing)` + draft/edit updates and email/watch inline actions.
+2. **Multimodal Vision Lookbook (`FR-2`)**: Accept inbound Telegram `photo` updates, download highest-res `file_id` via `getFile`, call `decompose_travel_screenshot()` (Agent #28), and reply with detected destination, `Fit Accuracy Score %`, `-10%` bundle highlights, and matching catalog packages.
+3. **Voice-to-Trip (`FR-3`)**: Accept inbound `voice`/`audio` updates, transcribe Hebrew/English via `google-genai` (with deterministic offline mock fallback), echo transcript, and route into Swarm or Hybrid Search.
+4. **HITL Approval Cards (`FR-4`)**: Support 1-tap `hitl_ok:<action_id>` and `hitl_no:<action_id>` inline keyboards backed by `PendingActionModel` (`user_id=f"tg:{chat_id}"`) for Agent #26 (ACP Checkout), Agent #17 (Disruption Replan), and Agent #29 (Price Guard Claims) with strict `chat_id` ownership and idempotency guards.
+5. **Proactive Watchdog Command (`FR-5`)**: Add `/watch <query>` wired to Agent #27 (`interests_scout_tools`) and `POST /api/telegram/hitl-push` for proactive agent alerts.
+
+### 9.2 Guardrails & Non-Goals
+- **Success Metrics**: `< 1.5s` first typing indicator, `< 15s` end-to-end Swarm reply, `100%` `backend/app/bot/*.py <= 200 LOC`, `100%` offline pytest pass without live Telegram/Gemini keys.
+- **Deferred (Sprint 14+)**: Telegram Guest Bots / Group Co-Planning (`inline_query`), Full-Screen Telegram Mini App, Telegram Stars, and Bot-to-Bot multi-bot routing.

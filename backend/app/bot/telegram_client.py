@@ -14,13 +14,7 @@ from app.core.config import settings
 logger = logging.getLogger("telegram_client")
 TELEGRAM_API_BASE = "https://api.telegram.org"
 
-_PLACEHOLDER_MARKERS = (
-    "your_bot_token",
-    "your-telegram-token",
-    "changeme",
-    "placeholder",
-    "example",
-)
+_PLACEHOLDER_MARKERS = ("your_bot_token", "your-telegram-token", "changeme", "placeholder", "example")
 
 
 class TelegramBotClient:
@@ -31,6 +25,7 @@ class TelegramBotClient:
         self._timeout = timeout
         self.simulated_messages: List[Dict[str, Any]] = []
         self.simulated_callbacks: List[Dict[str, Any]] = []
+        self.simulated_actions: List[Dict[str, Any]] = []
 
     @property
     def token(self) -> str:
@@ -56,96 +51,123 @@ class TelegramBotClient:
                 if resp.status_code == 200 and data.get("ok"):
                     return {"ok": True, "mode": "live", "result": data.get("result")}
                 logger.warning("Telegram API %s failed (%s): %s", method, resp.status_code, data)
-                return {
-                    "ok": False,
-                    "mode": "live",
-                    "status_code": resp.status_code,
-                    "error": data.get("description") or resp.text,
-                }
+                return {"ok": False, "mode": "live", "status_code": resp.status_code,
+                        "error": data.get("description") or resp.text}
         except Exception as exc:
             logger.error("Telegram API %s exception: %s", method, exc)
             return {"ok": False, "mode": "live", "error": str(exc)}
 
     async def get_me(self) -> Dict[str, Any]:
         if not self.is_configured:
-            return {
-                "ok": True,
-                "mode": "simulated",
-                "result": {
-                    "id": 999000111,
-                    "is_bot": True,
-                    "first_name": "Wanderlust Voyage AI Bot",
-                    "username": "wanderlust_voyage_sim_bot",
-                },
-            }
+            return {"ok": True, "mode": "simulated", "result": {
+                "id": 999000111, "is_bot": True,
+                "first_name": "Wanderlust Voyage AI Bot", "username": "wanderlust_voyage_sim_bot",
+            }}
         return await self._post("getMe", {})
 
     async def send_message(
-        self,
-        chat_id: str | int,
-        text: str,
-        reply_markup: Optional[Dict[str, Any]] = None,
-        parse_mode: str = "HTML",
+        self, chat_id: str | int, text: str, reply_markup: Optional[Dict[str, Any]] = None, parse_mode: str = "HTML"
     ) -> Dict[str, Any]:
         payload: Dict[str, Any] = {
-            "chat_id": str(chat_id),
-            "text": text,
-            "parse_mode": parse_mode,
-            "disable_web_page_preview": True,
+            "chat_id": str(chat_id), "text": text, "parse_mode": parse_mode, "disable_web_page_preview": True,
         }
         if reply_markup:
             payload["reply_markup"] = reply_markup
-
         if not self.is_configured:
-            msg_id = int(uuid.uuid4().int % 10_000_000)
             record = {
-                "message_id": msg_id,
-                "chat_id": str(chat_id),
-                "text": text,
-                "parse_mode": parse_mode,
-                "reply_markup": reply_markup,
+                "message_id": int(uuid.uuid4().int % 10_000_000), "chat_id": str(chat_id),
+                "text": text, "parse_mode": parse_mode, "reply_markup": reply_markup,
             }
             self.simulated_messages.append(record)
             logger.info("[SIMULATED TELEGRAM] sendMessage chat_id=%s len=%d", chat_id, len(text))
             return {"ok": True, "mode": "simulated", "result": record}
-
         return await self._post("sendMessage", payload)
 
     async def answer_callback_query(
-        self,
-        callback_query_id: str,
-        text: Optional[str] = None,
-        show_alert: bool = False,
+        self, callback_query_id: str, text: Optional[str] = None, show_alert: bool = False
     ) -> Dict[str, Any]:
-        payload: Dict[str, Any] = {
-            "callback_query_id": callback_query_id,
-            "show_alert": show_alert,
-        }
+        payload: Dict[str, Any] = {"callback_query_id": callback_query_id, "show_alert": show_alert}
         if text:
             payload["text"] = text[:200]
-
         if not self.is_configured:
             record = {"callback_query_id": callback_query_id, "text": text, "show_alert": show_alert}
             self.simulated_callbacks.append(record)
             logger.info("[SIMULATED TELEGRAM] answerCallbackQuery id=%s", callback_query_id)
             return {"ok": True, "mode": "simulated", "result": record}
-
         return await self._post("answerCallbackQuery", payload)
 
-    async def get_updates(
-        self,
-        offset: Optional[int] = None,
-        timeout: int = 25,
-    ) -> List[Dict[str, Any]]:
+    async def get_updates(self, offset: Optional[int] = None, timeout: int = 25) -> List[Dict[str, Any]]:
         if not self.is_configured:
             return []
-        payload: Dict[str, Any] = {
-            "timeout": max(0, int(timeout)),
-            "allowed_updates": ["message", "callback_query"],
-        }
+        payload: Dict[str, Any] = {"timeout": max(0, int(timeout)), "allowed_updates": ["message", "callback_query"]}
         if offset is not None:
             payload["offset"] = int(offset)
         res = await self._post("getUpdates", payload, timeout=float(timeout) + 10.0)
-        if res.get("ok") and isinstance(res.get("result"), list):
-            return res["result"]
-        return []
+        return res["result"] if res.get("ok") and isinstance(res.get("result"), list) else []
+
+    async def send_chat_action(self, chat_id: str | int, action: str = "typing") -> Dict[str, Any]:
+        payload = {"chat_id": str(chat_id), "action": action}
+        if not self.is_configured:
+            self.simulated_actions.append(payload)
+            logger.info("[SIMULATED TELEGRAM] sendChatAction chat_id=%s action=%s", chat_id, action)
+            return {"ok": True, "mode": "simulated", "result": payload}
+        return await self._post("sendChatAction", payload)
+
+    async def edit_message_text(
+        self,
+        chat_id: str | int,
+        message_id: int,
+        text: str,
+        reply_markup: Optional[Dict[str, Any]] = None,
+        parse_mode: str = "HTML",
+    ) -> Dict[str, Any]:
+        payload: Dict[str, Any] = {
+            "chat_id": str(chat_id), "message_id": int(message_id),
+            "text": text, "parse_mode": parse_mode, "disable_web_page_preview": True,
+        }
+        if reply_markup is not None:
+            payload["reply_markup"] = reply_markup
+        if not self.is_configured:
+            record = {
+                "message_id": int(message_id), "chat_id": str(chat_id),
+                "text": text, "parse_mode": parse_mode, "reply_markup": reply_markup,
+            }
+            for idx, msg in enumerate(self.simulated_messages):
+                if msg.get("chat_id") == str(chat_id) and msg.get("message_id") == int(message_id):
+                    self.simulated_messages[idx] = record
+                    break
+            else:
+                self.simulated_messages.append(record)
+            logger.info("[SIMULATED TELEGRAM] editMessageText chat_id=%s msg_id=%s", chat_id, message_id)
+            return {"ok": True, "mode": "simulated", "result": record}
+        return await self._post("editMessageText", payload)
+
+    async def send_message_draft(
+        self, chat_id: str | int, draft_id: int, text: str, parse_mode: str = "HTML"
+    ) -> Dict[str, Any]:
+        payload = {"chat_id": str(chat_id), "draft_id": int(draft_id), "text": text, "parse_mode": parse_mode}
+        if not self.is_configured:
+            self.simulated_actions.append({"action": "sendMessageDraft", **payload})
+            logger.info("[SIMULATED TELEGRAM] sendMessageDraft chat_id=%s draft_id=%s", chat_id, draft_id)
+            return {"ok": True, "mode": "simulated", "result": payload}
+        res = await self._post("sendMessageDraft", payload)
+        if not res.get("ok"):
+            return await self.edit_message_text(chat_id, int(draft_id), text, parse_mode=parse_mode)
+        return res
+
+    async def get_file(self, file_id: str) -> Dict[str, Any]:
+        if not self.is_configured:
+            return {"ok": True, "mode": "simulated", "result": {"file_id": file_id, "file_path": f"sim/{file_id}.bin"}}
+        return await self._post("getFile", {"file_id": file_id})
+
+    async def download_file_bytes(self, file_path: str) -> bytes:
+        if not self.is_configured:
+            return b"SIMULATED_MEDIA_BYTES"
+        url = f"{TELEGRAM_API_BASE}/file/bot{self.token}/{file_path.lstrip('/')}"
+        try:
+            async with httpx.AsyncClient(timeout=self._timeout) as client:
+                resp = await client.get(url)
+                return resp.content if resp.status_code == 200 else b""
+        except Exception as exc:
+            logger.error("Telegram file download exception: %s", exc)
+            return b""
