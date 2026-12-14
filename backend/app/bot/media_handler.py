@@ -143,8 +143,9 @@ def _transcribe_audio_sync(audio_bytes: bytes, mime_type: str) -> str:
         from google.genai import types
 
         gclient = genai.Client(api_key=api_key)
+        voice_model = getattr(settings, "GEMINI_REASONING_MODEL", "gemini-3.5-flash-lite") or "gemini-3.5-flash-lite"
         response = gclient.models.generate_content(
-            model="gemini-2.5-flash",
+            model=voice_model,
             contents=[
                 types.Part.from_bytes(data=audio_bytes, mime_type=mime_type or "audio/ogg"),
                 VOICE_TRANSCRIBE_PROMPT,

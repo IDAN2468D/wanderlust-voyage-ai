@@ -798,10 +798,10 @@ def _try_gemini_vision_extract(
         client = genai.Client(api_key=gemini_key)
         candidate_models = list(
             dict.fromkeys([
-                settings.GEMINI_REASONING_MODEL,
                 settings.GEMINI_MODEL,
-                "gemini-2.5-flash",
-                "gemini-2.0-flash",
+                settings.GEMINI_REASONING_MODEL,
+                "gemini-3.5-flash",
+                "gemini-3.5-flash-lite",
             ])
         )
 
