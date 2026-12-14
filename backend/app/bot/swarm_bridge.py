@@ -11,6 +11,7 @@ import re
 from typing import Any, Dict, Optional, Tuple
 
 from app.agents.orchestrator import run_trip_chat
+from app.bot.calendar_bridge import build_swarm_calendar_buttons
 
 logger = logging.getLogger("telegram_swarm_bridge")
 
@@ -19,7 +20,7 @@ SWARM_TIMEOUT_SECONDS = 25.0
 STATUS_BUBBLE_HE = "🧠 <b>צוות הסוכנים עובד על הבקשה שלך...</b>"
 
 _NON_SWARM_COMMANDS = frozenset({
-    "/start", "/help", "/setemail", "/alerts", "/deals", "/search", "/watch",
+    "/start", "/help", "/setemail", "/alerts", "/deals", "/search", "/watch", "/calendar",
 })
 
 _HE_PLANNING_RE = re.compile(
@@ -77,7 +78,7 @@ def _markdown_to_telegram_html(text: str) -> str:
     return escaped
 
 
-def format_swarm_reply_html(result: Any, session_id: str) -> Tuple[str, Dict[str, Any]]:
+def format_swarm_reply_html(result: Any, session_id: str, prompt: str = "") -> Tuple[str, Dict[str, Any]]:
     """Escape HTML entities, convert Markdown to Telegram HTML, cap <= 4096 chars, attach buttons."""
     body_raw = _extract_reply_text(result) or "צוות הסוכנים השלים את הניתוח עבור הבקשה שלך."
     formatted_body = _markdown_to_telegram_html(body_raw)
@@ -107,12 +108,14 @@ def format_swarm_reply_html(result: Any, session_id: str) -> Tuple[str, Dict[str
         full_html = f"{header}{truncated.rstrip()}{closers}{suffix}"
 
     sid = str(session_id or "tg:unknown").strip()
+    cal_row = build_swarm_calendar_buttons(sid, prompt, result if isinstance(result, dict) else {})
     reply_markup: Dict[str, Any] = {
         "inline_keyboard": [
             [
                 {"text": "📧 שלח סיכום למייל", "callback_data": f"swarm_email:{sid}"},
                 {"text": "🔔 צור התראת מחיר", "callback_data": f"watch_session:{sid}"},
-            ]
+            ],
+            cal_row,
         ]
     }
     return full_html, reply_markup
@@ -168,7 +171,7 @@ async def run_swarm_for_telegram(
         result = _offline_fallback_result(session_id, clean_prompt)
         fallback_used = True
 
-    html_text, reply_markup = format_swarm_reply_html(result, session_id)
+    html_text, reply_markup = format_swarm_reply_html(result, session_id, prompt=clean_prompt)
     _LAST_SWARM_REPLIES[session_id] = {
         "session_id": session_id,
         "prompt": clean_prompt,

@@ -6,6 +6,7 @@ proactive /watch alerts (Agent #27), and HITL approval cards to focused bot modu
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
+from app.bot.calendar_bridge import handle_calendar_callback, handle_calendar_command
 from app.bot.hitl_callbacks import (
     create_telegram_hitl_card, handle_session_callback,
     handle_watch_command, resolve_hitl_callback,
@@ -68,6 +69,8 @@ class TelegramVacationBotService:
             return await resolve_hitl_callback(self.client, cb)
         if data.startswith(("swarm_email:", "watch_session:")):
             return await handle_session_callback(self.client, cb_id, chat_id, data, username=from_user.get("username"))
+        if data.startswith(("cal:", "swarm_cal:")):
+            return await handle_calendar_callback(self.client, cb_id, chat_id, data, self._get_package_by_id)
         if data.startswith("email:"):
             pid = data.split(":", 1)[1].strip()
             pkg = self._get_package_by_id(pid)
@@ -119,6 +122,8 @@ class TelegramVacationBotService:
             return {"status": "ok", "action": "deals", "chat_id": chat_id, "sent_count": sent, "packages": [p["package_id"] for p in pkgs]}
         if cmd == "/watch":
             return await handle_watch_command(self.client, chat_id, arg, username=username)
+        if cmd == "/calendar":
+            return await handle_calendar_command(self.client, chat_id, arg)
         if cmd == "/plan" or is_swarm_planning_intent(text):
             return await run_swarm_for_telegram(self.client, chat_id, text)
 

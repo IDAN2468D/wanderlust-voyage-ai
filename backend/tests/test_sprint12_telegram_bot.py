@@ -89,10 +89,12 @@ def test_renderers_telegram_card_keyboard_and_rtl_email():
 
     kb = build_package_inline_keyboard(pkg, "https://wanderlust.example.com")
     buttons = [btn for row in kb["inline_keyboard"] for btn in row]
-    assert len(buttons) == 3
+    assert len(buttons) == 5
     assert buttons[0]["callback_data"] == "email:PKG-BUD-SPA-WINTER"
     assert buttons[1]["callback_data"] == "watch:PKG-BUD-SPA-WINTER"
-    assert buttons[2]["url"] == "https://wanderlust.example.com/discover?package=PKG-BUD-SPA-WINTER"
+    assert buttons[2]["callback_data"] == "cal:PKG-BUD-SPA-WINTER"
+    assert "google.com/maps/search" in buttons[3]["url"]
+    assert buttons[4]["url"] == "https://wanderlust.example.com/discover?package=PKG-BUD-SPA-WINTER"
 
     email_html = render_package_email_html(pkg, "https://wanderlust.example.com")
     assert "dir='rtl'" in email_html
