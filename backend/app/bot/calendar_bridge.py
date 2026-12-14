@@ -14,9 +14,20 @@ _SWARM_CALENDAR_CACHE: Dict[str, Dict[str, Any]] = {}
 
 _DATE_DMY_RE = re.compile(r"\b(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})\b")
 _DATE_YMD_RE = re.compile(r"\b(\d{4})-(\d{1,2})-(\d{1,2})\b")
+_HE_MONTHS = {
+    "ינואר": 1, "פברואר": 2, "מרץ": 3, "מרס": 3, "אפריל": 4, "מאי": 5, "יוני": 6,
+    "יולי": 7, "אוגוסט": 8, "ספטמבר": 9, "אוקטובר": 10, "נובמבר": 11, "דצמבר": 12,
+}
+_HE_DATE_RE = re.compile(r"(?:ב-?)?(\d{1,2})\s+(?:ב|ל)?(" + "|".join(_HE_MONTHS) + r")(?:\s+(\d{4}))?")
+_HE_NUM_DAYS = {
+    "יום אחד": 1, "יומיים": 2, "שלושה": 3, "שלוש": 3, "ארבעה": 4, "ארבע": 4,
+    "חמישה": 5, "חמש": 5, "שישה": 6, "שש": 6, "שבעה": 7, "שבע": 7, "שבוע": 7,
+    "שמונה": 8, "תשעה": 9, "תשע": 9, "עשרה": 10, "עשר": 10,
+}
 _DAYS_RE = re.compile(r"\b(\d{1,2})\s*(?:ימים|לילות|days?|nights?)\b", re.IGNORECASE)
-_DEST_HE_RE = re.compile(r"(?:טיול\s+ל|חופשה\s+ב|שבוע\s+[בל]|ימים\s+[בל]|ל|ב)([א-ת]{2,}(?:\s+[א-ת]{2,})?)")
+_DEST_HE_RE = re.compile(r"(?:טיול\s+ל|חופשה\s+ב|שבוע\s+[בל]|ימים\s+[בל]|(?:^|\s)[בל])([א-ת]{2,})")
 _DEST_EN_RE = re.compile(r"\b(?:to|in)\s+([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+)?)")
+_CAL_INTENT_RE = re.compile(r"(?:ליומן|ביומן|לגוגל\s*קלנדר|\.ics|to\s+(?:my\s+)?calendar)", re.IGNORECASE)
 
 
 def _default_start_date() -> str:
@@ -25,32 +36,48 @@ def _default_start_date() -> str:
 
 def _extract_iso_date(text: str) -> Optional[str]:
     for regex, order in ((_DATE_YMD_RE, (1, 2, 3)), (_DATE_DMY_RE, (3, 2, 1))):
-        match = regex.search(text)
-        if match:
+        if (match := regex.search(text)):
             try:
                 y, mo, d = (int(match.group(i)) for i in order)
                 return datetime(y, mo, d).strftime("%Y-%m-%d")
             except ValueError:
                 return None
+    if (m_he := _HE_DATE_RE.search(text)):
+        d, mo, now = int(m_he.group(1)), _HE_MONTHS[m_he.group(2)], datetime.now()
+        y = int(m_he.group(3)) if m_he.group(3) else (now.year if (mo, d) >= (now.month, now.day) else now.year + 1)
+        try:
+            return datetime(y, mo, d).strftime("%Y-%m-%d")
+        except ValueError:
+            return None
     return None
 
+def _extract_duration_days(text: str, default: int = 5) -> int:
+    if (m_days := _DAYS_RE.search(text)):
+        return max(1, min(30, int(m_days.group(1))))
+    if "week" in text.lower():
+        return 7
+    for word, val in _HE_NUM_DAYS.items():
+        if re.search(rf"(?:^|\s){word}(?:\s|$|[,.:;])", text):
+            return val
+    return default
+
+def wants_calendar_delivery(text: str) -> bool:
+    return bool(text and _CAL_INTENT_RE.search(text))
 
 def build_google_maps_url(query: str) -> str:
-    """Build a free Google Maps search URL requiring no API key."""
     cleaned = (query or "Israel").strip() or "Israel"
     return f"https://www.google.com/maps/search/?api=1&query={urllib.parse.quote_plus(cleaned)}"
 
 
 def parse_calendar_command(raw_args: str) -> Dict[str, Any]:
-    """Parse `/calendar <destination> <DD/MM/YYYY|YYYY-MM-DD> <days>` arguments."""
+    """Parse `/calendar <destination> <DD/MM/YYYY|YYYY-MM-DD|Hebrew date> <days>` arguments."""
     text = (raw_args or "").strip()
     start_date = _extract_iso_date(text) or _default_start_date()
-    cleaned = _DATE_YMD_RE.sub(" ", _DATE_DMY_RE.sub(" ", text)).strip()
-    duration_days, tokens = 5, cleaned.split()
+    cleaned = _HE_DATE_RE.sub(" ", _DATE_YMD_RE.sub(" ", _DATE_DMY_RE.sub(" ", text))).strip()
+    duration_days, tokens = _extract_duration_days(cleaned, default=5), cleaned.split()
     if tokens and tokens[-1].isdigit():
         duration_days = max(1, min(30, int(tokens.pop())))
-    elif (m_days := _DAYS_RE.search(cleaned)):
-        duration_days = max(1, min(30, int(m_days.group(1))))
+    elif _DAYS_RE.search(cleaned):
         tokens = _DAYS_RE.sub(" ", cleaned).split()
     return {"destination": " ".join(tokens).strip(" ,.-!?"), "start_date": start_date, "duration_days": duration_days}
 
@@ -70,15 +97,10 @@ def extract_swarm_trip_meta(prompt: str, swarm_result: Dict[str, Any], session_i
     destination = str(plan.get("destination") or "").strip() or _guess_destination_from_prompt(prompt or "")
     start_date = str(plan.get("start_date") or "").strip() or _extract_iso_date(prompt or "") or _default_start_date()
     raw_dur = plan.get("duration_days")
-    if isinstance(raw_dur, int) and raw_dur > 0:
-        duration_days = raw_dur
-    elif isinstance(structured_days, list) and structured_days:
-        duration_days = len(structured_days)
-    elif "שבוע" in (prompt or "") or "week" in (prompt or "").lower():
-        duration_days = 7
-    else:
-        m_days = _DAYS_RE.search(prompt or "")
-        duration_days = max(1, min(30, int(m_days.group(1)))) if m_days else 5
+    duration_days = (
+        raw_dur if isinstance(raw_dur, int) and raw_dur > 0
+        else (len(structured_days) if isinstance(structured_days, list) and structured_days else _extract_duration_days(prompt or "", 5))
+    )
     meta: Dict[str, Any] = {
         "destination": destination, "start_date": start_date, "duration_days": duration_days,
         "structured_days": structured_days if isinstance(structured_days, list) else None,

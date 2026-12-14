@@ -11,12 +11,14 @@ import re
 from typing import Any, Dict, Optional, Tuple
 
 from app.agents.orchestrator import run_trip_chat
-from app.bot.calendar_bridge import build_swarm_calendar_buttons
+from app.bot.calendar_bridge import (
+    build_swarm_calendar_buttons, send_swarm_session_ics, wants_calendar_delivery,
+)
 
 logger = logging.getLogger("telegram_swarm_bridge")
 
 TELEGRAM_MAX_HTML_CHARS = 4096
-SWARM_TIMEOUT_SECONDS = 25.0
+SWARM_TIMEOUT_SECONDS = 45.0
 STATUS_BUBBLE_HE = "🧠 <b>צוות הסוכנים עובד על הבקשה שלך...</b>"
 
 _NON_SWARM_COMMANDS = frozenset({
@@ -183,6 +185,8 @@ async def run_swarm_for_telegram(
         delivery = await client.edit_message_text(chat_id, status_msg_id, html_text, reply_markup=reply_markup)
     else:
         delivery = await client.send_message(chat_id, html_text, reply_markup=reply_markup)
+    if wants_calendar_delivery(clean_prompt):
+        await send_swarm_session_ics(client, chat_id, session_id)
 
     return {
         "status": "ok",

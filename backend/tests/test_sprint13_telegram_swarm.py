@@ -726,3 +726,30 @@ def test_calendar_command_and_package_cal_callback():
     pkg_doc = telegram_bot_service.client.simulated_messages[-1]
     assert pkg_doc.get("document") is True
     assert b"BEGIN:VCALENDAR" in pkg_doc["content"]
+
+
+def test_hebrew_natural_language_date_days_and_auto_ics_fast_swarm(monkeypatch):
+    """Verify Hebrew date ('15 באוקטובר'), days ('חמישה ימים'), Fast-Swarm, and auto-.ics delivery."""
+    from app.bot.calendar_bridge import extract_swarm_trip_meta, wants_calendar_delivery
+
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "")
+    prompt = 'תכנן לי חופשה של חמישה ימים ברומא שמתחילה ב-15 באוקטובר, ושלח לי את הלו"ז המלא ליומן'
+    meta = extract_swarm_trip_meta(prompt, {})
+    assert meta["destination"] == "רומא"
+    assert meta["duration_days"] == 5
+    assert meta["start_date"].endswith("-10-15")
+    assert wants_calendar_delivery(prompt) is True
+
+    chat_id = "810200500"
+    res = asyncio.run(
+        telegram_bot_service.handle_update(
+            {"message": {"chat": {"id": chat_id}, "from": {"username": "dan"}, "text": prompt}}
+        )
+    )
+    assert res["status"] == "ok"
+    assert res["action"] == "swarm_plan"
+    assert res["fallback"] is False
+    doc_msg = telegram_bot_service.client.simulated_messages[-1]
+    assert doc_msg.get("document") is True
+    assert doc_msg["filename"].endswith(".ics")
+    assert b"BEGIN:VCALENDAR" in doc_msg["content"]

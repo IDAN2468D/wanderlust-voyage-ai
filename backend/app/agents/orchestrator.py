@@ -1259,6 +1259,62 @@ async def stream_multi_agent_execution(
     })
 
 
+async def _run_telegram_fast_swarm(session_id: str, message: str, gemini_key: str) -> Dict[str, Any]:
+    """
+    Fast single-call Telegram Swarm mode: synthesizes a full deterministic itinerary (0 LLM calls)
+    and optionally polishes it with 1 concise Gemini call (staying well within Free Tier 15 RPM).
+    """
+    from app.bot.calendar_bridge import extract_swarm_trip_meta
+    import httpx
+
+    meta = extract_swarm_trip_meta(message, {})
+    dest = meta["destination"]
+    start_date = meta["start_date"]
+    days = meta["duration_days"]
+    kosher = any(k in message.lower() for k in ("כשר", "שבת", "kosher", "shabbat"))
+
+    plan = synthesize_deterministic_plan(
+        origin="TLV",
+        destination=dest,
+        start_date=start_date,
+        duration_days=days,
+        total_budget=2200.0,
+        interests=["culture", "food", "sightseeing"],
+        shabbat_safe_mode=kosher,
+        kosher_only=kosher,
+    )
+    plan["destination"] = dest
+    plan["start_date"] = start_date
+    plan["duration_days"] = days
+    _SESSION_PLANS[session_id] = plan
+
+    reply = plan.get("markdown_plan") or f"תוכנית חופשה מוכנה ל{dest} ({days} ימים החל מ-{start_date})."
+    if gemini_key:
+        model_id = settings.GEMINI_MODEL or "gemini-3.5-flash-lite"
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_id}:generateContent?key={gemini_key}"
+        prompt_text = (
+            "אתה סוכן נסיעות בכיר של Wanderlust Voyage AI בטלגרם. "
+            "ענה בעברית ברורה, תמציתית ומאורגנת (עד 2400 תווים, עם כותרות ### והדגשות **bold**). "
+            f"בקשת המשתמש: {message}\n\n"
+            f"תוכנית הבסיס המאומתת:\n{reply[:2800]}"
+        )
+        try:
+            async with httpx.AsyncClient(timeout=18.0) as client:
+                resp = await client.post(url, json={"contents": [{"parts": [{"text": prompt_text}]}]})
+                if resp.status_code == 200:
+                    data = resp.json()
+                    parts = (((data.get("candidates") or [{}])[0].get("content") or {}).get("parts") or [])
+                    text = "".join(p.get("text", "") for p in parts if isinstance(p, dict)).strip()
+                    if text:
+                        reply = text
+                else:
+                    logger.warning("Telegram Fast-Swarm Gemini HTTP %s — using deterministic plan", resp.status_code)
+        except Exception as exc:
+            logger.warning("Telegram Fast-Swarm Gemini call failed (%s) — using deterministic plan", exc)
+
+    return {"session_id": session_id, "reply": reply, "updated_plan": plan}
+
+
 async def run_trip_chat(session_id: str, message: str) -> Dict[str, Any]:
     """
     Execute multi-turn conversational travel planning using travel_orchestrator.arun
@@ -1268,6 +1324,10 @@ async def run_trip_chat(session_id: str, message: str) -> Dict[str, Any]:
     history.append({"role": "user", "content": message})
 
     gemini_key = settings.GEMINI_API_KEY or os.getenv("GOOGLE_API_KEY", "")
+    if str(session_id).startswith("tg:"):
+        res = await _run_telegram_fast_swarm(session_id, message, gemini_key)
+        history.append({"role": "assistant", "content": res["reply"]})
+        return res
     updated_plan: Optional[Dict[str, Any]] = None
     reply: Optional[str] = None
 
