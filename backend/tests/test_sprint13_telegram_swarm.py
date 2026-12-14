@@ -614,3 +614,142 @@ def test_help_intent_detection_and_routing():
     assert res["status"] == "ok"
     assert res["action"] == "help"
     assert telegram_bot_service.client.simulated_messages[-1]["text"] == HELP_TEXT_HE
+
+
+def test_swarm_plan_includes_calendar_maps_buttons_and_ics_callback(monkeypatch):
+    """Verify /plan attaches Google Calendar, Google Maps, and swarm_cal .ics buttons and sends valid .ics."""
+    async def _fake_trip_chat(session_id: str, message: str) -> Dict[str, Any]:
+        return {
+            "session_id": session_id,
+            "reply": "### יום 1: רומא\nביקור בקולוסיאום.",
+            "updated_plan": {
+                "destination": "רומא",
+                "start_date": "2026-10-15",
+                "duration_days": 6,
+                "total_estimated": 2100,
+                "flight_info": {"flight_number": "LY-385"},
+                "hotel_info": {"name": "Hotel Artemide Rome"},
+            },
+        }
+
+    monkeypatch.setattr(swarm_bridge, "run_trip_chat", _fake_trip_chat)
+    chat_id = "810200300"
+    plan_res = asyncio.run(
+        telegram_bot_service.handle_update(
+            {"message": {"chat": {"id": chat_id}, "from": {"username": "dan"}, "text": "/plan שבוע ברומא 15/10/2026"}}
+        )
+    )
+    assert plan_res["status"] == "ok"
+    msg = telegram_bot_service.client.simulated_messages[-1]
+    buttons = [btn for row in msg["reply_markup"]["inline_keyboard"] for btn in row]
+    urls = [btn.get("url", "") for btn in buttons if "url" in btn]
+    callbacks = [btn.get("callback_data", "") for btn in buttons if "callback_data" in btn]
+    assert any("calendar.google.com" in u for u in urls)
+    assert any("google.com/maps/search" in u for u in urls)
+    assert f"swarm_cal:tg:{chat_id}" in callbacks
+
+    cb_res = asyncio.run(
+        telegram_bot_service.handle_update(
+            {
+                "callback_query": {
+                    "id": "cb_swarm_cal_1",
+                    "from": {"id": int(chat_id), "username": "dan"},
+                    "message": {"chat": {"id": int(chat_id)}, "message_id": msg["message_id"]},
+                    "data": f"swarm_cal:tg:{chat_id}",
+                }
+            }
+        )
+    )
+    assert cb_res["status"] == "ok"
+    assert cb_res["action"] == "swarm_calendar"
+    doc_msg = telegram_bot_service.client.simulated_messages[-1]
+    assert doc_msg.get("document") is True
+    assert doc_msg["filename"].endswith(".ics")
+    assert b"BEGIN:VCALENDAR" in doc_msg["content"]
+    assert b"END:VCALENDAR" in doc_msg["content"]
+
+
+def test_calendar_command_and_package_cal_callback():
+    """Verify /calendar command and cal:<package_id> callback send Google Calendar, Maps, and .ics."""
+    chat_id = "810200400"
+    cmd_res = asyncio.run(
+        telegram_bot_service.handle_update(
+            {"message": {"chat": {"id": chat_id}, "from": {"username": "dan"}, "text": "/calendar רומא 15/10/2026 6"}}
+        )
+    )
+    assert cmd_res["status"] == "ok"
+    assert cmd_res["action"] == "calendar"
+    assert cmd_res["start_date"] == "2026-10-15"
+    assert cmd_res["duration_days"] == 6
+    assert "calendar.google.com" in cmd_res["google_calendar_url"]
+    assert "google.com/maps/search" in cmd_res["google_maps_url"]
+
+    doc_msg = telegram_bot_service.client.simulated_messages[-1]
+    summary_msg = telegram_bot_service.client.simulated_messages[-2]
+    assert doc_msg.get("document") is True
+    assert b"BEGIN:VCALENDAR" in doc_msg["content"]
+    assert b"20261015" in doc_msg["content"]
+    summary_urls = [b.get("url", "") for r in summary_msg["reply_markup"]["inline_keyboard"] for b in r if "url" in b]
+    assert any("calendar.google.com" in u for u in summary_urls)
+    assert any("google.com/maps/search" in u for u in summary_urls)
+
+    # Catalog package card & cal:<package_id> callback
+    deals_res = asyncio.run(
+        telegram_bot_service.handle_update(
+            {"message": {"chat": {"id": chat_id}, "from": {"username": "dan"}, "text": "/deals"}}
+        )
+    )
+    assert deals_res["status"] == "ok" and deals_res["packages"]
+    pid = deals_res["packages"][0]
+    card_msg = telegram_bot_service.client.simulated_messages[-1]
+    card_btns = [b for r in card_msg["reply_markup"]["inline_keyboard"] for b in r]
+    assert any(b.get("callback_data") == f"cal:{pid}" for b in card_btns) or any(
+        b.get("callback_data", "").startswith("cal:") for b in card_btns
+    )
+    assert any("google.com/maps/search" in b.get("url", "") for b in card_btns)
+
+    pkg_cal_res = asyncio.run(
+        telegram_bot_service.handle_update(
+            {
+                "callback_query": {
+                    "id": "cb_pkg_cal_1",
+                    "from": {"id": int(chat_id), "username": "dan"},
+                    "message": {"chat": {"id": int(chat_id)}, "message_id": card_msg["message_id"]},
+                    "data": f"cal:{pid}",
+                }
+            }
+        )
+    )
+    assert pkg_cal_res["status"] == "ok"
+    assert pkg_cal_res["action"] == "calendar"
+    assert pkg_cal_res["package_id"] == pid
+    pkg_doc = telegram_bot_service.client.simulated_messages[-1]
+    assert pkg_doc.get("document") is True
+    assert b"BEGIN:VCALENDAR" in pkg_doc["content"]
+
+
+def test_hebrew_natural_language_date_days_and_auto_ics_fast_swarm(monkeypatch):
+    """Verify Hebrew date ('15 באוקטובר'), days ('חמישה ימים'), Fast-Swarm, and auto-.ics delivery."""
+    from app.bot.calendar_bridge import extract_swarm_trip_meta, wants_calendar_delivery
+
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "")
+    prompt = 'תכנן לי חופשה של חמישה ימים ברומא שמתחילה ב-15 באוקטובר, ושלח לי את הלו"ז המלא ליומן'
+    meta = extract_swarm_trip_meta(prompt, {})
+    assert meta["destination"] == "רומא"
+    assert meta["duration_days"] == 5
+    assert meta["start_date"].endswith("-10-15")
+    assert wants_calendar_delivery(prompt) is True
+
+    chat_id = "810200500"
+    res = asyncio.run(
+        telegram_bot_service.handle_update(
+            {"message": {"chat": {"id": chat_id}, "from": {"username": "dan"}, "text": prompt}}
+        )
+    )
+    assert res["status"] == "ok"
+    assert res["action"] == "swarm_plan"
+    assert res["fallback"] is False
+    doc_msg = telegram_bot_service.client.simulated_messages[-1]
+    assert doc_msg.get("document") is True
+    assert doc_msg["filename"].endswith(".ics")
+    assert b"BEGIN:VCALENDAR" in doc_msg["content"]

@@ -7,6 +7,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
+from app.bot.calendar_bridge import build_google_maps_url
+
 _PRICE_PATTERNS = [
     re.compile(r"(?:עד|מתחת\s+ל-?|פחות\s+מ-?|תקציב)\s*[₪]?\s*(\d[\d,\.]*)\s*(?:₪|ש[\"״׳']?ח|ils|nis)?", re.IGNORECASE),
     re.compile(r"(?:under|below|max|up\s+to|budget|<=|<)\s*[₪]?\s*(\d[\d,\.]*)\s*(?:₪|ils|nis)?", re.IGNORECASE),
@@ -121,14 +123,19 @@ def render_telegram_package_card(pkg: Dict[str, Any]) -> str:
 
 
 def build_package_inline_keyboard(pkg: Dict[str, Any], frontend_base_url: str) -> Dict[str, Any]:
-    """Build Telegram InlineKeyboardMarkup with Email, Watch, and Web View buttons."""
+    """Build Telegram InlineKeyboardMarkup with Email, Watch, Calendar, Maps, and Web View buttons."""
     pid = str(pkg.get("package_id") or "")
+    dest = str(pkg.get("destination_he") or pkg.get("destination_en") or pid)
     base = (frontend_base_url or "https://wanderlust-frontend-rvw9.onrender.com").rstrip("/")
     return {
         "inline_keyboard": [
             [
                 {"text": "📧 שלח למייל", "callback_data": f"email:{pid}"},
                 {"text": "🔔 עקוב אחר דילים", "callback_data": f"watch:{pid}"},
+            ],
+            [
+                {"text": "📅 יומן (.ics)", "callback_data": f"cal:{pid}"},
+                {"text": "📍 Google Maps", "url": build_google_maps_url(dest)},
             ],
             [
                 {"text": "🌐 צפה ב-Wanderlust AI", "url": f"{base}/discover?package={pid}"},

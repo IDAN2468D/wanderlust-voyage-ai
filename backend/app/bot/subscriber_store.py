@@ -28,6 +28,7 @@ HELP_TEXT_HE = (
     "• <code>/search בודפשט עד 4000 כשר</code> — חיפוש חכם לפי יעד, תקציב וכשרות\n"
     "• <code>/plan שבוע ברומא באוקטובר לזוג שומר שבת עד 7500</code> — תכנון מסלול מלא ע״י צוות הסוכנים\n"
     "• <code>/watch טיסות ישירות לטוקיו עד 3400</code> — התראת מחיר ורדאר דילים פרואקטיבי\n"
+    "• <code>/calendar רומא 15/10/2026 6</code> — הוספת חופשה ל-Google Calendar, קובץ <code>.ics</code> ומפה\n"
     "• <code>/deals</code> — 3 הדילים החמים ביותר כרגע\n"
     "• <code>/setemail name@example.com</code> — שמירת מייל לשליחת חבילות\n"
     "• <code>/alerts on</code> | <code>/alerts off</code> — הפעלה/כיבוי של התראות דילים\n"

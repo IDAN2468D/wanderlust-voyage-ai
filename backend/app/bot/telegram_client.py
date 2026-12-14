@@ -171,3 +171,28 @@ class TelegramBotClient:
         except Exception as exc:
             logger.error("Telegram file download exception: %s", exc)
             return b""
+
+    async def send_document(
+        self, chat_id: str | int, filename: str, content: bytes, caption: Optional[str] = None, parse_mode: str = "HTML"
+    ) -> Dict[str, Any]:
+        if not self.is_configured:
+            rec = {
+                "message_id": int(uuid.uuid4().int % 10_000_000), "chat_id": str(chat_id), "document": True,
+                "filename": filename, "size": len(content), "content": content, "caption": caption, "parse_mode": parse_mode,
+            }
+            self.simulated_messages.append(rec)
+            logger.info("[SIMULATED TELEGRAM] sendDocument chat_id=%s file=%s size=%d", chat_id, filename, len(content))
+            return {"ok": True, "mode": "simulated", "result": rec}
+        data: Dict[str, Any] = {"chat_id": str(chat_id), "parse_mode": parse_mode}
+        if caption:
+            data["caption"] = caption
+        try:
+            async with httpx.AsyncClient(timeout=self._timeout) as client:
+                resp = await client.post(self._endpoint("sendDocument"), data=data, files={"document": (filename, content, "text/calendar")})
+                body = resp.json() if resp.content else {}
+                if resp.status_code == 200 and body.get("ok"):
+                    return {"ok": True, "mode": "live", "result": body.get("result")}
+                return {"ok": False, "mode": "live", "status_code": resp.status_code, "error": body.get("description") or resp.text}
+        except Exception as exc:
+            logger.error("Telegram API sendDocument exception: %s", exc)
+            return {"ok": False, "mode": "live", "error": str(exc)}
