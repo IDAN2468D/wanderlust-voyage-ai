@@ -1,0 +1,43 @@
+schema: spec-driven
+
+context: |
+  Platform: Wanderlust Voyage AI — Next.js 15 (App Router, React 19, Tailwind CSS, Framer Motion) Frontend + FastAPI Multi-Agent Orchestrator Backend.
+  Design System: Liquid Glass 4.0 Pro.
+  Primary Integration: Google Flow MCP with Google Workspace (Calendar, Gmail, Drive, Docs).
+  Deployment Targets: Vercel (Frontend) and Render (Backend FastAPI Service).
+
+  Non-negotiable constraints (from .agents/AGENTS.md):
+  - Spec-First Engineering Law: No feature, API route, or UI component may be implemented without an approved spec, design, and task breakdown.
+  - Strict Contracts: Every tool and API interface must enforce strict Pydantic schemas (backend) and typed TypeScript contracts (frontend).
+  - Live Streaming Transparency: Never use a static loading spinner for agent deliberation; stream all multi-agent reasoning, routing, API lookups, and budget checks to the UI via Server-Sent Events (SSE).
+  - Resilient Production Deployment: Render backend services require robust start commands, hermetic dependency isolation, and graceful fallback mocks (prevent exit status 127). Vercel Next.js builds must maintain zero-overhead SSR and strict TypeScript type safety.
+  - Localization & BiDi Standard: Support both English and native Hebrew (RTL). Format dates as DD/MM/YYYY in Israeli locale contexts and support USD ($), EUR (€), and ILS (₪).
+  - Modularity & Git Hygiene: Keep modules single-purpose (<= 200 lines per file where practical). Work on fresh feature/fix branches (never push directly to main) using Conventional Commits.
+
+rules:
+  proposal:
+    - Always explicitly state what is in scope and out of scope.
+    - Identify affected layers (Next.js Frontend, FastAPI Backend, MCP tools, K8s/Render/Vercel deployment).
+    - Note any Hebrew RTL, BiDi, date (DD/MM/YYYY), or multi-currency (USD/EUR/ILS) impact.
+  specs:
+    - Define strict Pydantic request/response schemas and matching TypeScript interfaces for every new endpoint or tool.
+    - Specify SSE streaming event payloads whenever multi-agent deliberation is involved.
+    - Include graceful fallback / mock behavior for external API failures.
+  design:
+    - Follow the Liquid Glass 4.0 Pro design system for all UI components.
+    - Keep modules decoupled and under 200 lines per file.
+    - Document SSR/type-safety considerations for Vercel and startup/dependency isolation for Render.
+  tasks:
+    - Break work into small, atomic, verifiable steps with explicit acceptance checks.
+    - Include verification tasks (TypeScript/Next.js build check, backend linting/tests, and RTL/SSE checks where applicable).
+
+operations:
+  apply:
+    guidance:
+      - Wait for explicit user approval of proposal, specs, design, and tasks before writing implementation code.
+      - Verify SSE streaming, strict Pydantic/TypeScript types, and Hebrew RTL layout before marking UI/API tasks done.
+      - Keep test and verification summaries concise.
+  archive:
+    guidance:
+      - Confirm all tasks.md checkboxes are complete and verified before archiving.
+      - Summarize the merged spec updates and archived change path before finishing.

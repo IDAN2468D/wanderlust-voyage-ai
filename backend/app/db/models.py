@@ -241,3 +241,11 @@ class TelegramSubscriberModel(Base):
     created_at = Column(DateTime(timezone=True), default=_utcnow, nullable=False)
     updated_at = Column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False)
     last_digest_at = Column(DateTime(timezone=True), nullable=True)
+
+
+# Re-export Live Group Trip Room ORM models so Base.metadata.create_all creates them automatically.
+from app.db.room_models import (  # noqa: E402,F401
+    GroupRoomModel,
+    RoomActivityEventModel,
+    SharedPackingItemModel,
+)

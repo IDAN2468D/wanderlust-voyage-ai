@@ -12,6 +12,7 @@ import os
 from typing import Any, Awaitable, Callable, Dict, List
 
 from app.core.config import settings
+from app.bot.reel_media_handler import contains_reel_url, handle_reel_url_update  # noqa: F401
 from app.tools.elasticsearch_vacation_tools import get_elastic_search_engine
 from app.tools.vision_trip_tools import decompose_travel_screenshot
 

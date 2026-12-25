@@ -233,6 +233,14 @@
       "skills": [
         "telegram-vacation-relay"
       ]
+    },
+    {
+      "name": "visa-entry-compliance-specialist",
+      "description": "Evaluates 6-month/3-month passport validity, visa/ETA/ESTA/ETIAS/UK-ETA rules, dual-passport optimization, and multi-currency fees (USD/EUR/ILS) with privacy-by-design schemas (Agent #34).",
+      "tool_module": "backend.app.tools.visa_compliance_tools",
+      "skills": [
+        "visa-entry-compliance"
+      ]
     }
   ]
 }
