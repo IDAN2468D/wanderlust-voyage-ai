@@ -240,5 +240,89 @@ async def search_vacations_elasticsearch(
     return json.dumps(res, ensure_ascii=False)
 
 
+@mcp.tool()
+def check_visa_and_passport_compliance(
+    destination: str,
+    nationality: str = "IL",
+    passport_expiry_date: Optional[str] = None,
+    return_date: Optional[str] = None,
+    currency: str = "ILS",
+) -> str:
+    """Verify passport 6-month/3-month validity, visa/ETA rules, and fees (no passport numbers)."""
+    import json
+    from app.tools.visa_compliance_tools import check_visa_compliance_summary
+
+    return json.dumps(
+        check_visa_compliance_summary(
+            destination=destination,
+            nationality=nationality,
+            passport_expiry_date=passport_expiry_date,
+            return_date=return_date,
+            currency=currency,
+        ),
+        ensure_ascii=False,
+    )
+
+
+@mcp.tool()
+async def extract_itinerary_from_reel(
+    url: str,
+    hotel_address: Optional[str] = None,
+    caption_hint: Optional[str] = None,
+    trip_date: Optional[str] = None,
+    currency: str = "ILS",
+    locale: str = "he",
+) -> str:
+    """Extract deduplicated POIs from a TikTok/Reel/Short URL and return a 2-opt walking route."""
+    import json
+    from app.tools.reel_itinerary_tools import extract_itinerary_from_reel as _extract_reel
+
+    res = await _extract_reel({
+        "url": url,
+        "hotel_address": hotel_address,
+        "caption_hint": caption_hint,
+        "trip_date": trip_date,
+        "currency": currency,
+        "locale": locale,
+    })
+    return json.dumps(res, ensure_ascii=False)
+
+
+@mcp.tool()
+def import_travel_reservations(
+    raw_text: Optional[str] = None,
+    destination: Optional[str] = None,
+    source_mode: str = "text",
+    max_results: int = 5,
+) -> str:
+    """Parse pasted reservation confirmations or discover Gmail bookings with conflict detection."""
+    import json
+    from app.tools.reservation_importer_tools import (
+        detect_schedule_conflicts,
+        extract_reservations_from_content,
+        fetch_gmail_reservations,
+    )
+
+    if source_mode == "gmail" or not (raw_text and raw_text.strip()):
+        items, engine, warnings = fetch_gmail_reservations(
+            destination=destination, max_results=max_results
+        )
+    else:
+        items, engine, warnings = extract_reservations_from_content(
+            raw_text.encode("utf-8"), filename="confirmation.txt", content_type="text/plain"
+        )
+    conflicts = detect_schedule_conflicts(items)
+    return json.dumps(
+        {
+            "parser_engine": engine,
+            "reservations": [i.model_dump() for i in items],
+            "conflicts": [c.model_dump() for c in conflicts],
+            "total_amount_ils": round(sum(float(i.amount_ils) for i in items), 2),
+            "warnings": warnings,
+        },
+        ensure_ascii=False,
+    )
+
+
 if __name__ == "__main__":
     mcp.run()

@@ -16,6 +16,7 @@ from app.tools.places_tools import search_attractions, search_restaurants, get_n
 from app.tools.budget_tools import calculate_trip_budget
 from app.tools.weather_tools import get_destination_weather, generate_packing_checklist
 from app.tools.safety_tools import get_safety_and_visa_info
+from app.tools.visa_compliance_tools import check_visa_compliance_summary
 from app.tools.events_tools import search_seasonal_events_and_gems
 from app.tools.transit_tools import get_transit_guide
 from app.tools.culinary_tools import get_culinary_guide
@@ -848,6 +849,27 @@ async def stream_multi_agent_execution(
         "summary": "הופק תדריך ביטחון מלא: תוקף דרכון, מוקדי חירום מקומיים וטיפים למניעת הונאות.",
     })
     await asyncio.sleep(0.25)
+
+    # Stage 5.5: Proactive Visa & Passport Entry Compliance Specialist (Agent #34)
+    yield format_sse("step", {
+        "agent": "visa_compliance_agent",
+        "stage": "VISA_COMPLIANCE",
+        "status": "running",
+        "title": "[STAGE: VISA_COMPLIANCE] סוכן תאימות ויזה, ETA ותוקף דרכון",
+        "message": "בודק כללי 6/3 חודשים לדרכון, ESTA/ETIAS/UK-ETA ועלויות ב-USD/EUR/ILS...",
+    })
+    visa_result = check_visa_compliance_summary(
+        destination=destination,
+        nationality="IL",
+        return_date=return_date,
+        currency=currency if currency in ("USD", "EUR", "ILS") else "ILS",
+    )
+    yield format_sse("tool_call", {
+        "agent": "visa_compliance_agent",
+        "tool": "check_visa_and_passport_compliance",
+        "summary": visa_result.get("recommended_passport_summary_he", "בדיקת תאימות ויזה הושלמה."),
+    })
+    await asyncio.sleep(0.15)
 
     # Stage 6: Culture & Hidden Gems Specialist (NEW AGENT)
     yield format_sse("step", {

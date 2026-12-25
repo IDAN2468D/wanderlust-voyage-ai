@@ -187,3 +187,14 @@ def render_package_email_html(pkg: Dict[str, Any], frontend_base_url: str) -> st
         "text-decoration:none;padding:12px 24px;border-radius:10px;font-weight:bold;'>"
         "🌐 צפה בחבילה ב-Wanderlust AI</a></div></div></body></html>"
     )
+
+
+async def handle_visa_command(client: Any, chat_id: str, arg: str) -> Dict[str, Any]:
+    """Handle Telegram /visa <destination> command using Agent #34 compliance tools."""
+    if not arg:
+        await client.send_message(chat_id, "🛂 שימוש: <code>/visa Japan</code> או <code>/visa יפן</code>")
+        return {"status": "invalid_arg", "action": "visa", "chat_id": chat_id}
+    from app.tools.visa_compliance_tools import evaluate_visa_compliance, format_visa_telegram_message
+    res = evaluate_visa_compliance({"nationalities": ["IL"], "destinations": [arg]})
+    await client.send_message(chat_id, format_visa_telegram_message(res))
+    return {"status": "ok", "action": "visa", "chat_id": chat_id, "country_code": res.items[0].country_code}

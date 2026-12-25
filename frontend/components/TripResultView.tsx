@@ -56,6 +56,7 @@ import { useCurrency } from "@/context/CurrencyContext";
 import { useAuth } from "@/context/AuthContext";
 import { getApiBaseUrl } from "@/utils/apiConfig";
 import { BookingPaymentModal } from "@/components/BookingPaymentModal";
+import { VisaComplianceCard } from "@/components/track-h/VisaComplianceCard";
 
 interface DaySchedule {
   day_number: number;
@@ -244,7 +245,38 @@ export const TripResultView: React.FC<TripResultViewProps> = ({
   const [splitLoading, setSplitLoading] = useState(false);
   const [votesData, setVotesData] = useState<Record<string, number>>({});
 
-  const { user } = useAuth();
+  const { user, token: authToken } = useAuth();
+  const [roomLink, setRoomLink] = useState<string | null>(null);
+  const [creatingRoom, setCreatingRoom] = useState(false);
+
+  const handleShareRoom = async () => {
+    if (!sessionId) return;
+    setCreatingRoom(true);
+    try {
+      const res = await fetch(`${getApiBaseUrl()}/api/v1/rooms`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+        },
+        body: JSON.stringify({
+          session_id: sessionId,
+          destination,
+          travelers_count: travelers || 2,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const url = `${window.location.origin}${data.share_path}`;
+        setRoomLink(url);
+        await navigator.clipboard.writeText(url);
+      }
+    } catch (err) {
+      console.error("Failed to create live group room:", err);
+    } finally {
+      setCreatingRoom(false);
+    }
+  };
 
   // Workspace Sync State
   const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
@@ -584,6 +616,19 @@ export const TripResultView: React.FC<TripResultViewProps> = ({
               {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-slate-400" />}
               <span>{copied ? "הועתק!" : "העתק"}</span>
             </button>
+
+            {sessionId && (
+              <button
+                type="button"
+                disabled={creatingRoom}
+                onClick={handleShareRoom}
+                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/35 text-xs font-semibold text-cyan-200 transition disabled:opacity-60"
+                title="צור קישור לחדר קבוצה חי ללא הרשמה"
+              >
+                {roomLink ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <Share2 className="w-3.5 h-3.5" />}
+                <span>{roomLink ? "קישור הועתק!" : creatingRoom ? "יוצר חדר..." : "שתף חדר חי"}</span>
+              </button>
+            )}
 
             <button
               onClick={handlePrint}
@@ -1591,6 +1636,14 @@ export const TripResultView: React.FC<TripResultViewProps> = ({
         ========================================================================= */}
         {activeTab === "safety" && (
           <div className="space-y-6">
+            <VisaComplianceCard
+              destinations={[destination]}
+              initialCurrency={
+                currency === "USD" || currency === "EUR" || currency === "ILS"
+                  ? currency
+                  : "ILS"
+              }
+            />
             {safetyInfo ? (
               <>
                 {/* Visa & Security Alert Box */}

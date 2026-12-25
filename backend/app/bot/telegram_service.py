@@ -7,13 +7,10 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 from app.bot.calendar_bridge import handle_calendar_callback, handle_calendar_command
-from app.bot.hitl_callbacks import (
-    create_telegram_hitl_card, handle_session_callback,
-    handle_watch_command, resolve_hitl_callback,
-)
-from app.bot.media_handler import handle_photo_update, handle_voice_update
+from app.bot.hitl_callbacks import create_telegram_hitl_card, handle_session_callback, handle_watch_command, resolve_hitl_callback
+from app.bot.media_handler import contains_reel_url, handle_photo_update, handle_reel_url_update, handle_voice_update
 from app.bot.query_parser import (
-    build_package_inline_keyboard, parse_vacation_query,
+    build_package_inline_keyboard, handle_visa_command, parse_vacation_query,
     render_package_email_html, render_telegram_package_card,
 )
 from app.bot.subscriber_store import (
@@ -122,6 +119,8 @@ class TelegramVacationBotService:
             return {"status": "ok", "action": "deals", "chat_id": chat_id, "sent_count": sent, "packages": [p["package_id"] for p in pkgs]}
         if cmd == "/watch":
             return await handle_watch_command(self.client, chat_id, arg, username=username)
+        if cmd == "/visa":
+            return await handle_visa_command(self.client, chat_id, arg)
         if cmd == "/calendar":
             return await handle_calendar_command(self.client, chat_id, arg)
         if cmd == "/plan" or is_swarm_planning_intent(text):
@@ -155,6 +154,8 @@ class TelegramVacationBotService:
         if not text:
             return {"status": "ignored", "action": "empty_message"}
         upsert_subscriber(chat_id, username=username)
+        if contains_reel_url(text):
+            return await handle_reel_url_update(self.client, msg)
         return await self._route_text_query(chat_id, text, username=username)
 
     async def get_status(self) -> Dict[str, Any]:
