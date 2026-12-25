@@ -1,6 +1,8 @@
 """Unit and API tests for OpenSpec Change #3: auto-reservation-import."""
 import io
 import json
+import sys
+import types
 from unittest.mock import MagicMock, patch
 
 from fastapi import FastAPI
@@ -46,14 +48,15 @@ def test_pdf_extraction_uses_pypdf_and_falls_back_gracefully():
     fake_page.extract_text.return_value = "Flight LY385 TLV->FCO PNR: PDF777 2026-07-01 09:00 USD 390"
     fake_reader = MagicMock()
     fake_reader.pages = [fake_page]
-    with patch("pypdf.PdfReader", return_value=fake_reader):
+    fake_pypdf = types.SimpleNamespace(PdfReader=lambda *a, **k: fake_reader)
+    with patch.dict(sys.modules, {"pypdf": fake_pypdf}):
         items, engine, warnings = extract_reservations_from_content(
             b"%PDF-1.4 fake bytes", filename="ticket.pdf", content_type="application/pdf"
         )
     assert engine == "pypdf+regex" and warnings == [] and len(items) == 1
     assert items[0].source == "pdf" and items[0].confirmation_code == "PDF777"
 
-    with patch("pypdf.PdfReader", side_effect=ImportError("no pypdf")):
+    with patch.dict(sys.modules, {"pypdf": None}):
         raw = b"%PDF-1.4\nFlight LY385 TLV->FCO PNR: RAW123 2026-07-02 10:00 ILS 1200"
         items_fb, engine_fb, warnings_fb = extract_reservations_from_content(
             raw, filename="ticket.pdf", content_type="application/pdf"
