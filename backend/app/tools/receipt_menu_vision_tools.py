@@ -21,8 +21,7 @@ _DISCLAIMER_EN = "Informational only: kosher and allergen flags are not official
 
 
 def _normalize_mime(raw: Optional[str]) -> Optional[str]:
-    if not raw:
-        return None
+    if not raw: return None
     clean = raw.split(";", 1)[0].strip().lower()
     return "image/jpeg" if clean == "image/jpg" else clean
 
@@ -55,15 +54,12 @@ def convert_currency_amounts(amount: float, from_currency: str) -> Dict[str, flo
 
 
 def _fallback_notice(reason: str, is_he: bool, mode: str) -> str:
+    raw_err = reason.split(":", 1)[1] if reason.startswith("api_error:") else ""
     if reason == "missing_key":
-        return ("מצב הדגמה דטרמיניסטי: לא הוגדר GEMINI_API_KEY (או GOOGLE_API_KEY) בשרת."
-                if is_he else "Deterministic fallback: GEMINI_API_KEY / GOOGLE_API_KEY is not set.")
-    if reason.startswith("api_error:"):
-        err = reason.split(":", 1)[1]
-        return (f"מצב הדגמה דטרמיניסטי: חיבור Gemini Vision נכשל ({err})."
-                if is_he else f"Deterministic fallback: Gemini Vision call failed ({err}).")
-    return (f"מצב הדגמה דטרמיניסטי: נתוני {'קבלה' if mode == 'receipt' else 'תפריט'} מדומים הוחזרו."
-            if is_he else f"Deterministic fallback: sample {mode} returned.")
+        return "מצב הדגמה דטרמיניסטי: לא הוגדר GEMINI_API_KEY (או GOOGLE_API_KEY) בשרת." if is_he else "Deterministic fallback: GEMINI_API_KEY / GOOGLE_API_KEY is not set."
+    if raw_err:
+        return f"מצב הדגמה דטרמיניסטי: חיבור Gemini Vision נכשל ({raw_err})." if is_he else f"Deterministic fallback: Gemini Vision call failed ({raw_err})."
+    return f"מצב הדגמה דטרמיניסטי: נתוני {'קבלה' if mode == 'receipt' else 'תפריט'} מדומים הוחזרו." if is_he else f"Deterministic fallback: sample {mode} returned."
 
 
 def _fallback_menu(target_currency: str, language: str, reason: str = "missing_key") -> Dict[str, Any]:
@@ -144,12 +140,18 @@ def _parse_gemini_payload(parsed: Dict[str, Any], mode: str, target_currency: st
     }
 
 
+def _safe_err(exc: Exception) -> str:
+    code, status = getattr(exc, "code", None) or getattr(exc, "status_code", None), getattr(exc, "status", None)
+    raw = re.sub(r"(AIza[\w-]+|key=[^&\s]+)", "[REDACTED]", str(getattr(exc, "message", None) or exc))
+    tag = " ".join(str(x) for x in (type(exc).__name__, code, status) if x)
+    return f"{tag}: {raw[:120]}" if raw else tag
+
+
 def _call_gemini_vision(
     image_bytes: bytes, mime: str, mode: str, target_currency: str, language: str
 ) -> Tuple[Optional[Dict[str, Any]], str]:
     api_key = (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or settings.GEMINI_API_KEY or "").strip()
-    if not api_key:
-        return None, "missing_key"
+    if not api_key: return None, "missing_key"
     fields = (
         "original_currency, dishes[{original_name,translated_name,description,original_price,allergens,"
         "kosher_flag(kosher_friendly|dairy_meat_mix|non_kosher_ingredient|verify_locally),warning_note}]"
@@ -163,20 +165,21 @@ def _call_gemini_vision(
         from google import genai
         from google.genai import types
         client, img_part = genai.Client(api_key=api_key), types.Part.from_bytes(data=image_bytes, mime_type=mime)
+        cfg = types.GenerateContentConfig(response_mime_type="application/json", temperature=0.2)
         for model in models:
-            try:
-                cfg = types.GenerateContentConfig(response_mime_type="application/json", temperature=0.2)
-                resp = client.models.generate_content(model=model, contents=[prompt, img_part], config=cfg)
-                match = re.search(r"\{.*\}", (resp.text or "").strip(), re.S)
-                parsed = json.loads(match.group(0)) if match else None
-                if isinstance(parsed, dict):
-                    return _parse_gemini_payload(parsed, mode, target_currency, language), ""
-            except Exception as exc:
-                last_err = type(exc).__name__
-                logger.warning("Gemini Vision model %s failed: %s", model, exc)
+            for use_cfg in (True, False):
+                try:
+                    kw = {"config": cfg} if use_cfg else {}
+                    resp = client.models.generate_content(model=model, contents=[prompt, img_part], **kw)
+                    match = re.search(r"\{.*\}", (resp.text or "").strip(), re.S)
+                    parsed = json.loads(match.group(0)) if match else None
+                    if isinstance(parsed, dict): return _parse_gemini_payload(parsed, mode, target_currency, language), ""
+                except Exception as exc:
+                    last_err = _safe_err(exc)
+                    logger.warning("Gemini Vision model %s (cfg=%s) failed: %s", model, use_cfg, last_err)
     except Exception as exc:
-        last_err = type(exc).__name__
-        logger.warning("Gemini Vision init failed: %s", exc)
+        last_err = _safe_err(exc)
+        logger.warning("Gemini Vision init failed: %s", last_err)
     return None, f"api_error:{last_err}"
 
 
