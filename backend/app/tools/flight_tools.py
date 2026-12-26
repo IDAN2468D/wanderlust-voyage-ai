@@ -59,16 +59,23 @@ def search_flights(
         "שוויץ": 380.0,
         "zrh": 380.0,
         "paris": 420.0,
+        "פריז": 420.0,
         "cdg": 420.0,
         "rome": 360.0,
+        "רומא": 360.0,
         "fco": 360.0,
         "tokyo": 850.0,
+        "טוקיו": 850.0,
+        "nrt": 850.0,
         "hnd": 850.0,
         "london": 480.0,
+        "לונדון": 480.0,
         "lhr": 480.0,
         "new york": 690.0,
+        "ניו יורק": 690.0,
         "jfk": 690.0,
         "bangkok": 680.0,
+        "בנגקוק": 680.0,
         "bkk": 680.0,
     }
 
@@ -86,8 +93,16 @@ def search_flights(
     options: List[Dict[str, Any]] = []
 
     # Option 1: Recommended Flight (Direct or Best Fast Connection)
+    is_tokyo = any(tok in dest_key for tok in ("tokyo", "טוקיו", "nrt", "hnd"))
     airline1 = airlines[0] if "TLV" in origin_clean else rng.choice(airlines)
-    fn1 = f"{airline1['code']}-{rng.randint(200, 999)}"
+    if is_tokyo and airline1["code"] == "LY" and "TLV" in origin_clean:
+        fn1 = "LY-091"
+    else:
+        fn1 = f"{airline1['code']}-{rng.randint(200, 999)}"
+    is_direct_hub = (
+        (is_tokyo and airline1["code"] == "LY")
+        or any(k in dest_key for k in ("paris", "פריז", "rome", "רומא", "santorini", "סנטוריני"))
+    )
     price1 = round(base_fare * rng.uniform(1.05, 1.25), 2)
     options.append({
         "tier": "ההמלצה המובילה (שילוב אופטימלי של זמן ומחיר)",
@@ -98,8 +113,8 @@ def search_flights(
         "departure_date": departure_date,
         "departure_time": f"{rng.randint(6, 11):02d}:{rng.choice(['05', '20', '35', '50'])}",
         "arrival_time": f"{rng.randint(14, 21):02d}:{rng.choice(['15', '30', '45'])}",
-        "duration": "8h 45m" if ("bali" in dest_key or "tokyo" in dest_key) else "4h 20m",
-        "stops": 0 if ("paris" in dest_key or "rome" in dest_key or "santorini" in dest_key) else 1,
+        "duration": "11h 40m" if is_tokyo else ("8h 45m" if "bali" in dest_key or "באלי" in dest_key else "4h 20m"),
+        "stops": 0 if is_direct_hub else 1,
         "cabin": "מחלקת תיירים (כולל כבודת יד ומזוודה לבטן המטוס)",
         "price_usd": price1,
         "booking_url": make_flight_booking_url(origin_clean, dest_clean, departure_date),

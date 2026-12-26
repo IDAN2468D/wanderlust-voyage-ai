@@ -100,6 +100,9 @@ def main() -> None:
         level=logging.INFO,
         format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
     )
+    # Prevent httpx/httpcore from logging full request URLs containing bot tokens or API keys.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    logging.getLogger("httpcore").setLevel(logging.WARNING)
     try:
         asyncio.run(run_bot_worker())
     except KeyboardInterrupt:
