@@ -344,5 +344,41 @@ def delegate_external_a2a_task(
     return json.dumps(result, ensure_ascii=False)
 
 
+@mcp.tool()
+def scan_menu_or_receipt_image(
+    image_base64: str,
+    mode: str = "menu",
+    target_currency: str = "ILS",
+    language: str = "he",
+    mime_type: Optional[str] = None,
+) -> str:
+    """Scan a base64 menu or receipt image (<=8MB) for translations, kosher/allergen flags, or itemized totals."""
+    import base64
+    import json
+    from app.tools.receipt_menu_vision_tools import (
+        scan_menu_or_receipt,
+        validate_image_payload,
+    )
+
+    try:
+        raw_b64 = image_base64.split(",", 1)[1] if image_base64.startswith("data:") and "," in image_base64 else image_base64
+        image_bytes = base64.b64decode(raw_b64, validate=True)
+    except Exception:
+        return json.dumps({"error": "Invalid base64 image payload / קובץ base64 לא תקין"}, ensure_ascii=False)
+
+    ok, err_msg, detected_mime = validate_image_payload(image_bytes, declared_mime=mime_type)
+    if not ok:
+        return json.dumps({"error": err_msg}, ensure_ascii=False)
+
+    result = scan_menu_or_receipt(
+        image_bytes=image_bytes,
+        mode=mode,
+        target_currency=target_currency,
+        language=language,
+        mime_type=detected_mime or mime_type,
+    )
+    return json.dumps(result, ensure_ascii=False)
+
+
 if __name__ == "__main__":
     mcp.run()

@@ -2,8 +2,9 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Mountain, Search, Globe, ArrowLeft, Menu, X, Check, User as UserIcon, LogOut } from "lucide-react";
+import { Mountain, Search, Globe, ArrowLeft, Menu, X, Check, User as UserIcon, LogOut, Camera } from "lucide-react";
 import { SearchModal } from "@/components/SearchModal";
+import { ReceiptMenuScannerModal } from "@/components/track-h/ReceiptMenuScannerModal";
 import { MobileBottomNav } from "@/components/MobileBottomNav";
 import { useCurrency, CURRENCIES, CurrencyCode } from "@/context/CurrencyContext";
 import { useAuth } from "@/context/AuthContext";
@@ -13,6 +14,7 @@ export const Navbar: React.FC = () => {
   const pathname = usePathname();
   const router = useRouter();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isVisionScannerOpen, setIsVisionScannerOpen] = useState(false);
   const [isCurrencyOpen, setIsCurrencyOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -125,6 +127,18 @@ export const Navbar: React.FC = () => {
             >
               <span>{currencyConfig.flag}</span>
               <span>{currencyConfig.symbol}</span>
+            </button>
+
+            {/* Vision Menu & Receipt Scanner Button (Agent #36) */}
+            <button
+              type="button"
+              onClick={() => setIsVisionScannerOpen(true)}
+              title={t("סורק תפריטים וקבלות AI", "AI Menu & Receipt Scanner")}
+              aria-label={t("סורק תפריטים וקבלות AI", "AI Menu & Receipt Scanner")}
+              className="h-10 px-2.5 sm:px-3.5 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 backdrop-blur-md border border-emerald-400/30 transition flex items-center justify-center gap-1.5 text-xs font-bold shadow-sm"
+            >
+              <Camera className="w-4 h-4 text-emerald-300 shrink-0" />
+              <span className="hidden xl:inline whitespace-nowrap">{t("סורק תפריט/קבלה", "Scan Menu/Receipt")}</span>
             </button>
 
             {/* Search Button */}
@@ -488,6 +502,14 @@ export const Navbar: React.FC = () => {
 
       {/* Global Quick Search Modal */}
       <SearchModal isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
+
+      {/* Global AI Menu & Receipt Vision Scanner Modal (Agent #36) */}
+      <ReceiptMenuScannerModal
+        isOpen={isVisionScannerOpen}
+        onClose={() => setIsVisionScannerOpen(false)}
+        lang={locale === "en" ? "en" : "he"}
+        paidBy={user?.full_name?.trim() || (user?.email ? user.email.split("@")[0] : "")}
+      />
 
       {/* Mobile Floating Bottom Navigation Bar */}
       <MobileBottomNav />

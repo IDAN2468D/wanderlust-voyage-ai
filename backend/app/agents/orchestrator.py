@@ -1244,6 +1244,15 @@ async def stream_multi_agent_execution(
         "tool": "delegate_external_a2a_task",
         "summary": f"שער A2A פעיל ({_a2a_skills_count} יכולות מפורסמות ב-/.well-known/agent.json).",
     })
+
+    # Stage 15.9: Multimodal Receipt & Menu Vision Scanner (Agent #36)
+    yield format_sse("step", {
+        "agent": "receipt_menu_vision_agent",
+        "stage": "RECEIPT_MENU_VISION",
+        "status": "running",
+        "title": "[STAGE: RECEIPT_MENU_VISION] סוכן סריקת תפריטים וקבלות (Vision OCR)",
+        "message": "מוכן לתרגום תפריטים, דגלי כשרות/אלרגנים, המרת ₪/$/€ ופיצול קבלות קבוצתי...",
+    })
     await asyncio.sleep(0.1)
 
     # Stage 16: Final Synthesis & Markdown Stream
@@ -1599,6 +1608,25 @@ def a2a_gateway_agent(
         message=message,
         metadata=metadata,
         tenant_id=tenant_id,
+    )
+
+
+def receipt_menu_vision_agent(
+    image_bytes: bytes,
+    mode: str = "menu",
+    target_currency: str = "ILS",
+    language: str = "he",
+    mime_type: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Agent #36 thin hook: analyze menu or receipt image bytes in memory."""
+    from app.tools.receipt_menu_vision_tools import scan_menu_or_receipt
+
+    return scan_menu_or_receipt(
+        image_bytes=image_bytes,
+        mode=mode,
+        target_currency=target_currency,
+        language=language,
+        mime_type=mime_type,
     )
 
 
