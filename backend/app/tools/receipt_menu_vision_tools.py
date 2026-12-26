@@ -58,10 +58,8 @@ def convert_currency_amounts(amount: float, from_currency: str) -> Dict[str, flo
 
 def _fallback_notice(reason: str, is_he: bool, mode: str) -> str:
     raw_err = reason.split(":", 1)[1] if reason.startswith("api_error:") else ""
-    if reason == "missing_key":
-        return "מצב הדגמה דטרמיניסטי: לא הוגדר GEMINI_API_KEY (או GOOGLE_API_KEY) בשרת." if is_he else "Deterministic fallback: GEMINI_API_KEY / GOOGLE_API_KEY is not set."
-    if raw_err:
-        return f"מצב הדגמה דטרמיניסטי: חיבור Gemini Vision נכשל ({raw_err})." if is_he else f"Deterministic fallback: Gemini Vision call failed ({raw_err})."
+    if reason == "missing_key": return "מצב הדגמה דטרמיניסטי: לא הוגדר GEMINI_API_KEY (או GOOGLE_API_KEY) בשרת." if is_he else "Deterministic fallback: GEMINI_API_KEY / GOOGLE_API_KEY is not set."
+    if raw_err: return f"מצב הדגמה דטרמיניסטי: חיבור Gemini Vision נכשל ({raw_err})." if is_he else f"Deterministic fallback: Gemini Vision call failed ({raw_err})."
     return f"מצב הדגמה דטרמיניסטי: נתוני {'קבלה' if mode == 'receipt' else 'תפריט'} מדומים הוחזרו." if is_he else f"Deterministic fallback: sample {mode} returned."
 
 
