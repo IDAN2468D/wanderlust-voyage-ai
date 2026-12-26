@@ -1222,6 +1222,16 @@ async def stream_multi_agent_execution(
     })
     await asyncio.sleep(0.12)
 
+    # Stage 15.9: Multimodal Receipt & Menu Vision Scanner (Agent #36)
+    yield format_sse("step", {
+        "agent": "receipt_menu_vision_agent",
+        "stage": "RECEIPT_MENU_VISION",
+        "status": "running",
+        "title": "[STAGE: RECEIPT_MENU_VISION] סוכן סריקת תפריטים וקבלות (Vision OCR)",
+        "message": "מוכן לתרגום תפריטים, דגלי כשרות/אלרגנים, המרת ₪/$/€ ופיצול קבלות קבוצתי...",
+    })
+    await asyncio.sleep(0.1)
+
     # Stage 16: Final Synthesis & Markdown Stream
     yield format_sse("step", {
         "agent": "travel_orchestrator",
@@ -1559,6 +1569,25 @@ def create_specialist_agents(storage=None):
 def create_travel_system():
     """Factory helper to obtain orchestrator and specialists."""
     return create_specialist_agents(get_agent_storage())
+
+
+def receipt_menu_vision_agent(
+    image_bytes: bytes,
+    mode: str = "menu",
+    target_currency: str = "ILS",
+    language: str = "he",
+    mime_type: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Agent #36 thin hook: analyze menu or receipt image bytes in memory."""
+    from app.tools.receipt_menu_vision_tools import scan_menu_or_receipt
+
+    return scan_menu_or_receipt(
+        image_bytes=image_bytes,
+        mode=mode,
+        target_currency=target_currency,
+        language=language,
+        mime_type=mime_type,
+    )
 
 
 # Global instances for export

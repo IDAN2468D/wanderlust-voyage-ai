@@ -241,6 +241,14 @@
       "skills": [
         "visa-entry-compliance"
       ]
+    },
+    {
+      "name": "receipt-menu-vision-specialist",
+      "description": "Translates foreign restaurant menus with allergen and kosher-risk flags, parses itemized receipts (DD/MM/YYYY) into ILS/USD/EUR totals, pushes expenses into live-group-trip-room, and handles Telegram /menu and /receipt photos purely in memory (receipt_menu_vision_agent, Agent #36).",
+      "tool_module": "backend.app.tools.receipt_menu_vision_tools",
+      "skills": [
+        "trip-expense-menu-vision"
+      ]
     }
   ]
 }
