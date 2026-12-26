@@ -193,11 +193,16 @@ async def run_swarm_for_telegram(
         fallback_used = True
 
     html_text, reply_markup = format_swarm_reply_html(result, session_id, prompt=clean_prompt)
+    raw_plan = result.get("updated_plan") if isinstance(result, dict) else None
+    plan_meta = raw_plan if isinstance(raw_plan, dict) else {}
     _LAST_SWARM_REPLIES[session_id] = {
         "session_id": session_id,
         "prompt": clean_prompt,
         "reply": _extract_reply_text(result),
         "html": html_text,
+        "destination": plan_meta.get("destination") or "",
+        "total_estimated": plan_meta.get("total_estimated"),
+        "duration_days": plan_meta.get("duration_days"),
     }
 
     if status_msg_id is not None and hasattr(client, "edit_message_text"):
