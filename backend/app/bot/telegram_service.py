@@ -7,8 +7,12 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 from app.bot.calendar_bridge import handle_calendar_callback, handle_calendar_command
+from app.bot.document_handler import handle_document_update
+from app.bot.group_poll_handler import handle_poll_command, handle_split_command
 from app.bot.hitl_callbacks import create_telegram_hitl_card, handle_session_callback, handle_watch_command, resolve_hitl_callback
+from app.bot.location_concierge_handler import handle_location_update
 from app.bot.media_handler import contains_reel_url, handle_photo_update, handle_reel_url_update, handle_voice_update
+from app.bot.sos_briefing_handler import handle_morning_command, handle_sos_command
 from app.bot.query_parser import (
     build_package_inline_keyboard, handle_visa_command, parse_vacation_query,
     render_package_email_html, render_telegram_package_card,
@@ -42,8 +46,15 @@ class TelegramVacationBotService:
         if header:
             await self.client.send_message(chat_id, header)
         base_url, sent = settings.effective_frontend_url, 0
+        include_webapp = base_url.startswith("https://") or not self.client.is_configured
         for pkg in packages:
-            res = await self.client.send_message(chat_id, render_telegram_package_card(pkg), reply_markup=build_package_inline_keyboard(pkg, base_url))
+            kb = build_package_inline_keyboard(pkg, base_url)
+            if include_webapp:
+                rows = list(kb.get("inline_keyboard") or [])
+                url = f"{base_url.rstrip('/')}/discover?package={pkg.get('package_id', '')}"
+                rows.append([self.client.build_webapp_inline_button("🚀 פתח ב-Mini App", url)])
+                kb = {**kb, "inline_keyboard": rows}
+            res = await self.client.send_message(chat_id, render_telegram_package_card(pkg), reply_markup=kb)
             sent += 1 if res.get("ok") else 0
         return sent
 
@@ -92,7 +103,9 @@ class TelegramVacationBotService:
         await self.client.answer_callback_query(cb_id, "פעולה לא מוכרת.")
         return {"status": "ignored", "action": "unknown_callback", "data": data}
 
-    async def _route_text_query(self, chat_id: str, text: str, username: Optional[str] = None) -> Dict[str, Any]:
+    async def _route_text_query(
+        self, chat_id: str, text: str, username: Optional[str] = None, chat_type: str = "private"
+    ) -> Dict[str, Any]:
         parts = text.split(maxsplit=1)
         cmd, arg = parts[0].split("@")[0].lower(), (parts[1].strip() if len(parts) > 1 else "")
         if cmd in ("/start", "/help") or is_help_intent(text):
@@ -123,6 +136,14 @@ class TelegramVacationBotService:
             return await handle_visa_command(self.client, chat_id, arg)
         if cmd == "/calendar":
             return await handle_calendar_command(self.client, chat_id, arg)
+        if cmd == "/poll":
+            return await handle_poll_command(self.client, chat_id, arg, chat_type=chat_type)
+        if cmd == "/split":
+            return await handle_split_command(self.client, chat_id, arg)
+        if cmd == "/sos":
+            return await handle_sos_command(self.client, chat_id, arg)
+        if cmd == "/morning":
+            return await handle_morning_command(self.client, chat_id, arg)
         if cmd == "/plan" or is_swarm_planning_intent(text):
             return await run_swarm_for_telegram(self.client, chat_id, text)
 
@@ -141,9 +162,17 @@ class TelegramVacationBotService:
         msg = update.get("message") or update.get("edited_message")
         if not isinstance(msg, dict):
             return {"status": "ignored", "action": "noop"}
-        chat_id, username = str((msg.get("chat") or {}).get("id") or ""), (msg.get("from") or {}).get("username")
+        chat_obj = msg.get("chat") or {}
+        chat_id, chat_type = str(chat_obj.get("id") or ""), str(chat_obj.get("type") or "private")
+        username = (msg.get("from") or {}).get("username")
         if not chat_id:
             return {"status": "ignored", "action": "empty_message"}
+        if msg.get("location"):
+            upsert_subscriber(chat_id, username=username)
+            return await handle_location_update(self.client, msg)
+        if msg.get("document"):
+            upsert_subscriber(chat_id, username=username)
+            return await handle_document_update(self.client, msg)
         if msg.get("photo"):
             upsert_subscriber(chat_id, username=username)
             return await handle_photo_update(self.client, msg, search_engine=self.search_engine)
@@ -156,7 +185,7 @@ class TelegramVacationBotService:
         upsert_subscriber(chat_id, username=username)
         if contains_reel_url(text):
             return await handle_reel_url_update(self.client, msg)
-        return await self._route_text_query(chat_id, text, username=username)
+        return await self._route_text_query(chat_id, text, username=username, chat_type=chat_type)
 
     async def get_status(self) -> Dict[str, Any]:
         me, (total, active) = await self.client.get_me(), get_subscriber_counts()
