@@ -1,0 +1,128 @@
+/* Liquid Glass 5.0 — Spatial Bento & Editorial Obsidian Design Tokens */
+
+:root {
+  --surface-obsidian: #04070e;
+  --surface-obsidian-soft: #090e1a;
+  --surface-bento: #0b1220;
+  --surface-bento-elevated: #0f172a;
+  --surface-bento-hover: #162032;
+
+  --glass-specular: rgba(255, 255, 255, 0.1);
+  --glass-specular-strong: rgba(255, 255, 255, 0.16);
+  --glass-sheen: rgba(255, 255, 255, 0.08);
+
+  --accent-mint: #2dd4bf;
+  --accent-mint-bright: #5eead4;
+  --accent-champagne: #eab308;
+  --accent-champagne-soft: #f5d08a;
+
+  --status-ok: #10b981;
+  --status-warn: #f59e0b;
+  --status-critical: #f43f5e;
+
+  --ease-spatial: cubic-bezier(0.16, 1, 0.3, 1);
+  --shadow-bento: inset 0 1px 0 var(--glass-sheen), 0 16px 40px -18px rgba(0, 0, 0, 0.72);
+  --shadow-capsule: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 24px 56px -16px rgba(0, 0, 0, 0.8);
+}
+
+/* Dense Bento Surface: solid obsidian gradient, zero backdrop-filter for 60-120fps */
+.bento-tile {
+  background: linear-gradient(165deg, var(--surface-bento-elevated) 0%, var(--surface-bento) 100%);
+  border: 1px solid var(--glass-specular);
+  box-shadow: var(--shadow-bento);
+  transform: translate3d(0, 0, 0);
+  transition: transform 0.28s var(--ease-spatial), opacity 0.28s var(--ease-spatial);
+}
+
+.bento-tile:hover {
+  transform: translate3d(0, -2px, 0);
+  border-color: var(--glass-specular-strong);
+}
+
+.bento-tile:focus-visible {
+  outline: 2px solid var(--accent-mint);
+  outline-offset: 2px;
+}
+
+/* Selective Frosted Glass Capsule: Navbar, Command Palette, Mobile Dock & Modals */
+.glass-capsule {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.82) 0%, rgba(9, 14, 26, 0.88) 100%);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  border: 1px solid var(--glass-specular);
+  box-shadow: var(--shadow-capsule);
+  transform: translate3d(0, 0, 0);
+  transition: transform 0.24s var(--ease-spatial), opacity 0.24s var(--ease-spatial);
+}
+
+/* Warm Champagne Luxury Primary CTA (WCAG AA+ dark obsidian text) */
+.btn-champagne {
+  background: linear-gradient(135deg, #fde68a 0%, #f5d08a 40%, #eab308 100%);
+  color: #1c1202;
+  font-weight: 800;
+  border: 1px solid rgba(254, 243, 199, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 10px 26px -6px rgba(234, 179, 8, 0.38);
+  transform: translate3d(0, 0, 0);
+  transition: transform 0.24s var(--ease-spatial), opacity 0.24s var(--ease-spatial);
+}
+
+.btn-champagne:hover {
+  transform: translate3d(0, -2px, 0);
+  opacity: 0.94;
+}
+
+.btn-champagne:active {
+  transform: translate3d(0, 0, 0) scale(0.98);
+}
+
+.btn-champagne:focus-visible {
+  outline: 2px solid var(--accent-champagne-soft);
+  outline-offset: 2px;
+}
+
+.btn-champagne:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Subtle GPU-composited radial ambient glow (non-interactive) */
+.ambient-aurora {
+  background:
+    radial-gradient(ellipse 55% 45% at 18% 12%, rgba(45, 212, 191, 0.13) 0%, transparent 70%),
+    radial-gradient(ellipse 48% 42% at 82% 18%, rgba(234, 179, 8, 0.08) 0%, transparent 68%),
+    radial-gradient(ellipse 60% 45% at 50% 85%, rgba(15, 23, 42, 0.55) 0%, transparent 72%);
+  pointer-events: none;
+  transform: translate3d(0, 0, 0);
+}
+
+/* BiDi-isolated tabular numerals for prices, DD/MM/YYYY dates & shortcuts */
+.tabular-nums-bidi {
+  font-variant-numeric: tabular-nums;
+  unicode-bidi: isolate;
+  direction: ltr;
+}
+
+/* Accessibility: disable v5 & flow drift motion when reduced motion is preferred */
+@media (prefers-reduced-motion: reduce) {
+  .bento-tile,
+  .glass-capsule,
+  .btn-champagne,
+  .btn-mint,
+  .ambient-aurora,
+  .dest-card-zoom img,
+  .animate-flow-1,
+  .animate-flow-2,
+  .animate-flow-3 {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .bento-tile:hover,
+  .btn-champagne:hover,
+  .btn-champagne:active,
+  .btn-mint:hover,
+  .btn-mint:active {
+    transform: none !important;
+  }
+}

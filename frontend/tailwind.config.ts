@@ -12,6 +12,7 @@ const config: Config = {
       fontFamily: {
         sans: ["var(--font-sans)", "system-ui", "sans-serif"],
         serif: ["var(--font-serif)", "Georgia", "serif"],
+        display: ["var(--font-serif)", "Georgia", "serif"],
       },
       colors: {
         mint: {
@@ -23,6 +24,20 @@ const config: Config = {
           500: "#14b8a6",
           600: "#0d9488",
           700: "#0f766e",
+        },
+        obsidian: {
+          950: "#04070E",
+          900: "#090E1A",
+          850: "#0B1220",
+          800: "#0F172A",
+          700: "#162032",
+        },
+        champagne: {
+          200: "#FDE68A",
+          300: "#F5D08A",
+          400: "#EAB308",
+          500: "#CA8A04",
+          600: "#A16207",
         },
       },
     },

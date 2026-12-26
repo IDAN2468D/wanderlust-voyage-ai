@@ -1,3 +1,5 @@
+@import "../styles/tokens-v5.css";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;

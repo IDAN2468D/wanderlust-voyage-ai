@@ -2,9 +2,14 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Mountain, Search, Globe, ArrowLeft, Menu, X, Check, User as UserIcon, LogOut, Camera } from "lucide-react";
+import { Mountain, Search, Globe, ArrowLeft, Menu, X, Check, User as UserIcon, LogOut, Camera, Command } from "lucide-react";
 import { SearchModal } from "@/components/SearchModal";
 import { ReceiptMenuScannerModal } from "@/components/track-h/ReceiptMenuScannerModal";
+import { ElasticVacationSearchModal } from "@/components/track-h/ElasticVacationSearchModal";
+import { ReelToItineraryModal } from "@/components/track-h/ReelToItineraryModal";
+import { ReservationImportModal } from "@/components/track-h/ReservationImportModal";
+import { CommandPaletteModal } from "@/components/ui-v5/CommandPaletteModal";
+import { CommandAction } from "@/lib/ui-v5/commandActions";
 import { MobileBottomNav } from "@/components/MobileBottomNav";
 import { useCurrency, CURRENCIES, CurrencyCode } from "@/context/CurrencyContext";
 import { useAuth } from "@/context/AuthContext";
@@ -15,6 +20,10 @@ export const Navbar: React.FC = () => {
   const router = useRouter();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isVisionScannerOpen, setIsVisionScannerOpen] = useState(false);
+  const [isCommandOpen, setIsCommandOpen] = useState(false);
+  const [isElasticOpen, setIsElasticOpen] = useState(false);
+  const [isReelOpen, setIsReelOpen] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(false);
   const [isCurrencyOpen, setIsCurrencyOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -24,6 +33,33 @@ export const Navbar: React.FC = () => {
   const { currency, setCurrency, currencyConfig } = useCurrency();
   const { user, isAuthenticated, logout } = useAuth();
   const { locale, dir, toggleLocale, t } = useLocale();
+
+  // Listen for dock CustomEvent to open Vision Scanner (SSR-safe)
+  useEffect(() => {
+    const onOpenScanner = () => setIsVisionScannerOpen(true);
+    window.addEventListener("wanderlust:open-vision-scanner", onOpenScanner);
+    return () => window.removeEventListener("wanderlust:open-vision-scanner", onOpenScanner);
+  }, []);
+
+  const handleCommandAction = (action: CommandAction) => {
+    if (action.type === "route") {
+      router.push(action.target);
+      return;
+    }
+    if (action.type === "scroll") {
+      if (pathname === "/") {
+        document.getElementById(action.target)?.scrollIntoView({ behavior: "smooth" });
+      } else {
+        router.push(`/#${action.target}`);
+      }
+      return;
+    }
+    if (action.target === "vision-scanner") setIsVisionScannerOpen(true);
+    else if (action.target === "elastic-search") setIsElasticOpen(true);
+    else if (action.target === "reel-to-itinerary") setIsReelOpen(true);
+    else if (action.target === "reservation-import") setIsImportOpen(true);
+    else if (action.target === "search") setIsSearchOpen(true);
+  };
 
   // Close dropdowns on click outside
   useEffect(() => {
@@ -64,8 +100,9 @@ export const Navbar: React.FC = () => {
 
   return (
     <>
-      <header className="relative z-30 w-full px-3.5 sm:px-8 lg:px-12 xl:px-14 py-3 sm:py-4 border-b border-white/10 bg-[#060b14]/88 backdrop-blur-2xl sticky top-0 shadow-[0_8px_32px_rgba(0,0,0,0.45)]" dir={dir}>
-        <div className="w-full max-w-[1850px] mx-auto flex items-center justify-between gap-2 sm:gap-6">
+      <div className="sticky top-0 z-30 w-full px-2 sm:px-4 pt-2 sm:pt-3 pointer-events-none" dir={dir}>
+      <header className="glass-capsule pointer-events-auto relative w-full max-w-[1850px] mx-auto px-3 sm:px-5 lg:px-7 py-2.5 sm:py-3 rounded-2xl border border-white/10 bg-[#060b14]/82">
+        <div className="w-full flex items-center justify-between gap-2 sm:gap-4 min-w-0">
           {/* Logo (Right side in RTL) */}
           <a href="/" className="flex items-center gap-2 sm:gap-3 group shrink-0 min-w-0">
             <div className="p-2 rounded-xl bg-gradient-to-br from-mint-400/20 to-white/5 backdrop-blur-md border border-white/20 text-mint-400 group-hover:scale-105 transition-transform shadow-inner">
@@ -82,7 +119,7 @@ export const Navbar: React.FC = () => {
           </a>
 
           {/* Desktop Navigation Links (Center) */}
-          <nav className="hidden md:flex items-center gap-5 lg:gap-8 xl:gap-10 text-sm font-medium text-slate-200">
+          <nav className="hidden lg:flex items-center gap-4 xl:gap-7 text-[13px] xl:text-sm font-medium text-slate-200 min-w-0">
             {NAV_LINKS.map((link) => {
               const isActive = pathname === link.href;
               return (
@@ -127,6 +164,21 @@ export const Navbar: React.FC = () => {
             >
               <span>{currencyConfig.flag}</span>
               <span>{currencyConfig.symbol}</span>
+            </button>
+
+            {/* Unified ⌘K Command Palette Trigger Pill */}
+            <button
+              type="button"
+              onClick={() => setIsCommandOpen(true)}
+              title={t("פלטת פקודות AI (⌘K)", "AI Command Palette (⌘K)")}
+              aria-label={t("פלטת פקודות AI", "AI Command Palette")}
+              className="h-9 sm:h-10 px-2.5 sm:px-3 rounded-full bg-white/[0.07] hover:bg-white/15 text-slate-200 border border-white/15 transition-[transform,opacity] transform-gpu active:scale-95 flex items-center gap-1.5 text-xs font-semibold shrink-0"
+            >
+              <Command className="w-3.5 h-3.5 text-mint-400 shrink-0" />
+              <span className="hidden 2xl:inline whitespace-nowrap">{t("פקודות", "Commands")}</span>
+              <kbd dir="ltr" className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-md bg-white/10 border border-white/15 text-[10px] font-mono text-slate-200 leading-none">
+                ⌘K
+              </kbd>
             </button>
 
             {/* Vision Menu & Receipt Scanner Button (Agent #36) */}
@@ -354,7 +406,7 @@ export const Navbar: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-white md:hidden flex items-center justify-center transition"
+              className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-white lg:hidden flex items-center justify-center transition"
               aria-label={isMobileMenuOpen ? "סגור תפריט" : "פתח תפריט"}
               aria-expanded={isMobileMenuOpen}
             >
@@ -365,7 +417,7 @@ export const Navbar: React.FC = () => {
 
         {/* Mobile Navigation Drawer */}
         {isMobileMenuOpen && (
-          <div className="md:hidden mt-3 pt-4 border-t border-white/10 space-y-3.5 max-h-[calc(100dvh-76px)] overflow-y-auto pb-4 animate-fade-in">
+          <div className="lg:hidden mt-3 pt-4 border-t border-white/10 space-y-3.5 max-h-[calc(100dvh-88px)] overflow-y-auto pb-4 animate-fade-in">
             {/* Mobile User Profile Section */}
             {isAuthenticated && user ? (
               <div className="p-3 rounded-2xl bg-white/[0.06] border border-white/15 flex items-center justify-between gap-2">
@@ -499,6 +551,14 @@ export const Navbar: React.FC = () => {
           </div>
         )}
       </header>
+      </div>
+
+      {/* Unified ⌘K / Ctrl+K AI Agent Command Palette */}
+      <CommandPaletteModal
+        isOpen={isCommandOpen}
+        onOpenChange={setIsCommandOpen}
+        onSelectAction={handleCommandAction}
+      />
 
       {/* Global Quick Search Modal */}
       <SearchModal isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
@@ -510,6 +570,32 @@ export const Navbar: React.FC = () => {
         lang={locale === "en" ? "en" : "he"}
         paidBy={user?.full_name?.trim() || (user?.email ? user.email.split("@")[0] : "")}
       />
+
+      {/* Lazy Command Palette Modals */}
+      {isElasticOpen && (
+        <ElasticVacationSearchModal
+          isOpen={isElasticOpen}
+          onClose={() => setIsElasticOpen(false)}
+          onSelectDestination={(destination) => {
+            setIsElasticOpen(false);
+            router.push(`/?destination=${encodeURIComponent(destination)}#planner-form`);
+          }}
+        />
+      )}
+      {isReelOpen && (
+        <ReelToItineraryModal
+          isOpen={isReelOpen}
+          onClose={() => setIsReelOpen(false)}
+          defaultCurrency={currency}
+        />
+      )}
+      {isImportOpen && (
+        <ReservationImportModal
+          isOpen={isImportOpen}
+          onClose={() => setIsImportOpen(false)}
+          userEmail={user?.email || undefined}
+        />
+      )}
 
       {/* Mobile Floating Bottom Navigation Bar */}
       <MobileBottomNav />
