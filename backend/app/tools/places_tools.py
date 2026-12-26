@@ -482,6 +482,64 @@ def search_attractions(
                 "lng": 2.1649,
             },
         ],
+        "tokyo": [
+            {
+                "name": "מקדש סנסו-ג'י ורובע אסקוסה (Senso-ji Temple, Asakusa)",
+                "category": "היסטוריה ותרבות",
+                "description": "המקדש הבודהיסטי העתיק והמפורסם ביותר בטוקיו (645 לספירה), לצד שער הרעם Kaminarimon ושדרת הדוכנים המסורתית Nakamise-dori.",
+                "recommended_hours": 2.5,
+                "entry_fee_usd": 0.0,
+                "best_time": "בוקר מוקדם (08:30–11:00) לפני העומס",
+                "highlight": "שער קמינארימון האדום, שדרת נאקאמיסה והפגודה בת חמש הקומות",
+                "what_to_see": ["שער Kaminarimon והפנס הענק", "שדרת המזכרות Nakamise-dori", "המבנה הראשי וגן המקדש"],
+                "visitor_tips": "פתוח 24 שעות בחוץ; בשעות הבוקר או הערב המואר האווירה קסומה ושקטה יותר.",
+                "rating": 4.8,
+                "lat": 35.7148,
+                "lng": 139.7967,
+            },
+            {
+                "name": "צומת שיבויה ותצפית Shibuya Sky (Shibuya Crossing & Sky)",
+                "category": "תצפיות, קניות ואווירה",
+                "description": "מעבר החציה העמוס בעולם בלב רובע שיבויה התוסס, ומעליו מרפסת תצפית פתוחה של 360 מעלות בגובה 229 מטר על קו הרקיע של טוקיו.",
+                "recommended_hours": 2.5,
+                "entry_fee_usd": 17.0,
+                "best_time": "שעת השקיעה (להזמין משבצת זמן מראש)",
+                "highlight": "צפייה מלמעלה באורות הניאון של שיבויה והר פוג'י בימים בהירים",
+                "what_to_see": ["פסל הכלב האצ'יקו (Hachiko)", "מרפסת הגג הפתוחה ב-Shibuya Sky", "רחוב הקניות Center-Gai"],
+                "visitor_tips": "הזמינו כרטיסים ל-Shibuya Sky אונליין 3–4 שבועות מראש במיוחד לשעת שקיעה.",
+                "rating": 4.8,
+                "lat": 35.6595,
+                "lng": 139.7004,
+            },
+            {
+                "name": "מקדש מייג'י ג'ינגו ושכונת הרג'וקו (Meiji Jingu & Harajuku)",
+                "category": "טבע, תרבות וקניות",
+                "description": "מקדש שינטו שליו בתוך יער ירוק של 100,000 עצים בלב העיר, צמוד לרחוב האופנה הצבעוני Takeshita Street ושדרת העצים היוקרתית Omotesando.",
+                "recommended_hours": 2.5,
+                "entry_fee_usd": 0.0,
+                "best_time": "בוקר–צהריים (09:30–12:30)",
+                "highlight": "שערי הטוריי הענקיים מעץ ברוש והניגוד החד מול אופנת הרחוב בהרג'וקו",
+                "what_to_see": ["שדרת היער וחביות הסאקה המסורתיות", "רחוב Takeshita Street", "שדרת Omotesando"],
+                "visitor_tips": "בכניסה למקדש עברו מצד ימין או שמאל של שער הטוריי (לא במרכז, השמור לקמי).",
+                "rating": 4.8,
+                "lat": 35.6764,
+                "lng": 139.6993,
+            },
+            {
+                "name": "השוק החיצוני צוקיג'י ורובע גינזה (Tsukiji Outer Market & Ginza)",
+                "category": "קולינריה וקניות",
+                "description": "מתחם הדוכנים הקולינרי המפורסם בטוקיו (טמאגויאקי, תה מאצ'ה ופירות טריים) במרחק הליכה משדרת חנויות היוקרה ובתי הכלבו של גינזה.",
+                "recommended_hours": 3.0,
+                "entry_fee_usd": 0.0,
+                "best_time": "בוקר (09:00–12:00)",
+                "highlight": "דוכני מאכלי הים, הטמאגו והמאצ'ה בצוקיג'י ומתחם Ginza Six",
+                "what_to_see": ["סמטאות Tsukiji Outer Market", "מרפסת הגג של Ginza Six", "בניין הדגל של Uniqlo בגינזה"],
+                "visitor_tips": "שומרי כשרות ייהנו מפירות טריים, בטטה צלויה, מאצ'ה איכותי ודגים ארוזים; הגיעו מוקדם לפני שדוכנים נסגרים ב-14:00.",
+                "rating": 4.7,
+                "lat": 35.6655,
+                "lng": 139.7707,
+            },
+        ],
     }
 
     # Match catalog key (supports both English and Hebrew names)
@@ -492,6 +550,7 @@ def search_attractions(
         "rome": ["rome", "רומא"],
         "london": ["london", "לונדון"],
         "barcelona": ["barcelona", "ברצלונה"],
+        "tokyo": ["tokyo", "טוקיו"],
     }
     catalog = None
     for key, patterns in alias_map.items():
@@ -647,6 +706,36 @@ def search_accommodations(
                 "nightly_rate_usd": 320.0,
                 "amenities": ["ג'קוזי פרטי מול הים", "בריכת אינפיניטי מחוממת", "שירות קונסיירז' ברמה עולמית"],
                 "description": "ממוקם על מרפסת סנטוריני הצופה היישר על סלע סקארוס המלכותי.",
+            },
+        ]
+    elif "tokyo" in dest_lower or "טוקיו" in dest_clean:
+        hotels = [
+            {
+                "name": "Hotel Gracery Shinjuku",
+                "neighborhood": "שינג'וקו (Shinjuku)",
+                "stars": 4,
+                "rating": 4.5,
+                "nightly_rate_usd": 195.0,
+                "amenities": ["מיקום מרכזי ליד תחנת Shinjuku", "Wi-Fi מהיר", "נוף לגודזילה ולעיר", "גישה נוחה לשאטל משדה התעופה"],
+                "description": "מלון מודרני ואהוב בלב רובע שינג'וקו, דקות הליכה מהרכבות, מסעדות וקניות.",
+            },
+            {
+                "name": "Cerulean Tower Tokyu Hotel",
+                "neighborhood": "שיבויה (Shibuya)",
+                "stars": 5,
+                "rating": 4.6,
+                "nightly_rate_usd": 340.0,
+                "amenities": ["חדרים בקומות גבוהות עם נוף פנורמי", "בר קוקטיילים בקומה 40", "ספא וחדר כושר", "גישה ישירה לתחנת Shibuya"],
+                "description": "מלון יוקרה אייקוני בלב שיבויה עם שירות יפני מוקפד ותצפית מרהיבה על העיר.",
+            },
+            {
+                "name": "Mitsui Garden Hotel Ginza Premier",
+                "neighborhood": "גינזה (Ginza)",
+                "stars": 4,
+                "rating": 4.5,
+                "nightly_rate_usd": 225.0,
+                "amenities": ["לובי גבוה מול מגדל טוקיו", "אמבטיות עמוקות עם נוף", "מיקום מעולה ליד Tsukiji ו-Ginza", "Wi-Fi מהיר"],
+                "description": "מלון בוטיק אלגנטי ושקט באזור גינזה היוקרתי, מרחק הליכה משוק צוקיג'י.",
             },
         ]
     else:
@@ -925,6 +1014,47 @@ def search_restaurants(
                 "rating": 4.7,
             },
         ],
+        "tokyo": [
+            {
+                "name": "Chabad House Tokyo Kosher Kitchen",
+                "neighborhood": "הירו/אביסו (Hiroo / Minato-ku)",
+                "cuisine_style": "אוכל כשר ביתי וישראלי-יפני",
+                "description": "מרכז חב\"ד טוקיו המציע סעודות שבת, הכוונה לאוכל כשר בעיר ומוצרים כשרים למטיילים ישראלים.",
+                "signature_dish": "ארוחות שבת חמות ומגוון מנות בשריות/פרווה בהזמנה מראש",
+                "atmosphere": "חם, משפחתי ומסביר פנים למטיילים מישראל",
+                "booking_tip": "חובה להירשם מראש לארוחות שבת באתר חב\"ד טוקיו.",
+                "kosher_note": "כשר למהדרין בהשגחת חב\"ד טוקיו.",
+                "price_tier": "$$",
+                "avg_cost_person_usd": 32.0,
+                "rating": 4.8,
+            },
+            {
+                "name": "Ain Soph. Journey Shinjuku",
+                "neighborhood": "שינג'וקו סאנצ'ומה (Shinjuku)",
+                "cuisine_style": "טבעוני-יפני ומוקפד",
+                "description": "מסעדה טבעונית ידועה ומוערכת במרכז שינג'וקו עם פנקייק עננים, ראמן צמחי ומנות עונתיות (ללא תעודת כשרות).",
+                "signature_dish": "Heavenly Vegan Pancakes וטקוס/קארי יפני צמחי",
+                "atmosphere": "בהיר, מעוצב ורגוע בלב הרובע התוסס",
+                "booking_tip": "מומלץ להזמין מקום אונליין לצהריים או ערב מוקדם.",
+                "kosher_note": "100% צמחי/טבעוני (ללא תעודת כשרות רשמית).",
+                "price_tier": "$$",
+                "avg_cost_person_usd": 24.0,
+                "rating": 4.6,
+            },
+            {
+                "name": "Afuri Harajuku",
+                "neighborhood": "הרג'וקו / שיבויה (Harajuku)",
+                "cuisine_style": "ראמן יוזו עכשווי",
+                "description": "רשת הראמן האייקונית של טוקיו הידועה בציר יוזו רענן ועדין; שימו לב שיש להשתמש באופציית הירקות בלבד לשומרי כשרות.",
+                "signature_dish": "Yuzu Shio Ramen (קיים גם ראמן טבעוני ייעודי)",
+                "atmosphere": "מודרני, מהיר ואנרגטי — מזמינים במכונה בכניסה",
+                "booking_tip": "הגיעו לפני 11:30 או אחרי 14:30 כדי לחסוך תור.",
+                "kosher_note": "ללא תעודת כשרות; מציעים מנה טבעונית נפרדת על בסיס ירקות.",
+                "price_tier": "$",
+                "avg_cost_person_usd": 14.0,
+                "rating": 4.5,
+            },
+        ],
     }
 
     alias_map = {
@@ -934,6 +1064,7 @@ def search_restaurants(
         "paris": ["paris", "פריז"],
         "london": ["london", "לונדון"],
         "barcelona": ["barcelona", "ברצלונה"],
+        "tokyo": ["tokyo", "טוקיו"],
     }
     dining = None
     for key, patterns in alias_map.items():
@@ -1018,6 +1149,22 @@ def get_neighborhood_guide(destination: str) -> str:
             "local_tips": [
                 "הזמינו מקום מראש במסעדות על שפת הצוק לשעת השקיעה כדי להבטיח שולחן בשורה הראשונה.",
                 "נעלו נעלי הליכה נוחות עם אחיזה טובה למדרגות האבן המלוטשות של אויה ופירה.",
+            ],
+        }
+    elif "tokyo" in dest_lower or "טוקיו" in dest_clean:
+        data = {
+            "destination": "טוקיו, יפן",
+            "walkability_rating": "מעולה בתוך כל רובע; מעבר בין רבעים מתבצע בקלות ברכבת התחתית והעילית",
+            "recommended_transit": "כרטיס IC דיגיטלי (Suica/Pasmo בארנק הטלפון) לקווי JR Yamanote, Tokyo Metro ו-Toei Subway",
+            "neighborhood_breakdown": [
+                {"area": "שינג'וקו (Shinjuku)", "best_for": "צומת תחבורה מרכזי, גורדי שחקים, קניות ואוכל עד מאוחר"},
+                {"area": "שיבויה והרג'וקו (Shibuya & Harajuku)", "best_for": "תצפית Shibuya Sky, אופנת רחוב, מקדש מייג'י ג'ינגו ובתי קפה"},
+                {"area": "אסקוסה (Asakusa)", "best_for": "טוקיו המסורתית, מקדש סנסו-ג'י ואווירה רגועה יותר"},
+                {"area": "גינזה וצוקיג'י (Ginza & Tsukiji)", "best_for": "קניות יוקרה, גלריות ושוק האוכל החיצוני צוקיג'י"},
+            ],
+            "local_tips": [
+                "הטעינו Suica או Pasmo ב-Apple Wallet לפני הנחיתה כדי לשלם בלחיצה ברכבות ובחנויות נוחות (7-Eleven, Lawson).",
+                "בחנויות ובמסעדות מקפידים על שקט ברכבת, לא משאירים טיפים ולוקחים איתכם שקית קטנה לאשפה (מיעוט פחים ברחוב).",
             ],
         }
     else:

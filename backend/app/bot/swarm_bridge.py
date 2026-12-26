@@ -71,13 +71,32 @@ def _extract_reply_text(result: Any) -> str:
     return str(content if content is not None else result).strip()
 
 
+def _sanitize_url(url: str) -> str:
+    raw = html.unescape(url or "").strip()
+    if not raw.startswith(("http://", "https://")):
+        return ""
+    if any(ord(ch) > 127 or ch.isspace() for ch in raw):
+        return ""
+    return html.escape(raw, quote=True)
+
+
 def _markdown_to_telegram_html(text: str) -> str:
-    """Escape HTML first, then convert Markdown headings, **bold**, and `code` to Telegram HTML."""
-    escaped = html.escape(text or "", quote=False)
+    """Escape HTML, convert Markdown links/headings/**bold**/*italic*/`code`, drop `---`."""
+    cleaned = re.sub(r"(?m)^\s*(?:-{3,}|\*{3,})\s*$", "", text or "")
+    # Unwrap corrupted double-nested Markdown links emitted by LLMs: [lbl]([u1](u2)) -> [lbl](u1)
+    cleaned = re.sub(r"\[([^\[\]]+)\]\(\[([^\]]+)\]\([^)]*\)\)", r"[\1](\2)", cleaned)
+    escaped = html.escape(cleaned, quote=False)
+
+    def _link_repl(m: re.Match) -> str:
+        safe_url = _sanitize_url(m.group(2))
+        return f'<a href="{safe_url}">{m.group(1)}</a>' if safe_url else m.group(1)
+
+    escaped = re.sub(r"\[([^\[\]]+)\]\((https?://[^\s)]+)\)", _link_repl, escaped)
     escaped = re.sub(r"(?m)^#{1,6}\s+(.+?)\s*$", lambda m: f"<b>{m.group(1).replace('**', '')}</b>", escaped)
     escaped = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", escaped)
+    escaped = re.sub(r"(?<!\*)\*([^*\n]+?)\*(?!\*)", r"<i>\1</i>", escaped)
     escaped = re.sub(r"`([^`\n]+)`", r"<code>\1</code>", escaped)
-    return escaped
+    return re.sub(r"\n{3,}", "\n\n", escaped).strip()
 
 
 def format_swarm_reply_html(result: Any, session_id: str, prompt: str = "") -> Tuple[str, Dict[str, Any]]:
@@ -105,7 +124,7 @@ def format_swarm_reply_html(result: Any, session_id: str, prompt: str = "") -> T
             if pos != -1 and end_ch not in truncated[pos:]:
                 truncated = truncated[:pos]
         closers = "".join(
-            f"</{tag}>" for tag in ("code", "b") if truncated.count(f"<{tag}>") > truncated.count(f"</{tag}>")
+            f"</{tag}>" for tag in ("code", "i", "b") if truncated.count(f"<{tag}>") > truncated.count(f"</{tag}>")
         )
         full_html = f"{header}{truncated.rstrip()}{closers}{suffix}"
 
