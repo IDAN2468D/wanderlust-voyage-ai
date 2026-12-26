@@ -97,8 +97,10 @@ def _sync_receipt_to_group_room(
     merchant = str(result.get("merchant_name") or "Receipt")
     db_gen = None
     try:
-        from app.db.database import get_db
-        from app.services import group_room_service as grs
+        import importlib
+
+        get_db = importlib.import_module("app.db.database").get_db
+        grs = importlib.import_module("app.services.group_room_service")
 
         provider = request.app.dependency_overrides.get(get_db, get_db)
         db_gen = provider()

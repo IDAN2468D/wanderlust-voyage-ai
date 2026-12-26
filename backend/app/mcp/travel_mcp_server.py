@@ -325,6 +325,26 @@ def import_travel_reservations(
 
 
 @mcp.tool()
+def delegate_external_a2a_task(
+    agent_url: str,
+    message: str,
+    metadata: Optional[Dict[str, Any]] = None,
+    tenant_id: str = "default",
+) -> str:
+    """Delegate a travel task to an allowlisted external A2A agent with SSRF guardrails."""
+    import json
+    from app.tools.a2a_gateway_tools import delegate_a2a_task
+
+    result = delegate_a2a_task(
+        agent_url=agent_url,
+        message=message,
+        metadata=metadata,
+        tenant_id=tenant_id,
+    )
+    return json.dumps(result, ensure_ascii=False)
+
+
+@mcp.tool()
 def scan_menu_or_receipt_image(
     image_base64: str,
     mode: str = "menu",

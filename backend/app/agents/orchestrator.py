@@ -1222,6 +1222,29 @@ async def stream_multi_agent_execution(
     })
     await asyncio.sleep(0.12)
 
+    # Stage 15.8: A2A Protocol Gateway & External Agent Federation (Agent #35)
+    yield format_sse("step", {
+        "agent": "a2a_gateway_agent",
+        "stage": "A2A_FEDERATION",
+        "status": "running",
+        "title": "[STAGE: A2A_FEDERATION] שער A2A ואיחוד סוכנים חיצוניים",
+        "message": "מפרסם Agent Card ומאמת מוכנות פדרציה ובקרת SSRF להאצלת משימות A2A...",
+    })
+    try:
+        from app.tools.a2a_gateway_tools import build_wanderlust_agent_card
+
+        _a2a_card = build_wanderlust_agent_card()
+        _a2a_skills = _a2a_card.get("skills", []) if isinstance(_a2a_card, dict) else getattr(_a2a_card, "skills", [])
+        _a2a_skills_count = len(_a2a_skills or [])
+    except Exception as _a2a_exc:
+        logger.debug("A2A agent card preview unavailable: %s", _a2a_exc)
+        _a2a_skills_count = 0
+    yield format_sse("tool_call", {
+        "agent": "a2a_gateway_agent",
+        "tool": "delegate_external_a2a_task",
+        "summary": f"שער A2A פעיל ({_a2a_skills_count} יכולות מפורסמות ב-/.well-known/agent.json).",
+    })
+
     # Stage 15.9: Multimodal Receipt & Menu Vision Scanner (Agent #36)
     yield format_sse("step", {
         "agent": "receipt_menu_vision_agent",
@@ -1569,6 +1592,23 @@ def create_specialist_agents(storage=None):
 def create_travel_system():
     """Factory helper to obtain orchestrator and specialists."""
     return create_specialist_agents(get_agent_storage())
+
+
+def a2a_gateway_agent(
+    agent_url: str,
+    message: str,
+    metadata: Optional[Dict[str, Any]] = None,
+    tenant_id: str = "default",
+) -> Dict[str, Any]:
+    """Agent #35 thin hook: delegate a task to an allowlisted external A2A peer."""
+    from app.tools.a2a_gateway_tools import delegate_a2a_task
+
+    return delegate_a2a_task(
+        agent_url=agent_url,
+        message=message,
+        metadata=metadata,
+        tenant_id=tenant_id,
+    )
 
 
 def receipt_menu_vision_agent(
