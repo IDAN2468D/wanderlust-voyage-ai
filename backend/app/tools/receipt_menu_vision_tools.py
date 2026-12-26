@@ -157,7 +157,7 @@ def _call_gemini_vision(
         "original_currency, merchant_name, receipt_date(DD/MM/YYYY), items[{description,quantity,unit_price,line_total}], subtotal, tax, tip, total"
     )
     prompt = f"Extract this {mode} image as strict JSON. Language={language}. Keys: {fields}."
-    models = list(dict.fromkeys([settings.GEMINI_MODEL, settings.GEMINI_REASONING_MODEL, "gemini-2.5-flash", "gemini-2.0-flash"]))
+    models = list(dict.fromkeys(["gemini-3.5-flash-lite", settings.GEMINI_MODEL, settings.GEMINI_REASONING_MODEL, "gemini-2.5-flash", "gemini-2.0-flash"]))
     last_err = "empty_response"
     try:
         from google import genai
