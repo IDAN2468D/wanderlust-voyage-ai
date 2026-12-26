@@ -66,48 +66,33 @@ def _fallback_notice(reason: str, is_he: bool, mode: str) -> str:
 def _fallback_menu(target_currency: str, language: str, reason: str = "missing_key") -> Dict[str, Any]:
     is_he = language == "he"
     dishes_raw = [
-        ("豚骨ラーメン", "ראמן טונקוטסו (חזיר)" if is_he else "Tonkotsu Pork Ramen",
-         "מרק עצמות חזיר עם אטריות" if is_he else "Pork bone broth with noodles",
-         1280.0, ["gluten", "egg", "pork"], "non_kosher_ingredient", "מכיל בשר חזיר" if is_he else "Contains pork"),
-        ("海老天ぷらうどん", "אודון טמפורת שרימפס" if is_he else "Ebi Tempura Udon",
-         "אטריות אודון עם שרימפס" if is_he else "Udon noodles with shrimp tempura",
-         1450.0, ["shellfish", "gluten"], "non_kosher_ingredient", "מכיל פירות ים / שרימפס" if is_he else "Contains shellfish"),
-        ("野菜味噌ラーメン", "ראמן מיסו ירקות" if is_he else "Yasai Miso Ramen",
-         "ציר ירקות ומיסו עם טופו" if is_he else "Vegetable miso broth with tofu",
-         1100.0, ["soy", "gluten"], "verify_locally", "יש לוודא מקור הציר והכלים" if is_he else "Verify broth and cookware"),
+        ("豚骨ラーメン", "ראמן טונקוטסו (חזיר)" if is_he else "Tonkotsu Pork Ramen", "מרק עצמות חזיר עם אטריות" if is_he else "Pork bone broth with noodles", 1280.0, ["gluten", "egg", "pork"], "non_kosher_ingredient", "מכיל בשר חזיר" if is_he else "Contains pork"),
+        ("海老天ぷらうどん", "אודון טמפורת שרימפס" if is_he else "Ebi Tempura Udon", "אטריות אודון עם שרימפס" if is_he else "Udon noodles with shrimp tempura", 1450.0, ["shellfish", "gluten"], "non_kosher_ingredient", "מכיל פירות ים / שרימפס" if is_he else "Contains shellfish"),
+        ("野菜味噌ラーメン", "ראמן מיסו ירקות" if is_he else "Yasai Miso Ramen", "ציר ירקות ומיסו עם טופו" if is_he else "Vegetable miso broth with tofu", 1100.0, ["soy", "gluten"], "verify_locally", "יש לוודא מקור הציר והכלים" if is_he else "Verify broth and cookware"),
     ]
-    dishes = [
-        {"original_name": o, "translated_name": t, "description": d, "original_price": p,
-         "original_currency": "JPY", "converted_prices": convert_currency_amounts(p, "JPY"),
-         "allergens": a, "kosher_flag": f, "warning_note": n}
-        for o, t, d, p, a, f, n in dishes_raw
-    ]
-    return {
-        "mode": "menu", "target_currency": target_currency, "language": language, "fallback_used": True,
-        "stage": "[STAGE: RECEIPT_MENU_VISION]", "disclaimer": _DISCLAIMER_HE if is_he else _DISCLAIMER_EN,
-        "notice": _fallback_notice(reason, is_he, "menu"), "original_currency": "JPY", "dishes": dishes,
-    }
-
-
+    dishes = [{"original_name": o, "translated_name": t, "description": d, "original_price": p, "original_currency": "JPY", "converted_prices": convert_currency_amounts(p, "JPY"), "allergens": a, "kosher_flag": f, "warning_note": n} for o, t, d, p, a, f, n in dishes_raw]
+    return {"mode": "menu", "target_currency": target_currency, "language": language, "fallback_used": True, "stage": "[STAGE: RECEIPT_MENU_VISION]", "disclaimer": _DISCLAIMER_HE if is_he else _DISCLAIMER_EN, "notice": _fallback_notice(reason, is_he, "menu"), "original_currency": "JPY", "dishes": dishes}
 def _fallback_receipt(target_currency: str, language: str, reason: str = "missing_key") -> Dict[str, Any]:
     is_he = language == "he"
-    raw_items = [("Tonkotsu Ramen", 2.0, 1280.0), ("Yasai Miso Ramen", 1.0, 1100.0), ("Green Tea", 3.0, 320.0)]
-    items = [
-        {"description": d, "quantity": q, "unit_price": u, "line_total": round(q * u, 2),
-         "converted_prices": convert_currency_amounts(q * u, "JPY")}
-        for d, q, u in raw_items
-    ]
+    items = [{"description": d, "quantity": q, "unit_price": u, "line_total": round(q * u, 2), "converted_prices": convert_currency_amounts(q * u, "JPY")} for d, q, u in [("Tonkotsu Ramen", 2.0, 1280.0), ("Yasai Miso Ramen", 1.0, 1100.0), ("Green Tea", 3.0, 320.0)]]
     subtotal = sum(i["line_total"] for i in items)
     tax, tip = round(subtotal * 0.10, 2), 0.0
     total = round(subtotal + tax + tip, 2)
-    return {
-        "mode": "receipt", "target_currency": target_currency, "language": language, "fallback_used": True,
-        "stage": "[STAGE: RECEIPT_MENU_VISION]", "disclaimer": _DISCLAIMER_HE if is_he else _DISCLAIMER_EN,
-        "notice": _fallback_notice(reason, is_he, "receipt"), "original_currency": "JPY", "merchant_name": "Ichiran Shibuya Tokyo",
-        "receipt_date": "15/10/2026", "items": items, "subtotal": subtotal, "tax": tax, "tip": tip,
-        "total": total, "converted_total": convert_currency_amounts(total, "JPY"),
-    }
+    return {"mode": "receipt", "target_currency": target_currency, "language": language, "fallback_used": True, "stage": "[STAGE: RECEIPT_MENU_VISION]", "disclaimer": _DISCLAIMER_HE if is_he else _DISCLAIMER_EN, "notice": _fallback_notice(reason, is_he, "receipt"), "original_currency": "JPY", "merchant_name": "Ichiran Shibuya Tokyo", "receipt_date": "15/10/2026", "items": items, "subtotal": subtotal, "tax": tax, "tip": tip, "total": total, "converted_total": convert_currency_amounts(total, "JPY")}
 
+
+def _num(val: Any, default: float = 0.0) -> float:
+    if isinstance(val, (int, float)): return max(0.0, float(val))
+    m = re.search(r"\d+(?:[.,]\d+)?", str(val or "").replace(",", ""))
+    return max(0.0, float(m.group(0))) if m else default
+
+def _il_date(val: Any) -> Optional[str]:
+    s = str(val or "").strip()
+    if re.match(r"^\d{2}/\d{2}/\d{4}$", s): return s
+    m = re.match(r"^(\d{4})[-/.](\d{2})[-/.](\d{2})$", s)
+    if m: return f"{m.group(3)}/{m.group(2)}/{m.group(1)}"
+    m2 = re.match(r"^(\d{2})[-.](\d{2})[-.](\d{4})$", s)
+    return f"{m2.group(1)}/{m2.group(2)}/{m2.group(3)}" if m2 else None
 
 def _parse_gemini_payload(parsed: Dict[str, Any], mode: str, target_currency: str, language: str) -> Dict[str, Any]:
     orig_cur = _normalize_currency(str(parsed.get("original_currency") or "USD"))
@@ -118,26 +103,26 @@ def _parse_gemini_payload(parsed: Dict[str, Any], mode: str, target_currency: st
     }
     if mode == "menu":
         dishes = [{
-            "original_name": str(d.get("original_name") or "Dish"),
-            "translated_name": str(d.get("translated_name") or d.get("original_name") or "Dish"),
-            "description": str(d.get("description") or ""), "original_price": float(d.get("original_price") or 0.0),
-            "original_currency": orig_cur, "converted_prices": convert_currency_amounts(float(d.get("original_price") or 0.0), orig_cur),
-            "allergens": [str(a) for a in (d.get("allergens") or [])],
+            "original_name": str(d.get("original_name") or "Dish")[:200],
+            "translated_name": str(d.get("translated_name") or d.get("original_name") or "Dish")[:200],
+            "description": str(d.get("description") or "")[:400], "original_price": (p := _num(d.get("original_price"))),
+            "original_currency": orig_cur, "converted_prices": convert_currency_amounts(p, orig_cur),
+            "allergens": [str(a)[:60] for a in (d.get("allergens") or []) if a],
             "kosher_flag": d.get("kosher_flag") if d.get("kosher_flag") in _KOSHER_FLAGS else "verify_locally",
-            "warning_note": d.get("warning_note"),
-        } for d in parsed.get("dishes") or []]
+            "warning_note": str(d["warning_note"])[:240] if d.get("warning_note") else None,
+        } for d in (parsed.get("dishes") or []) if isinstance(d, dict)]
         return {**base, "dishes": dishes}
     items = [{
-        "description": str(it.get("description") or "Item"), "quantity": float(it.get("quantity") or 1.0),
-        "unit_price": float(it.get("unit_price") or it.get("line_total") or 0.0),
-        "line_total": float(it.get("line_total") or 0.0),
-        "converted_prices": convert_currency_amounts(float(it.get("line_total") or 0.0), orig_cur),
-    } for it in parsed.get("items") or []]
-    total = float(parsed.get("total") or sum(i["line_total"] for i in items))
+        "description": str(it.get("description") or "Item")[:200], "quantity": max(0.01, _num(it.get("quantity"), 1.0)),
+        "unit_price": _num(it.get("unit_price") if it.get("unit_price") is not None else it.get("line_total")),
+        "line_total": (lt := _num(it.get("line_total"))), "converted_prices": convert_currency_amounts(lt, orig_cur),
+    } for it in (parsed.get("items") or []) if isinstance(it, dict)]
+    total = _num(parsed.get("total")) if parsed.get("total") is not None else sum(i["line_total"] for i in items)
+    opt_num = lambda k: _num(parsed[k]) if parsed.get(k) is not None and str(parsed[k]).strip() != "" else None
     return {
-        **base, "merchant_name": parsed.get("merchant_name"), "receipt_date": parsed.get("receipt_date"),
-        "items": items, "subtotal": parsed.get("subtotal"), "tax": parsed.get("tax"),
-        "tip": parsed.get("tip"), "total": total, "converted_total": convert_currency_amounts(total, orig_cur),
+        **base, "merchant_name": str(parsed["merchant_name"])[:160] if parsed.get("merchant_name") else None,
+        "receipt_date": _il_date(parsed.get("receipt_date")), "items": items, "subtotal": opt_num("subtotal"),
+        "tax": opt_num("tax"), "tip": opt_num("tip"), "total": total, "converted_total": convert_currency_amounts(total, orig_cur),
     }
 
 
@@ -159,7 +144,7 @@ def _call_gemini_vision(
         if mode == "menu" else
         "original_currency, merchant_name, receipt_date(DD/MM/YYYY), items[{description,quantity,unit_price,line_total}], subtotal, tax, tip, total"
     )
-    prompt = f"Extract this {mode} image as strict JSON. Language={language}. original_currency MUST be ISO 4217 (e.g. ILS,USD,EUR,JPY). Keys: {fields}."
+    prompt = f"Extract this {mode} image as strict JSON. Translate translated_name/description into {'Hebrew (he)' if language == 'he' else 'English (en)'}. original_currency MUST be ISO 4217 (e.g. ILS,USD,EUR,JPY). Keys: {fields}."
     models = list(dict.fromkeys(["gemini-3.5-flash-lite", settings.GEMINI_MODEL, settings.GEMINI_REASONING_MODEL, "gemini-2.5-flash", "gemini-2.0-flash"]))
     last_err = "empty_response"
     try:
