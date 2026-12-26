@@ -196,3 +196,43 @@ class TelegramBotClient:
         except Exception as exc:
             logger.error("Telegram API sendDocument exception: %s", exc)
             return {"ok": False, "mode": "live", "error": str(exc)}
+
+    async def send_poll(
+        self,
+        chat_id: str | int,
+        question: str,
+        options: List[str],
+        is_anonymous: bool = False,
+        allows_multiple_answers: bool = False,
+    ) -> Dict[str, Any]:
+        """Send a native Telegram poll (non-anonymous by default for group voting)."""
+        clean_options = [str(opt).strip()[:100] for opt in options if str(opt).strip()][:10]
+        if len(clean_options) < 2:
+            return {
+                "ok": False,
+                "mode": "live" if self.is_configured else "simulated",
+                "error": "Telegram poll requires at least 2 options",
+            }
+        payload: Dict[str, Any] = {
+            "chat_id": str(chat_id),
+            "question": str(question).strip()[:300],
+            "options": clean_options,
+            "is_anonymous": bool(is_anonymous),
+            "allows_multiple_answers": bool(allows_multiple_answers),
+        }
+        if not self.is_configured:
+            record = {
+                "message_id": int(uuid.uuid4().int % 10_000_000),
+                "poll_id": f"sim_poll_{uuid.uuid4().hex[:10]}",
+                "poll": True,
+                **payload,
+            }
+            self.simulated_messages.append(record)
+            logger.info("[SIMULATED TELEGRAM] sendPoll chat_id=%s opts=%d", chat_id, len(clean_options))
+            return {"ok": True, "mode": "simulated", "result": record}
+        return await self._post("sendPoll", payload)
+
+    @staticmethod
+    def build_webapp_inline_button(text: str, url: str) -> Dict[str, Any]:
+        """Build a Telegram inline keyboard button that opens a Mini App (web_app)."""
+        return {"text": str(text), "web_app": {"url": str(url).strip()}}

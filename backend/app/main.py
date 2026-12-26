@@ -10,6 +10,7 @@ from app.api.auth import router as auth_router
 from app.api.routes import router as trip_router, core_router as trip_compat_router
 from app.api.track_h_routes import track_h_core_router, track_h_v1_router
 from app.api.telegram_routes import router as telegram_router
+from app.api.telegram_webapp_routes import telegram_webapp_router
 from app.api.visa_routes import router as visa_router
 from app.api.reel_routes import router as reel_router
 from app.api.group_room_routes import router as group_room_router
@@ -94,6 +95,7 @@ app.include_router(trip_compat_router, prefix="/api")
 app.include_router(track_h_v1_router, prefix="/api")
 app.include_router(track_h_core_router, prefix="/api")
 app.include_router(telegram_router, prefix="/api")
+app.include_router(telegram_webapp_router, prefix="/api")
 app.include_router(visa_router, prefix="/api")
 app.include_router(reel_router, prefix="/api")
 app.include_router(group_room_router, prefix="/api")
