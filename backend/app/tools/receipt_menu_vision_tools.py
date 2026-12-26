@@ -46,10 +46,13 @@ def validate_image_payload(data: bytes, declared_mime: Optional[str] = None) -> 
     return True, "ok", detected
 
 
+_CUR_MAP = {"₪": "ILS", "NIS": "ILS", "שח": "ILS", "ש\"ח": "ILS", "$": "USD", "US$": "USD", "€": "EUR", "£": "GBP", "¥": "JPY", "円": "JPY", "฿": "THB"}
+def _normalize_currency(raw: Optional[str]) -> str:
+    clean = (raw or "USD").strip().upper().replace(" ", "")
+    return _CUR_MAP.get(clean, clean if clean in _USD_RATES else "USD")
 def convert_currency_amounts(amount: float, from_currency: str) -> Dict[str, float]:
     """Convert an amount in any supported currency into ILS, USD, and EUR."""
-    rate = _USD_RATES.get((from_currency or "USD").upper(), 1.0)
-    usd = max(0.0, float(amount)) / rate
+    usd = max(0.0, float(amount)) / _USD_RATES.get(_normalize_currency(from_currency), 1.0)
     return {"ils": round(usd * _USD_RATES["ILS"], 2), "usd": round(usd, 2), "eur": round(usd * _USD_RATES["EUR"], 2)}
 
 
@@ -109,7 +112,7 @@ def _fallback_receipt(target_currency: str, language: str, reason: str = "missin
 
 
 def _parse_gemini_payload(parsed: Dict[str, Any], mode: str, target_currency: str, language: str) -> Dict[str, Any]:
-    orig_cur = str(parsed.get("original_currency") or "USD").upper()
+    orig_cur = _normalize_currency(str(parsed.get("original_currency") or "USD"))
     base = {
         "mode": mode, "target_currency": target_currency, "language": language, "fallback_used": False,
         "stage": "[STAGE: RECEIPT_MENU_VISION]", "disclaimer": _DISCLAIMER_HE if language == "he" else _DISCLAIMER_EN,
@@ -158,7 +161,7 @@ def _call_gemini_vision(
         if mode == "menu" else
         "original_currency, merchant_name, receipt_date(DD/MM/YYYY), items[{description,quantity,unit_price,line_total}], subtotal, tax, tip, total"
     )
-    prompt = f"Extract this {mode} image as strict JSON. Language={language}. Keys: {fields}."
+    prompt = f"Extract this {mode} image as strict JSON. Language={language}. original_currency MUST be ISO 4217 (e.g. ILS,USD,EUR,JPY). Keys: {fields}."
     models = list(dict.fromkeys(["gemini-3.5-flash-lite", settings.GEMINI_MODEL, settings.GEMINI_REASONING_MODEL, "gemini-2.5-flash", "gemini-2.0-flash"]))
     last_err = "empty_response"
     try:
