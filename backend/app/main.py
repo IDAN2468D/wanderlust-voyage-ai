@@ -14,6 +14,10 @@ from app.api.visa_routes import router as visa_router
 from app.api.reel_routes import router as reel_router
 from app.api.group_room_routes import router as group_room_router
 from app.api.reservation_import_routes import router as reservation_import_router
+from app.api.a2a_routes import (
+    router as a2a_router,
+    well_known_router as a2a_well_known_router,
+)
 from app.tools.acp_gateway_tools import get_acp_manifest
 
 # Configure structured logging
@@ -93,6 +97,8 @@ app.include_router(visa_router, prefix="/api")
 app.include_router(reel_router, prefix="/api")
 app.include_router(group_room_router, prefix="/api")
 app.include_router(reservation_import_router, prefix="/api")
+app.include_router(a2a_well_known_router)
+app.include_router(a2a_router, prefix="/api")
 
 
 if __name__ == "__main__":
