@@ -241,6 +241,14 @@
       "skills": [
         "visa-entry-compliance"
       ]
+    },
+    {
+      "name": "a2a-protocol-gateway-specialist",
+      "description": "Exposes the Wanderlust A2A Agent Card (/.well-known/agent.json), manages tenant-isolated A2A task lifecycles with SSE streaming, and bridges outbound delegations to allowlisted external agents with SSRF guardrails and deterministic offline fallback (a2a_gateway_agent, Agent #35).",
+      "tool_module": "backend.app.tools.a2a_gateway_tools",
+      "skills": [
+        "a2a-protocol-gateway"
+      ]
     }
   ]
 }
