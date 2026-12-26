@@ -21,7 +21,7 @@ class Settings(BaseSettings):
 
     # Google Gemini AI
     GEMINI_API_KEY: str = Field(default="", description="Google Gemini API Key")
-    GEMINI_MODEL: str = Field(default="gemini-3.5-flash", description="Gemini model identifier")
+    GEMINI_MODEL: str = Field(default="gemini-3.5-flash-lite", description="Gemini model identifier")
     GEMINI_REASONING_MODEL: str = Field(
         default="gemini-3.5-flash-lite",
         description="Gemini reasoning-capable model identifier for Chain-of-Thought verification",
