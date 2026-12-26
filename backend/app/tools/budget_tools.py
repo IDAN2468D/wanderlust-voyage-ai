@@ -29,10 +29,10 @@ def _run_async(coro):
 async def _fetch_frankfurter_rates(base: str = "USD") -> Optional[Dict[str, float]]:
     """Query Frankfurter Exchange Rate API for live USD/EUR/ILS/GBP conversion."""
     try:
-        async with httpx.AsyncClient(timeout=5.0) as client:
+        async with httpx.AsyncClient(timeout=5.0, follow_redirects=True) as client:
             resp = await client.get(
-                "https://api.frankfurter.app/latest",
-                params={"from": base, "to": "EUR,ILS,GBP"},
+                "https://api.frankfurter.dev/v1/latest",
+                params={"base": base, "symbols": "EUR,ILS,GBP"},
             )
             resp.raise_for_status()
             payload = resp.json()

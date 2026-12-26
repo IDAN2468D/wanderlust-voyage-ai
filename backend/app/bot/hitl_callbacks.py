@@ -16,6 +16,7 @@ from app.bot.swarm_bridge import get_last_swarm_reply
 from app.db.database import get_db_session
 from app.db.models import PendingActionModel
 from app.services.email_service import email_service
+from app.services.trip_summary_email import render_trip_summary_email_html
 from app.tools.acp_gateway_tools import execute_acp_atomic_checkout
 from app.tools.interests_scout_tools import create_interest_watcher
 from app.tools.price_guard_tools import scan_price_drops_and_credit_wallet
@@ -182,8 +183,21 @@ async def handle_session_callback(client: Any, cb_id: str, chat_id: str, data: s
             await client.answer_callback_query(cb_id, "נא להגדיר כתובת מייל תחילה.")
             await client.send_message(chat_id, "📧 שלחו <code>/setemail name@example.com</code> ונסו שוב.")
             return {"status": "missing_email", "action": "swarm_email", "session_id": sid, "chat_id": chat_id}
-        html_body = (get_last_swarm_reply(sid) or {}).get("html") or f"<p>סיכום מסלול ({sid})</p>"
-        res = await email_service.send_email(to_email=target_email, subject="✈️ סיכום תכנון חופשה — Wanderlust AI", html_content=html_body)
+        cached = get_last_swarm_reply(sid) or {}
+        dest = str(cached.get("destination") or "החופשה שלך").strip()
+        raw_md = str(cached.get("reply") or f"סיכום מסלול עבור סשן {sid}")
+        est_usd = cached.get("total_estimated")
+        dur_days = cached.get("duration_days")
+        html_body = render_trip_summary_email_html(
+            destination=dest,
+            markdown_plan=raw_md,
+            duration_days=int(dur_days) if dur_days else None,
+            total_estimated_usd=float(est_usd) if est_usd is not None else None,
+            frontend_url=email_service.frontend_url,
+            prompt=str(cached.get("prompt") or ""),
+        )
+        subj = f"✈️ סיכום תכנון חופשה ל{dest} — Wanderlust Voyage AI"
+        res = await email_service.send_email(to_email=target_email, subject=subj, html_content=html_body)
         await client.answer_callback_query(cb_id, "סיכום המסלול נשלח למייל! 📧")
         await client.send_message(chat_id, f"📧 סיכום המסלול נשלח אל <code>{target_email}</code>.")
         return {"status": "ok", "action": "swarm_email", "session_id": sid, "email": target_email, "email_result": res}

@@ -66,7 +66,7 @@ def _base_email_wrapper(content_html: str, preview_text: str = "") -> str:
                                             <span style="color: #2dd4bf;">✦</span> WANDERLUST <span style="color: #38bdf8; font-weight: 300;">VOYAGE AI</span>
                                         </div>
                                         <div style="font-size: 11px; color: #94a3b8; margin-top: 3px; font-weight: 400;">
-                                            Autonomous Multi-Agent Travel Ecosystem
+                                            Liquid Glass 5.0 • Spatial Bento • 36 Autonomous Travel Agents
                                         </div>
                                     </td>
                                 </tr>
@@ -112,76 +112,17 @@ def render_trip_briefing_html(
     frontend_url: str = "https://wanderlust-frontend-rvw9.onrender.com",
     recipient_name: str = "מטייל יקר",
 ) -> str:
-    """Renders the official Trip Briefing email with dark luxe itinerary summary and action links."""
-    safe_dest = html.escape(destination)
-    clean_name = html.escape(recipient_name)
-    total_nis = int(total_estimated_usd * 3.65)
+    """Renders the official Liquid Glass 5.0 Trip Briefing email with full Bento cards."""
+    from app.services.trip_summary_email import render_trip_summary_email_html
 
-    # Extract preview snippet from markdown
-    plan_lines = [l.strip() for l in markdown_plan.split("\n") if l.strip() and not l.strip().startswith("#")]
-    plan_snippet = "<br>".join([html.escape(l) for l in plan_lines[:8]])
-    if not plan_snippet:
-        plan_snippet = f"תוכנית נסיעה מותאמת אישית ל-{safe_dest} למשך {duration_days} ימים, כולל מלונות מומלצים, טיסות ותקציב."
-
-    content = f"""
-    <div style="margin-bottom: 24px;">
-        <span style="background: rgba(45, 212, 191, 0.15); color: #2dd4bf; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; display: inline-block; margin-bottom: 12px;">
-            תדריך נסיעה רשמי
-        </span>
-        <h1 style="margin: 0 0 8px; font-size: 24px; font-weight: 800; color: #ffffff; line-height: 1.3;">
-            המסלול שלך ל{safe_dest} מוכן! ✈️
-        </h1>
-        <p style="margin: 0; font-size: 14px; color: #94a3b8; line-height: 1.6;">
-            שלום {clean_name}, צוות סוכני ה-AI של Wanderlust השלים את סנכרון ותכנון החופשה שלך. להלן עיקרי התדריך:
-        </p>
-    </div>
-
-    <!-- Financial & Logistics Highlight Card -->
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 16px; margin-bottom: 24px;">
-        <tr>
-            <td style="padding: 18px 20px;">
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-                    <tr>
-                        <td width="33%" style="text-align: right; vertical-align: top;">
-                            <div style="font-size: 11px; color: #94a3b8; margin-bottom: 4px;">יעד מבוקש</div>
-                            <div style="font-size: 16px; font-weight: 700; color: #ffffff;">{safe_dest}</div>
-                        </td>
-                        <td width="33%" style="text-align: center; vertical-align: top;">
-                            <div style="font-size: 11px; color: #94a3b8; margin-bottom: 4px;">משך השהות</div>
-                            <div style="font-size: 16px; font-weight: 700; color: #38bdf8;">{duration_days} ימים</div>
-                        </td>
-                        <td width="34%" style="text-align: left; vertical-align: top;">
-                            <div style="font-size: 11px; color: #94a3b8; margin-bottom: 4px;">אומדן תקציב</div>
-                            <div style="font-size: 16px; font-weight: 800; color: #2dd4bf;">${total_estimated_usd:,.0f} <span style="font-size: 12px; color: #94a3b8;">(~₪{total_nis:,})</span></div>
-                        </td>
-                    </tr>
-                </table>
-            </td>
-        </tr>
-    </table>
-
-    <!-- Highlights Section -->
-    <div style="margin-bottom: 24px;">
-        <h3 style="margin: 0 0 10px; font-size: 15px; font-weight: 700; color: #e2e8f0; border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding-bottom: 8px;">
-            תקציר המסלול שסונכרן ע״י הסוכנים:
-        </h3>
-        <div style="background: rgba(0, 0, 0, 0.25); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 12px; padding: 16px; font-size: 13px; line-height: 1.8; color: #cbd5e1;">
-            {plan_snippet}
-        </div>
-    </div>
-
-    <!-- CTA Button -->
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top: 28px;">
-        <tr>
-            <td align="center">
-                <a href="{frontend_url}" target="_blank" style="background: linear-gradient(135deg, #2dd4bf 0%, #0d9488 100%); color: #022c22; font-weight: 800; font-size: 14px; padding: 14px 28px; border-radius: 14px; display: inline-block; box-shadow: 0 10px 25px rgba(45, 212, 191, 0.3); text-decoration: none;">
-                    צפייה במסלול המלא ועריכה באפליקציה ←
-                </a>
-            </td>
-        </tr>
-    </table>
-    """
-    return _base_email_wrapper(content, preview_text=f"תדריך הנסיעה שלך ל{destination} מוכן!")
+    return render_trip_summary_email_html(
+        destination=destination,
+        markdown_plan=markdown_plan,
+        duration_days=duration_days,
+        total_estimated_usd=total_estimated_usd,
+        frontend_url=frontend_url,
+        recipient_name=recipient_name,
+    )
 
 
 def render_welcome_html(
@@ -662,7 +603,7 @@ def render_newsletter_html(
         <tr>
             <td align="center">
                 <a href="{frontend_url.rstrip('/')}/#planner-form" target="_blank" style="background: linear-gradient(135deg, #2dd4bf 0%, #0d9488 100%); color: #022c22; font-weight: 800; font-size: 14px; padding: 14px 32px; border-radius: 14px; display: inline-block; box-shadow: 0 10px 25px rgba(45, 212, 191, 0.3); text-decoration: none;">
-                    תכנן את החופשה הבאה עם 25 סוכני AI ←
+                    תכנן את החופשה הבאה עם 36 סוכני AI ←
                 </a>
             </td>
         </tr>
