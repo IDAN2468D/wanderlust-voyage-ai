@@ -41,6 +41,7 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { VideoModal } from "@/components/VideoModal";
 import { TripForm, TripFormData } from "@/components/TripForm";
+import { HeroCommandStage } from "@/components/ui-v5/HeroCommandStage";
 import { AgentStreamLogs, StreamLogItem } from "@/components/AgentStreamLogs";
 import { TripResultView } from "@/components/TripResultView";
 import { getApiBaseUrl } from "@/utils/apiConfig";
@@ -373,6 +374,7 @@ export default function Home() {
   const [criticAudit, setCriticAudit] = useState<any>(null);
   const [livePulse, setLivePulse] = useState<any>(null);
   const [isLivePulseOpen, setIsLivePulseOpen] = useState<boolean>(false);
+  const [isClassicFormOpen, setIsClassicFormOpen] = useState<boolean>(false);
 
   const agentSectionRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLDivElement>(null);
@@ -404,6 +406,7 @@ export default function Home() {
       }
 
       if (window.location.hash === "#planner-form") {
+        setIsClassicFormOpen(true);
         setTimeout(() => {
           formRef.current?.scrollIntoView({ behavior: "smooth" });
         }, 300);
@@ -414,7 +417,10 @@ export default function Home() {
   const handleSelectQuickInspiration = (dest: string, duration: number) => {
     setCurrentDestination(dest);
     setCurrentDuration(duration);
-    formRef.current?.scrollIntoView({ behavior: "smooth" });
+    setIsClassicFormOpen(true);
+    setTimeout(() => {
+      formRef.current?.scrollIntoView({ behavior: "smooth" });
+    }, 80);
   };
 
   const filteredDestinations =
@@ -843,85 +849,51 @@ export default function Home() {
           <div className="absolute inset-0 bg-gradient-to-r from-[#050811]/90 via-[#050811]/45 to-[#050811]/85" />
         </div>
 
-        {/* HERO MAIN CONTENT - Full Width Panoramic Architecture */}
+        {/* HERO MAIN CONTENT - Liquid Glass 5.0 Conversational Omnibar Stage */}
         <div className="relative z-10 max-w-7xl mx-auto px-3.5 sm:px-8 lg:px-12 pt-5 sm:pt-8 pb-8 sm:pb-12 w-full">
-          {/* Top Hero Section: Headline, Live Badges & Quick Inspiration */}
-          <div className="max-w-4xl mx-auto text-center space-y-3.5 sm:space-y-4 mb-6 sm:mb-8">
-            {/* Top Luxury Eyebrow */}
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-mint-300 text-[11px] sm:text-xs font-bold tracking-wide shadow-lg max-w-full">
-              <Sparkles className="w-3.5 h-3.5 text-mint-400 animate-pulse shrink-0" />
-              <span className="truncate">תכנון חופשות חכם ומותאם אישית מהרגע הראשון</span>
-              <span className="w-1.5 h-1.5 rounded-full bg-mint-400 animate-ping shrink-0" />
-            </div>
+          <HeroCommandStage
+            onSubmit={handleTripSubmit}
+            isStreaming={isStreaming}
+            onOpenVideo={() => setIsVideoModalOpen(true)}
+            onOpenClassicForm={() => setIsClassicFormOpen(true)}
+            initialDestination={currentDestination}
+          />
 
-            {/* Massive Editorial Headline */}
-            <h1 className="font-serif text-3xl sm:text-5xl lg:text-6xl font-bold text-white tracking-tight leading-[1.16]">
-              מסעות שנבנים במיוחד עבורך <br className="hidden sm:inline" />
-              <span className="italic font-normal bg-gradient-to-r from-mint-300 via-teal-200 to-cyan-300 bg-clip-text text-transparent">
-                ע״י 32 מומחי חופשות אישיים
-              </span>
-            </h1>
-
-            {/* Subtitle */}
-            <p className="text-slate-300 text-xs sm:text-base max-w-2xl mx-auto leading-relaxed px-1">
-              השוואת טיסות מנתב&quot;ג, איתור מלונות בוטיק, חישובי החזרי מע&quot;מ (Tax-Free), פתרונות כשרות ושבת, והעברת כל תוכנית הטיול ישר ליומן האישי.
-            </p>
-
-            {/* Quick Inspiration Pills & Action Buttons */}
-            <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-2.5 sm:gap-3 pt-1">
-              <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 w-full sm:w-auto">
+          {/* Full Width Trip Planning Glass Console (Expandable classic console preserving #planner-form) */}
+          <div className="w-full max-w-7xl mx-auto" id="planner-form" ref={formRef}>
+            {isClassicFormOpen ? (
+              <div className="relative">
+                <div className="absolute -inset-1 sm:-inset-1.5 bg-gradient-to-r from-mint-500/20 via-cyan-500/15 to-purple-500/20 rounded-[32px] blur-2xl opacity-60 pointer-events-none" />
+                <div className="relative space-y-2.5">
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => setIsClassicFormOpen(false)}
+                      className="px-3 py-1 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[11px] font-semibold text-slate-300 hover:text-white transition"
+                    >
+                      הסתר טופס מתקדם ✕
+                    </button>
+                  </div>
+                  <TripForm
+                    onSubmit={handleTripSubmit}
+                    isLoading={isStreaming}
+                    selectedDestination={currentDestination}
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="flex justify-center">
                 <button
                   type="button"
-                  onClick={() => setIsVideoModalOpen(true)}
-                  className="min-h-[40px] flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/15 text-white text-xs font-semibold transition group shadow-md"
+                  onClick={() => setIsClassicFormOpen(true)}
+                  className="bento-tile px-5 py-2.5 rounded-full text-xs font-semibold text-slate-300 hover:text-white flex items-center gap-2 transition-transform transform-gpu active:scale-95"
                 >
-                  <div className="w-5 h-5 rounded-full bg-mint-500/20 border border-mint-400/40 flex items-center justify-center text-mint-300 shadow-inner group-hover:scale-110 transition-transform">
-                    <Play className="w-3 h-3 fill-current ml-0.5" />
-                  </div>
-                  <span>צפה בהדגמת וידאו</span>
+                  <Sparkles className="w-3.5 h-3.5 text-mint-400" />
+                  <span>פתח את לוח התכנון המלא (טיסות, מלונות, עניין ושבת)</span>
+                  <ArrowLeft className="w-3.5 h-3.5 text-slate-400" />
                 </button>
-
-                <a
-                  href="/flights"
-                  className="min-h-[40px] flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-full bg-cyan-500/15 hover:bg-cyan-500/25 backdrop-blur-md border border-cyan-400/30 text-cyan-300 hover:text-white text-xs font-bold transition group shadow-md"
-                >
-                  <Plane className="w-3.5 h-3.5 text-cyan-400 group-hover:-translate-y-0.5 transition-transform" />
-                  <span>לוח טיסות חגים מנתב&quot;ג ✈️</span>
-                </a>
               </div>
-
-              {/* Quick Inspiration Pills - visible on mobile as swipe strip too! */}
-              <div className="snap-strip no-scrollbar items-center gap-1.5 w-full lg:w-auto justify-start sm:justify-center pt-1 lg:pt-0 lg:mr-2">
-                <span className="text-[11px] font-bold text-slate-400 ml-1 shrink-0">
-                  השראה מהירה:
-                </span>
-                {QUICK_INSPIRATIONS.slice(0, 4).map((chip, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => handleSelectQuickInspiration(chip.destination, chip.duration)}
-                    className="px-3 py-1.5 rounded-full bg-white/[0.08] hover:bg-mint-500/20 hover:border-mint-400/50 border border-white/15 text-[11px] text-slate-200 hover:text-mint-300 transition-all duration-200 flex items-center gap-1 group shadow-sm shrink-0"
-                  >
-                    <span>{chip.label}</span>
-                    <ArrowLeft className="w-2.5 h-2.5 text-slate-400 group-hover:text-mint-400 group-hover:-translate-x-0.5 transition-transform" />
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Full Width Trip Planning Glass Console (Spanning the entire width of the site) */}
-          <div className="w-full max-w-7xl mx-auto" id="planner-form" ref={formRef}>
-            <div className="relative">
-              <div className="absolute -inset-1 sm:-inset-1.5 bg-gradient-to-r from-mint-500/25 via-cyan-500/20 to-purple-500/25 rounded-[32px] blur-2xl opacity-75 pointer-events-none" />
-              <div className="relative">
-                <TripForm
-                  onSubmit={handleTripSubmit}
-                  isLoading={isStreaming}
-                  selectedDestination={currentDestination}
-                />
-              </div>
-            </div>
+            )}
           </div>
         </div>
 

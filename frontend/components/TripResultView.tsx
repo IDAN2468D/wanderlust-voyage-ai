@@ -57,6 +57,7 @@ import { useAuth } from "@/context/AuthContext";
 import { getApiBaseUrl } from "@/utils/apiConfig";
 import { BookingPaymentModal } from "@/components/BookingPaymentModal";
 import { VisaComplianceCard } from "@/components/track-h/VisaComplianceCard";
+import { BentoTripOverview } from "@/components/ui-v5/BentoTripOverview";
 
 interface DaySchedule {
   day_number: number;
@@ -565,6 +566,37 @@ export const TripResultView: React.FC<TripResultViewProps> = ({
       <div className="wanderlust-glass rounded-2xl sm:rounded-[32px] p-4 sm:p-8 shadow-2xl space-y-6 sm:space-y-7 border border-white/15 relative overflow-hidden font-sans" dir="rtl">
         {/* Accent Glow Line */}
         <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-mint-400 via-teal-400 to-indigo-500 shadow-sm" />
+
+        {/* Liquid Glass 5.0 Asymmetric Bento Trip Overview */}
+        <BentoTripOverview
+          destination={destination}
+          durationDays={durationDays}
+          startDateFormatted={startDateFormatted}
+          travelers={travelers}
+          budgetStatus={budgetStatus}
+          totalEstimated={totalEstimated}
+          remainingBalance={remainingBalance}
+          flightCost={flightCost}
+          hotelCost={hotelCost}
+          breakdown={breakdown}
+          recommendedFlight={recommendedFlight}
+          selectedHotel={selectedHotel}
+          safetyInfo={safetyInfo}
+          weatherMetrics={weatherMetrics}
+          shabbatHalacha={shabbatHalacha}
+          culinaryGuide={culinaryGuide}
+          criticAudit={criticAudit}
+          reasoningTrace={reasoningTrace}
+          sessionId={sessionId}
+          onBookNow={totalEstimated !== null ? () => setIsPaymentModalOpen(true) : undefined}
+          onDownloadIcs={handleDownloadIcs}
+          onShareRoom={sessionId ? handleShareRoom : undefined}
+          onCopy={handleCopy}
+          onPrint={handlePrint}
+          creatingRoom={creatingRoom}
+          copied={copied}
+          roomLink={roomLink}
+        />
 
         {/* Top Header & Fast Actions */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-5 pb-5 border-b border-white/10">
