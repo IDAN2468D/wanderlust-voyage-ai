@@ -109,6 +109,10 @@ def test_receipt_mode_pushes_expense_to_group_room_and_handles_missing(monkeypat
     grs_mod._append_event = _append_event
     monkeypatch.setitem(sys.modules, "app.db.database", db_mod)
     monkeypatch.setitem(sys.modules, "app.services.group_room_service", grs_mod)
+    if "app.db" in sys.modules:
+        monkeypatch.setattr(sys.modules["app.db"], "database", db_mod, raising=False)
+    if "app.services" in sys.modules:
+        monkeypatch.setattr(sys.modules["app.services"], "group_room_service", grs_mod, raising=False)
 
     client = _make_client()
     ok = client.post(
