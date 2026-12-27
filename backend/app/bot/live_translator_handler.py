@@ -68,8 +68,9 @@ def translate_travel_utterance(text: str, source_lang: str = "he", target_lang: 
         return _offline_translate(text, tgt)
     try:
         from google import genai
+        gclient = genai.Client(api_key=api_key)
         prompt = f'Translate travel speech from {src} to {tgt}. Return JSON ONLY: {{"translated_text":"","hebrew_phonetic":"","cultural_note_he":""}}. Text: {text}'
-        resp = genai.Client(api_key=api_key).models.generate_content(model=getattr(settings, "GEMINI_REASONING_MODEL", "gemini-2.5-flash") or "gemini-2.5-flash", contents=prompt)
+        resp = gclient.models.generate_content(model=getattr(settings, "GEMINI_REASONING_MODEL", "gemini-2.5-flash") or "gemini-2.5-flash", contents=prompt)
         data = json.loads((getattr(resp, "text", None) or "").strip().strip("`").removeprefix("json").strip())
         if data.get("translated_text"):
             return {"translated_text": str(data["translated_text"]), "hebrew_phonetic": str(data.get("hebrew_phonetic") or ""), "cultural_note_he": str(data.get("cultural_note_he") or ""), "target_bcp47": bcp47}

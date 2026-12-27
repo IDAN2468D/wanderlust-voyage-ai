@@ -13,6 +13,7 @@ import httpx
 from app.core.config import settings
 
 logger = logging.getLogger("telegram_client")
+logging.getLogger("httpx").setLevel(logging.WARNING)
 TELEGRAM_API_BASE = "https://api.telegram.org"
 
 _PLACEHOLDER_MARKERS = ("your_bot_token", "your-telegram-token", "changeme", "placeholder", "example")
@@ -272,19 +273,25 @@ class TelegramBotClient:
             data["duration"] = str(safe_duration)
         if reply_markup:
             data["reply_markup"] = json.dumps(reply_markup, ensure_ascii=False)
+        is_mp3 = filename.lower().endswith(".mp3") or voice_bytes.startswith((b"ID3", b"\xff\xf3", b"\xff\xfb", b"\xff\xf2"))
+        endpoint = "sendAudio" if is_mp3 else "sendVoice"
+        field = "audio" if is_mp3 else "voice"
+        mime = "audio/mpeg" if is_mp3 else "audio/ogg"
+        if is_mp3:
+            data["title"] = "Wanderlust Voice"
         try:
             async with httpx.AsyncClient(timeout=self._timeout) as client:
                 resp = await client.post(
-                    self._endpoint("sendVoice"),
+                    self._endpoint(endpoint),
                     data=data,
-                    files={"voice": (filename, voice_bytes, "audio/ogg")},
+                    files={field: (filename, voice_bytes, mime)},
                 )
                 body = resp.json() if resp.content else {}
                 if resp.status_code == 200 and body.get("ok"):
                     return {"ok": True, "mode": "live", "result": body.get("result")}
                 return {"ok": False, "mode": "live", "status_code": resp.status_code, "error": body.get("description") or resp.text}
         except Exception as exc:
-            logger.error("Telegram API sendVoice exception: %s", exc)
+            logger.error("Telegram API %s exception: %s", endpoint, exc)
             return {"ok": False, "mode": "live", "error": str(exc)}
 
     @staticmethod
