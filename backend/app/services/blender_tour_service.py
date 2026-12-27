@@ -83,7 +83,7 @@ def get_capabilities() -> TourVideoCapabilities:
     wurl, secret = resolve_worker_config()
     if wurl:
         try:
-            with httpx.Client(timeout=1.5) as client:
+            with httpx.Client(timeout=5.0) as client:
                 resp = client.get(f"{wurl}/health", headers=_headers(secret))
             if resp.status_code == 200 and resp.json().get("blender_available", True):
                 return TourVideoCapabilities(available=True, mode="worker", profiles=profiles)
