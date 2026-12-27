@@ -16,12 +16,13 @@ import {
   Sparkles,
   Compass,
   Mail,
-  Lock,
   User as UserIcon,
   Home,
   ShieldCheck,
+  Globe,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { useLocale } from "@/context/LocaleContext";
 import { getApiBaseUrl } from "@/utils/apiConfig";
 import ThemeToggle from "@/components/ui-v6/ThemeToggle";
 import MobileBottomSheet from "@/components/ui-v6/MobileBottomSheet";
@@ -29,35 +30,45 @@ import MobileBottomSheet from "@/components/ui-v6/MobileBottomSheet";
 const SCENIC_SLIDES = [
   {
     id: 1,
-    title: "צאו מהשגרה, אמצו את המסע!",
-    subtitle: "תכנון מסלול אלפיני אוטונומי",
-    cardTitle: "לטייל, לגלות, לחוות.",
-    cardDesc:
-      "גלו מקומות עוצרי נשימה, צאו להרפתקאות מסעירות וצרו זיכרונות בלתי נשכחים בכל רחבי העולם.",
+    heTitle: "צאו מהשגרה, אמצו את המסע!",
+    enTitle: "Step Out of Routine, Embrace the Journey!",
+    heSubtitle: "תכנון מסלול אלפיני אוטונומי",
+    enSubtitle: "Autonomous Alpine Route Planning",
+    heCardTitle: "לטייל, לגלות, לחוות.",
+    enCardTitle: "Travel, Discover, Experience.",
+    heCardDesc: "גלו מקומות עוצרי נשימה, צאו להרפתקאות מסעירות וצרו זיכרונות בלתי נשכחים בכל רחבי העולם.",
+    enCardDesc: "Explore breathtaking places, spark unforgettable adventures, and craft lasting memories worldwide.",
     imageUrl: "/demo_preview.jpg",
-    location: "פסגות האלפים המושלגות",
+    heLocation: "פסגות האלפים המושלגות",
+    enLocation: "Snowy Alpine Peaks",
   },
   {
     id: 2,
-    title: "שלווה עילאית אינסופית",
-    subtitle: "איפה שהים פוגש את השמיים",
-    cardTitle: "אופקים של קסם.",
-    cardDesc:
-      "שקיעות זהב מרהיבות, סמטאות ציוריות שטופות שמש ואירוח ים-תיכוני אותנטי ומרגש.",
-    imageUrl:
-      "https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?w=1400&auto=format&fit=crop&q=85",
-    location: "איה, סנטוריני, יוון",
+    heTitle: "שלווה עילאית אינסופית",
+    enTitle: "Endless Coastal Serenity",
+    heSubtitle: "איפה שהים פוגש את השמיים",
+    enSubtitle: "Where the Sea Meets the Sky",
+    heCardTitle: "אופקים של קסם.",
+    enCardTitle: "Magic Horizons.",
+    heCardDesc: "שקיעות זהב מרהיבות, סמטאות ציוריות שטופות שמש ואירוח ים-תיכוני אותנטי ומרגש.",
+    enCardDesc: "Golden sunsets, sunlit cliffside alleys, and warm Mediterranean hospitality.",
+    imageUrl: "https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?w=1400&auto=format&fit=crop&q=85",
+    heLocation: "איה, סנטוריני, יוון",
+    enLocation: "Oia, Santorini, Greece",
   },
   {
     id: 3,
-    title: "פלאי אלפים וטבע בתולי",
-    subtitle: "לנשום את אוויר הפסגות הצלול",
-    cardTitle: "מרחבים פראיים.",
-    cardDesc:
-      "מסלולי הליכה ברכסי הרים מושלגים, אגמי טורקיז קריסטליים ויערות אורן עתיקים.",
-    imageUrl:
-      "https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?w=1400&auto=format&fit=crop&q=85",
-    location: "האלפים השוויצריים, שווייץ",
+    heTitle: "פלאי אלפים וטבע בתולי",
+    enTitle: "Alpine Wonders & Untamed Nature",
+    heSubtitle: "לנשום את אוויר הפסגות הצלול",
+    enSubtitle: "Breathe Crisp Mountain Air",
+    heCardTitle: "מרחבים פראיים.",
+    enCardTitle: "Wild Horizons.",
+    heCardDesc: "מסלולי הליכה ברכסי הרים מושלגים, אגמי טורקיז קריסטליים ויערות אורן עתיקים.",
+    enCardDesc: "Ridge trails across snow-covered peaks, crystal turquoise lakes, and ancient pine forests.",
+    imageUrl: "https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?w=1400&auto=format&fit=crop&q=85",
+    heLocation: "האלפים השוויצריים, שווייץ",
+    enLocation: "Swiss Alps, Switzerland",
   },
 ];
 
@@ -71,6 +82,8 @@ function LoginForm() {
       : "/";
 
   const { login, register, isAuthenticated } = useAuth();
+  const { locale, dir, toggleLocale, t } = useLocale();
+  const DirArrow = locale === "en" ? ArrowRight : ArrowLeft;
 
   const [activeTab, setActiveTab] = useState<"login" | "register">("login");
   const [email, setEmail] = useState<string>("");
@@ -116,8 +129,7 @@ function LoginForm() {
         file.name.endsWith(".webm") ||
         file.name.endsWith(".mov"))
     ) {
-      const url = URL.createObjectURL(file);
-      setCustomVideoUrl(url);
+      setCustomVideoUrl(URL.createObjectURL(file));
     }
   };
 
@@ -135,12 +147,12 @@ function LoginForm() {
 
     if (errorParam) {
       if (errorParam === "google_access_denied") {
-        setErrorMessage("ההתחברות באמצעות Google בוטלה על ידי המשתמש.");
+        setErrorMessage(t("ההתחברות באמצעות Google בוטלה על ידי המשתמש.", "Google sign-in was cancelled."));
       } else {
-        setErrorMessage(messageParam || "אימות חשבון Google נכשל. אנא נסה שוב.");
+        setErrorMessage(messageParam || t("אימות חשבון Google נכשל. אנא נסה שוב.", "Google authentication failed. Please try again."));
       }
     }
-  }, [searchParams]);
+  }, [searchParams]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -149,14 +161,8 @@ function LoginForm() {
   }, [isAuthenticated, redirectTarget, router]);
 
   const currentSlide = SCENIC_SLIDES[currentSlideIndex];
-
-  const handleNextSlide = () => {
-    setCurrentSlideIndex((prev) => (prev + 1) % SCENIC_SLIDES.length);
-  };
-
-  const handlePrevSlide = () => {
-    setCurrentSlideIndex((prev) => (prev - 1 + SCENIC_SLIDES.length) % SCENIC_SLIDES.length);
-  };
+  const handleNextSlide = () => setCurrentSlideIndex((prev) => (prev + 1) % SCENIC_SLIDES.length);
+  const handlePrevSlide = () => setCurrentSlideIndex((prev) => (prev - 1 + SCENIC_SLIDES.length) % SCENIC_SLIDES.length);
 
   const handleGoogleSignIn = () => {
     setIsGoogleLoading(true);
@@ -167,9 +173,7 @@ function LoginForm() {
       "239218305388-1uebns92vqun03dg2k60toe2iatukuqm.apps.googleusercontent.com";
 
     const rawOrigin = typeof window !== "undefined" ? window.location.origin : "http://localhost:3000";
-    const origin =
-      !rawOrigin || rawOrigin.includes("0.0.0.0") ? "http://localhost:3000" : rawOrigin;
-
+    const origin = !rawOrigin || rawOrigin.includes("0.0.0.0") ? "http://localhost:3000" : rawOrigin;
     const callbackUrl = `${origin}/api/auth/callback/google`;
     const state = encodeURIComponent(redirectTarget);
 
@@ -189,25 +193,25 @@ function LoginForm() {
 
     const trimmedEmail = email.trim();
     if (!trimmedEmail || !password) {
-      setErrorMessage("נא למלא כתובת אימייל וסיסמה");
+      setErrorMessage(t("נא למלא כתובת אימייל וסיסמה", "Please enter your email and password"));
       return;
     }
 
     if (activeTab === "register") {
       if (!fullName.trim()) {
-        setErrorMessage("נא להזין שם מלא");
+        setErrorMessage(t("נא להזין שם מלא", "Please enter your full name"));
         return;
       }
       if (password.length < 6) {
-        setErrorMessage("הסיסמה חייבת להכיל לפחות 6 תווים");
+        setErrorMessage(t("הסיסמה חייבת להכיל לפחות 6 תווים", "Password must be at least 6 characters"));
         return;
       }
       if (password !== confirmPassword) {
-        setErrorMessage("הסיסמאות אינן תואמות");
+        setErrorMessage(t("הסיסמאות אינן תואמות", "Passwords do not match"));
         return;
       }
       if (!termsAccepted) {
-        setErrorMessage("יש לאשר את תנאי השימוש ומדיניות הפרטיות להמשך");
+        setErrorMessage(t("יש לאשר את תנאי השימוש ומדיניות הפרטיות להמשך", "Please accept the terms and privacy policy"));
         return;
       }
     }
@@ -222,17 +226,15 @@ function LoginForm() {
       if (activeTab === "login") {
         const res = await login(effectiveEmail, password);
         if (res.success) {
-          setSuccessMessage("התחברת בהצלחה! מעביר אותך למערכת...");
-          setTimeout(() => {
-            router.replace(redirectTarget);
-          }, 350);
+          setSuccessMessage(t("התחברת בהצלחה! מעביר אותך למערכת...", "Signed in! Redirecting..."));
+          setTimeout(() => router.replace(redirectTarget), 350);
         } else {
-          setErrorMessage(res.error || "כתובת אימייל או סיסמה שגויים");
+          setErrorMessage(res.error || t("כתובת אימייל או סיסמה שגויים", "Invalid email or password"));
         }
       } else {
         const res = await register(effectiveEmail, password, fullName.trim());
         if (res.success) {
-          setSuccessMessage("החשבון נוצר בהצלחה! תוכנית הנסיעה ופרטי ההרשמה נשלחו למייל...");
+          setSuccessMessage(t("החשבון נוצר בהצלחה! תוכנית הנסיעה ופרטי ההרשמה נשלחו למייל...", "Account created! Your details have been emailed..."));
 
           try {
             const savedTripStr = localStorage.getItem("wanderlust_last_planned_trip");
@@ -247,9 +249,7 @@ function LoginForm() {
                     destination: savedTrip.destination,
                     duration_days: savedTrip.duration_days || 7,
                     recipient_email: effectiveEmail,
-                    markdown_plan:
-                      savedTrip.markdown_plan ||
-                      `# מסלול חופשה מותאם אישית ב-${savedTrip.destination}`,
+                    markdown_plan: savedTrip.markdown_plan || `# ${savedTrip.destination}`,
                     total_estimated_usd: savedTrip.total_estimated_usd || 2400,
                   }),
                 }).catch(() => {});
@@ -257,15 +257,13 @@ function LoginForm() {
             }
           } catch {}
 
-          setTimeout(() => {
-            router.replace(redirectTarget);
-          }, 450);
+          setTimeout(() => router.replace(redirectTarget), 450);
         } else {
-          setErrorMessage(res.error || "שגיאה ביצירת החשבון במערכת");
+          setErrorMessage(res.error || t("שגיאה ביצירת החשבון במערכת", "Could not create account"));
         }
       }
     } catch {
-      setErrorMessage("שגיאת תקשורת בלתי צפויה מול השרת. אנא נסה שוב.");
+      setErrorMessage(t("שגיאת תקשורת בלתי צפויה מול השרת. אנא נסה שוב.", "Unexpected connection error. Please try again."));
     } finally {
       setIsSubmitting(false);
     }
@@ -274,7 +272,7 @@ function LoginForm() {
   const handleForgotSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!forgotEmail || !forgotEmail.includes("@")) {
-      setErrorMessage("נא להזין כתובת אימייל תקינה");
+      setErrorMessage(t("נא להזין כתובת אימייל תקינה", "Please enter a valid email address"));
       return;
     }
     setForgotSubmitted(true);
@@ -288,14 +286,14 @@ function LoginForm() {
       });
       if (res.ok) {
         setShowForgotModal(false);
-        setSuccessMessage(`קישור מאובטח לאיפוס סיסמה נשלח אל ${forgotEmail}`);
+        setSuccessMessage(t(`קישור מאובטח לאיפוס סיסמה נשלח אל ${forgotEmail}`, `A secure password reset link was sent to ${forgotEmail}`));
       } else {
         const data = await res.json().catch(() => ({}));
-        setErrorMessage(data.detail || "חלה שגיאה בבקשת איפוס הסיסמה");
+        setErrorMessage(data.detail || t("חלה שגיאה בבקשת איפוס הסיסמה", "Password reset request failed"));
       }
     } catch {
       setShowForgotModal(false);
-      setSuccessMessage(`קישור לאיפוס סיסמה נשלח אל ${forgotEmail}`);
+      setSuccessMessage(t(`קישור לאיפוס סיסמה נשלח אל ${forgotEmail}`, `A password reset link was sent to ${forgotEmail}`));
     } finally {
       setForgotSubmitted(false);
     }
@@ -304,11 +302,11 @@ function LoginForm() {
   const handleResetPasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newPassword || newPassword.length < 6) {
-      setErrorMessage("הסיסמה החדשה חייבת להכיל לפחות 6 תווים.");
+      setErrorMessage(t("הסיסמה החדשה חייבת להכיל לפחות 6 תווים.", "New password must be at least 6 characters."));
       return;
     }
     if (newPassword !== confirmNewPassword) {
-      setErrorMessage("הסיסמאות אינן תואמות. אנא הזן אותן מחדש.");
+      setErrorMessage(t("הסיסמאות אינן תואמות. אנא הזן אותן מחדש.", "Passwords do not match. Please re-enter."));
       return;
     }
 
@@ -319,23 +317,20 @@ function LoginForm() {
       const res = await fetch(`${apiBase}/api/auth/reset-password`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          token: resetToken,
-          new_password: newPassword,
-        }),
+        body: JSON.stringify({ token: resetToken, new_password: newPassword }),
       });
 
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
-        setSuccessMessage(data.message || "הסיסמה עודכנה בהצלחה! כעת תוכל להתחבר.");
+        setSuccessMessage(data.message || t("הסיסמה עודכנה בהצלחה! כעת תוכל להתחבר.", "Password updated! You can now sign in."));
         setResetToken(null);
         setActiveTab("login");
         router.replace("/login");
       } else {
-        setErrorMessage(data.detail || "קישור איפוס הסיסמה אינו תקין או שפג תוקפו.");
+        setErrorMessage(data.detail || t("קישור איפוס הסיסמה אינו תקין או שפג תוקפו.", "Reset link is invalid or expired."));
       }
     } catch {
-      setErrorMessage("שגיאת תקשורת מול השרת בעת איפוס הסיסמה.");
+      setErrorMessage(t("שגיאת תקשורת מול השרת בעת איפוס הסיסמה.", "Server error while resetting password."));
     } finally {
       setIsResetting(false);
     }
@@ -344,11 +339,11 @@ function LoginForm() {
   return (
     <div
       className="min-h-[100dvh] bg-canvas text-ink relative flex flex-col items-center justify-center p-3 sm:p-6 md:p-8 overflow-x-clip overflow-y-auto font-sans"
-      dir="rtl"
+      dir={dir}
       onDragOver={(e) => e.preventDefault()}
       onDrop={handleDropVideo}
     >
-      {/* Subtle Ambient Background — Light Alabaster Veil in Light Mode, Deep Obsidian in Dark */}
+      {/* Subtle Ambient Background */}
       <div
         className="fixed inset-0 overflow-hidden pointer-events-none z-0 bg-cover bg-center bg-no-repeat"
         style={{ backgroundImage: "url('/demo_preview.jpg')" }}
@@ -369,21 +364,32 @@ function LoginForm() {
         <div className="absolute inset-0 bg-gradient-to-b from-canvas/90 via-canvas/78 to-canvas/92 dark:from-[#0B0F17]/88 dark:via-[#0B0F17]/68 dark:to-[#0B0F17]/88 backdrop-blur-[2px]" />
       </div>
 
-      {/* Top Navigation: Back to Home + ThemeToggle */}
-      <div className="w-full max-w-[1060px] flex items-center justify-between mb-3 sm:mb-4 relative z-20">
+      {/* Top Navigation */}
+      <div className="w-full max-w-[1060px] flex items-center justify-between mb-3 sm:mb-4 relative z-20 gap-2">
         <Link
           href="/"
           className="editorial-glass inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-full text-ink hover:text-brand border border-hairline transition text-xs font-semibold group"
         >
           <Home className="w-4 h-4 text-brand group-hover:scale-110 transition-transform" />
-          <span>חזרה לדף הבית</span>
+          <span>{t("חזרה לדף הבית", "Back to Home")}</span>
         </Link>
-        <ThemeToggle />
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleLocale}
+            aria-label={t("החלף שפה לאנגלית", "Switch language to Hebrew")}
+            className="editorial-glass inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-full text-ink hover:text-brand border border-hairline text-xs font-semibold cursor-pointer"
+          >
+            <Globe className="w-3.5 h-3.5 text-brand" />
+            <span dir="ltr">{locale === "he" ? "EN" : "HE"}</span>
+          </button>
+          <ThemeToggle />
+        </div>
       </div>
 
-      {/* Center Master Card (Split-Screen Editorial) */}
+      {/* Center Master Card */}
       <div className="w-full max-w-[1060px] bg-surface border border-hairline rounded-3xl sm:rounded-[2.25rem] shadow-[var(--shadow-float)] overflow-hidden flex flex-col md:flex-row relative z-10">
-        {/* Form Column (Start / Right in RTL) */}
+        {/* Form Column */}
         <div className="w-full md:w-[48%] lg:w-[46%] p-6 sm:p-10 flex flex-col justify-between bg-surface text-ink text-start">
           <div>
             {/* Brand Header */}
@@ -399,16 +405,13 @@ function LoginForm() {
                       AI
                     </span>
                   </span>
-                  <span
-                    dir="ltr"
-                    className="text-[9px] tracking-[0.22em] text-ink-subtle font-semibold block text-start"
-                  >
+                  <span dir="ltr" className="text-[9px] tracking-[0.22em] text-ink-subtle font-semibold block text-start">
                     VOYAGE &amp; TRAVEL PLANNER
                   </span>
                 </div>
               </Link>
               <p className="text-xs text-ink-muted mt-1">
-                הפלטפורמה האוטונומית המובילה לתכנון מסעות חכמים.
+                {t("הפלטפורמה האוטונומית המובילה לתכנון מסעות חכמים.", "The autonomous AI platform for smarter trip planning.")}
               </p>
             </div>
 
@@ -416,47 +419,35 @@ function LoginForm() {
             <div className="flex items-center gap-1.5 mb-6 p-1 bg-elevated rounded-2xl border border-hairline">
               <button
                 type="button"
-                onClick={() => {
-                  setActiveTab("login");
-                  setErrorMessage(null);
-                  setSuccessMessage(null);
-                }}
+                onClick={() => { setActiveTab("login"); setErrorMessage(null); setSuccessMessage(null); }}
                 className={`flex-1 min-h-[42px] py-2 px-4 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                  activeTab === "login"
-                    ? "bg-surface text-ink shadow-sm border border-hairline"
-                    : "text-ink-muted hover:text-ink"
+                  activeTab === "login" ? "bg-surface text-ink shadow-sm border border-hairline" : "text-ink-muted hover:text-ink"
                 }`}
               >
-                התחברות
+                {t("התחברות", "Sign In")}
               </button>
 
               <button
                 type="button"
-                onClick={() => {
-                  setActiveTab("register");
-                  setErrorMessage(null);
-                  setSuccessMessage(null);
-                }}
+                onClick={() => { setActiveTab("register"); setErrorMessage(null); setSuccessMessage(null); }}
                 className={`flex-1 min-h-[42px] py-2 px-4 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                  activeTab === "register"
-                    ? "bg-surface text-ink shadow-sm border border-hairline"
-                    : "text-ink-muted hover:text-ink"
+                  activeTab === "register" ? "bg-surface text-ink shadow-sm border border-hairline" : "text-ink-muted hover:text-ink"
                 }`}
               >
-                הרשמה
+                {t("הרשמה", "Create Account")}
               </button>
             </div>
 
             {/* Title */}
             <div className="mb-5 text-start">
               <h1 className="font-serif text-2xl font-bold text-ink tracking-tight flex items-center gap-2">
-                <span>{activeTab === "login" ? "ברוכים השבים" : "הצטרפות ל-Wanderlust"}</span>
+                <span>{activeTab === "login" ? t("ברוכים השבים", "Welcome Back") : t("הצטרפות ל-Wanderlust", "Join Wanderlust")}</span>
                 <Sparkles className="w-5 h-5 text-brand" />
               </h1>
               <p className="text-xs text-ink-muted mt-1">
                 {activeTab === "login"
-                  ? "התחבר לחשבונך כדי לגשת לכל המסלולים והטיסות השמורים"
-                  : "צור חשבון חדש תוך שניות וצא למסע הבא שלך"}
+                  ? t("התחבר לחשבונך כדי לגשת לכל המסלולים והטיסות השמורים", "Sign in to access your saved itineraries and flights")
+                  : t("צור חשבון חדש תוך שניות וצא למסע הבא שלך", "Create an account in seconds and start your next trip")}
               </p>
             </div>
 
@@ -467,46 +458,30 @@ function LoginForm() {
                 onClick={handleGoogleSignIn}
                 disabled={isGoogleLoading || isSubmitting}
                 className="w-full min-h-[46px] py-3 px-4 rounded-2xl border border-hairline-strong hover:border-brand bg-surface hover:bg-elevated text-ink text-xs font-bold transition shadow-sm flex items-center justify-center gap-3 disabled:opacity-50 group cursor-pointer"
-                title="התחבר באופן מיידי ומאובטח באמצעות חשבון Google"
+                title={t("התחבר באופן מיידי ומאובטח באמצעות חשבון Google", "Sign in securely with Google")}
               >
                 {isGoogleLoading ? (
                   <Loader2 className="w-4 h-4 text-brand animate-spin" />
                 ) : (
                   <svg className="w-4 h-4 group-hover:scale-110 transition-transform" viewBox="0 0 24 24">
-                    <path
-                      fill="#4285F4"
-                      d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                    />
-                    <path
-                      fill="#34A853"
-                      d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                    />
-                    <path
-                      fill="#FBBC05"
-                      d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
-                    />
-                    <path
-                      fill="#EA4335"
-                      d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
-                    />
+                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+                    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
+                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
                   </svg>
                 )}
-                <span>
-                  {activeTab === "login"
-                    ? "המשך עם חשבון Google"
-                    : "הרשמה מהירה עם Google"}
-                </span>
+                <span>{activeTab === "login" ? t("המשך עם חשבון Google", "Continue with Google") : t("הרשמה מהירה עם Google", "Sign up with Google")}</span>
               </button>
             </div>
 
-            {/* Demo entry — visitors (e.g. from LinkedIn) see the product without an account */}
+            {/* Demo entry */}
             <div className="mb-5">
               <Link
                 href="/demo"
                 className="w-full min-h-[46px] py-3 px-4 rounded-2xl bg-brand-soft hover:bg-brand/15 border border-brand/30 text-brand text-xs font-bold transition flex items-center justify-center gap-2"
               >
                 <Compass className="w-4 h-4" />
-                <span>צפה בדמו — בלי התחברות</span>
+                <span>{t("צפה בדמו — בלי התחברות", "View Demo — No Login")}</span>
               </Link>
             </div>
 
@@ -514,7 +489,7 @@ function LoginForm() {
             <div className="relative flex items-center justify-center my-5 select-none">
               <div className="w-full h-px bg-hairline" />
               <span className="absolute px-3 py-0.5 rounded-full bg-surface text-[11px] text-ink-subtle font-medium">
-                או באמצעות אימייל וסיסמה
+                {t("או באמצעות אימייל וסיסמה", "or with email & password")}
               </span>
             </div>
 
@@ -537,14 +512,14 @@ function LoginForm() {
             <form onSubmit={handleSubmit} className="space-y-3.5 text-start">
               {activeTab === "register" && (
                 <div>
-                  <label className="block text-[11px] font-bold text-ink-muted mb-1">שם מלא</label>
+                  <label className="block text-[11px] font-bold text-ink-muted mb-1">{t("שם מלא", "Full Name")}</label>
                   <div className="relative">
                     <input
                       type="text"
                       required
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      placeholder="ישראל ישראלי"
+                      placeholder={t("ישראל ישראלי", "Alex Cohen")}
                       className="w-full min-h-[44px] ps-3.5 pe-10 py-2.5 rounded-xl border border-hairline text-ink text-sm placeholder:text-ink-subtle focus:outline-none focus:border-brand focus:bg-surface transition bg-elevated"
                     />
                     <UserIcon className="w-4 h-4 text-ink-subtle absolute end-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -553,9 +528,7 @@ function LoginForm() {
               )}
 
               <div>
-                <label className="block text-[11px] font-bold text-ink-muted mb-1">
-                  כתובת אימייל
-                </label>
+                <label className="block text-[11px] font-bold text-ink-muted mb-1">{t("כתובת אימייל", "Email Address")}</label>
                 <div className="relative">
                   <input
                     type="email"
@@ -571,7 +544,7 @@ function LoginForm() {
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-ink-muted mb-1">סיסמה</label>
+                <label className="block text-[11px] font-bold text-ink-muted mb-1">{t("סיסמה", "Password")}</label>
                 <div className="relative">
                   <input
                     type={showPassword ? "text" : "password"}
@@ -587,7 +560,7 @@ function LoginForm() {
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute end-1 top-1/2 -translate-y-1/2 min-w-[40px] min-h-[40px] flex items-center justify-center text-ink-subtle hover:text-ink transition cursor-pointer"
                     tabIndex={-1}
-                    aria-label="הצג או הסתר סיסמה"
+                    aria-label={t("הצג או הסתר סיסמה", "Show or hide password")}
                   >
                     {showPassword ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
                   </button>
@@ -596,9 +569,7 @@ function LoginForm() {
 
               {activeTab === "register" && (
                 <div>
-                  <label className="block text-[11px] font-bold text-ink-muted mb-1">
-                    אימות סיסמה
-                  </label>
+                  <label className="block text-[11px] font-bold text-ink-muted mb-1">{t("אימות סיסמה", "Confirm Password")}</label>
                   <div className="relative">
                     <input
                       type={showConfirmPassword ? "text" : "password"}
@@ -614,13 +585,9 @@ function LoginForm() {
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                       className="absolute end-1 top-1/2 -translate-y-1/2 min-w-[40px] min-h-[40px] flex items-center justify-center text-ink-subtle hover:text-ink transition cursor-pointer"
                       tabIndex={-1}
-                      aria-label="הצג או הסתר סיסמה"
+                      aria-label={t("הצג או הסתר סיסמה", "Show or hide password")}
                     >
-                      {showConfirmPassword ? (
-                        <Eye className="w-4 h-4" />
-                      ) : (
-                        <EyeOff className="w-4 h-4" />
-                      )}
+                      {showConfirmPassword ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
                     </button>
                   </div>
                 </div>
@@ -636,7 +603,7 @@ function LoginForm() {
                         onChange={(e) => setRememberMe(e.target.checked)}
                         className="w-4 h-4 rounded border-hairline-strong accent-teal-700 dark:accent-teal-400"
                       />
-                      <span>זכור אותי במכשיר זה</span>
+                      <span>{t("זכור אותי במכשיר זה", "Remember me")}</span>
                     </label>
 
                     <button
@@ -644,7 +611,7 @@ function LoginForm() {
                       onClick={() => setShowForgotModal(true)}
                       className="text-xs text-brand hover:text-brand-hover font-semibold transition cursor-pointer min-h-[36px]"
                     >
-                      שכחת סיסמה?
+                      {t("שכחת סיסמה?", "Forgot password?")}
                     </button>
                   </>
                 ) : (
@@ -656,7 +623,7 @@ function LoginForm() {
                       className="w-4 h-4 rounded border-hairline-strong accent-teal-700 dark:accent-teal-400"
                     />
                     <span className="text-[11px]">
-                      קראתי ואני מאשר/ת את תנאי השימוש ומדיניות הפרטיות
+                      {t("קראתי ואני מאשר/ת את תנאי השימוש ומדיניות הפרטיות", "I agree to the terms of use & privacy policy")}
                     </span>
                   </label>
                 )}
@@ -670,16 +637,16 @@ function LoginForm() {
                 {isSubmitting ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>מעבד נתונים...</span>
+                    <span>{t("מעבד נתונים...", "Signing in...")}</span>
                   </>
                 ) : activeTab === "login" ? (
                   <>
-                    <span>התחברות למערכת</span>
-                    <ArrowLeft className="w-4 h-4 rtl:rotate-0 ltr:rotate-180" />
+                    <span>{t("התחברות למערכת", "Sign In")}</span>
+                    <DirArrow className="w-4 h-4" />
                   </>
                 ) : (
                   <>
-                    <span>יצירת חשבון והתחלת מסע</span>
+                    <span>{t("יצירת חשבון והתחלת מסע", "Create Account & Start")}</span>
                     <Sparkles className="w-4 h-4" />
                   </>
                 )}
@@ -689,11 +656,11 @@ function LoginForm() {
 
           <div className="mt-6 pt-4 border-t border-hairline flex items-center justify-center gap-2 text-[11px] text-ink-subtle select-none">
             <ShieldCheck className="w-3.5 h-3.5 text-brand" />
-            <span>התחברות מאובטחת תחת תקן SSL &amp; TLS 256-bit</span>
+            <span>{t("התחברות מאובטחת תחת תקן SSL & TLS 256-bit", "Secured with SSL & TLS 256-bit encryption")}</span>
           </div>
         </div>
 
-        {/* Scenic Carousel Column (End / Left in RTL) */}
+        {/* Scenic Carousel Column */}
         <div className="w-full md:w-[52%] lg:w-[54%] p-3 sm:p-4 bg-surface relative">
           <div
             className="relative rounded-3xl sm:rounded-[1.75rem] overflow-hidden min-h-[300px] sm:min-h-[420px] md:min-h-[580px] h-full flex flex-col justify-between p-5 sm:p-8 select-none transition-all duration-700 shadow-inner"
@@ -703,46 +670,38 @@ function LoginForm() {
               backgroundPosition: "center",
             }}
           >
-            {/* Dark photo scrim so white overlay text always meets AAA contrast */}
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-black/35 pointer-events-none" />
-
-            {/* Designer corner cutouts matched to card surface */}
             <div className="absolute -top-3 -start-3 w-8 h-8 rounded-full bg-surface z-20 pointer-events-none" />
             <div className="absolute -bottom-3 -end-3 w-8 h-8 rounded-full bg-surface z-20 pointer-events-none" />
 
-            {/* Top Floating Badge Card */}
             <div className="relative z-10 self-start max-w-[248px]">
               <div className="bg-surface/95 backdrop-blur-md rounded-2xl p-4 shadow-xl border border-hairline text-start relative">
                 <div className="absolute top-3.5 end-3.5 w-6 h-6 rounded-full bg-rose-500 flex items-center justify-center text-white shadow-sm">
                   <Heart className="w-3.5 h-3.5 fill-current" />
                 </div>
-
                 <h3 className="font-bold text-[13px] text-ink pe-7 leading-tight">
-                  {currentSlide.cardTitle}
+                  {t(currentSlide.heCardTitle, currentSlide.enCardTitle)}
                 </h3>
                 <p className="text-[11px] text-ink-muted leading-snug mt-1 mb-2.5">
-                  {currentSlide.cardDesc}
+                  {t(currentSlide.heCardDesc, currentSlide.enCardDesc)}
                 </p>
-
                 <div className="flex items-center justify-start text-[11px] font-semibold text-brand gap-1">
                   <Compass className="w-3 h-3" />
-                  <span>{currentSlide.location}</span>
+                  <span>{t(currentSlide.heLocation, currentSlide.enLocation)}</span>
                 </div>
               </div>
             </div>
 
-            {/* Bottom Content & Slide Controls */}
             <div className="relative z-10 mt-auto pt-8 sm:pt-12 text-start">
               <h2 className="font-serif text-xl sm:text-3xl font-bold text-white leading-tight drop-shadow-md max-w-sm mb-2.5">
-                {currentSlide.title}
+                {t(currentSlide.heTitle, currentSlide.enTitle)}
               </h2>
-
               <div className="flex flex-wrap items-center gap-2 mb-5">
                 <span className="inline-block px-3.5 py-1 rounded-full bg-white/20 backdrop-blur-md border border-white/35 text-white text-xs font-medium">
-                  {currentSlide.subtitle}
+                  {t(currentSlide.heSubtitle, currentSlide.enSubtitle)}
                 </span>
                 <span className="text-white/60 text-xs">•</span>
-                <span className="text-white/85 text-xs">{currentSlide.location}</span>
+                <span className="text-white/85 text-xs">{t(currentSlide.heLocation, currentSlide.enLocation)}</span>
               </div>
 
               <div className="flex items-center justify-between">
@@ -753,11 +712,9 @@ function LoginForm() {
                       type="button"
                       onClick={() => setCurrentSlideIndex(idx)}
                       className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
-                        idx === currentSlideIndex
-                          ? "w-7 bg-teal-300"
-                          : "w-2 bg-white/45 hover:bg-white/75"
+                        idx === currentSlideIndex ? "w-7 bg-teal-300" : "w-2 bg-white/45 hover:bg-white/75"
                       }`}
-                      aria-label={`עבור לשקופית ${idx + 1}`}
+                      aria-label={t(`עבור לשקופית ${idx + 1}`, `Go to slide ${idx + 1}`)}
                     />
                   ))}
                 </div>
@@ -767,7 +724,7 @@ function LoginForm() {
                     type="button"
                     onClick={handleNextSlide}
                     className="w-10 h-10 sm:w-9 sm:h-9 rounded-full bg-white text-slate-900 flex items-center justify-center hover:bg-slate-100 transition shadow-md cursor-pointer"
-                    aria-label="יעד הבא"
+                    aria-label={t("יעד הבא", "Next slide")}
                   >
                     <ArrowRight className="w-4 h-4" />
                   </button>
@@ -775,7 +732,7 @@ function LoginForm() {
                     type="button"
                     onClick={handlePrevSlide}
                     className="w-10 h-10 sm:w-9 sm:h-9 rounded-full bg-white text-slate-900 flex items-center justify-center hover:bg-slate-100 transition shadow-md cursor-pointer"
-                    aria-label="יעד קודם"
+                    aria-label={t("יעד קודם", "Previous slide")}
                   >
                     <ArrowLeft className="w-4 h-4" />
                   </button>
@@ -790,12 +747,15 @@ function LoginForm() {
       <MobileBottomSheet
         open={showForgotModal}
         onClose={() => setShowForgotModal(false)}
-        title="איפוס סיסמה"
-        subtitle="נשלח אליך קישור מאובטח למייל"
+        title={t("איפוס סיסמה", "Reset Password")}
+        subtitle={t("נשלח אליך קישור מאובטח למייל", "We'll email you a secure reset link")}
         maxWidthClass="max-w-md"
       >
         <p className="text-xs text-ink-muted mb-4 leading-relaxed text-start">
-          הזן את כתובת האימייל שאיתה נרשמת ל-Wanderlust ונשלח אליך קישור מאובטח לאיפוס סיסמתך.
+          {t(
+            "הזן את כתובת האימייל שאיתה נרשמת ל-Wanderlust ונשלח אליך קישור מאובטח לאיפוס סיסמתך.",
+            "Enter the email associated with your Wanderlust account and we'll send a reset link."
+          )}
         </p>
         <form onSubmit={handleForgotSubmit} className="space-y-4">
           <input
@@ -813,14 +773,14 @@ function LoginForm() {
               disabled={forgotSubmitted}
               className="flex-1 min-h-[44px] py-2.5 px-4 rounded-xl bg-brand hover:bg-brand-hover text-white dark:text-slate-950 font-bold text-xs transition cursor-pointer disabled:opacity-50"
             >
-              {forgotSubmitted ? "שולח קישור..." : "שלח קישור לאיפוס"}
+              {forgotSubmitted ? t("שולח קישור...", "Sending...") : t("שלח קישור לאיפוס", "Send reset link")}
             </button>
             <button
               type="button"
               onClick={() => setShowForgotModal(false)}
               className="min-h-[44px] py-2.5 px-4 rounded-xl bg-elevated border border-hairline text-ink font-semibold text-xs hover:bg-surface transition cursor-pointer"
             >
-              ביטול
+              {t("ביטול", "Cancel")}
             </button>
           </div>
         </form>
@@ -830,14 +790,14 @@ function LoginForm() {
       <MobileBottomSheet
         open={!!resetToken}
         onClose={() => setResetToken(null)}
-        title="הגדרת סיסמה חדשה"
-        subtitle="הגעת מקישור האיפוס המאובטח"
+        title={t("הגדרת סיסמה חדשה", "Set New Password")}
+        subtitle={t("הגעת מקישור האיפוס המאובטח", "Opened from your secure reset link")}
         maxWidthClass="max-w-md"
       >
         <form onSubmit={handleResetPasswordSubmit} className="space-y-4 text-start">
           <div>
             <label className="text-xs font-semibold text-ink-muted block mb-1">
-              סיסמה חדשה (מינימום 6 תווים):
+              {t("סיסמה חדשה (מינימום 6 תווים):", "New password (min 6 chars):")}
             </label>
             <input
               type="password"
@@ -849,10 +809,9 @@ function LoginForm() {
               className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-elevated border border-hairline text-ink placeholder:text-ink-subtle text-sm focus:outline-none focus:border-brand focus:bg-surface"
             />
           </div>
-
           <div>
             <label className="text-xs font-semibold text-ink-muted block mb-1">
-              אימות סיסמה חדשה:
+              {t("אימות סיסמה חדשה:", "Confirm new password:")}
             </label>
             <input
               type="password"
@@ -864,21 +823,20 @@ function LoginForm() {
               className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-elevated border border-hairline text-ink placeholder:text-ink-subtle text-sm focus:outline-none focus:border-brand focus:bg-surface"
             />
           </div>
-
           <div className="flex items-center gap-2.5 pt-1">
             <button
               type="submit"
               disabled={isResetting}
               className="flex-1 min-h-[44px] py-2.5 px-4 rounded-xl bg-brand hover:bg-brand-hover text-white dark:text-slate-950 font-bold text-xs transition disabled:opacity-50 cursor-pointer"
             >
-              {isResetting ? "מעדכן סיסמה..." : "שמור סיסמה חדשה והתחבר"}
+              {isResetting ? t("מעדכן סיסמה...", "Updating...") : t("שמור סיסמה חדשה והתחבר", "Save & Sign In")}
             </button>
             <button
               type="button"
               onClick={() => setResetToken(null)}
               className="min-h-[44px] py-2.5 px-4 rounded-xl bg-elevated border border-hairline text-ink font-semibold text-xs hover:bg-surface transition cursor-pointer"
             >
-              ביטול
+              {t("ביטול", "Cancel")}
             </button>
           </div>
         </form>
@@ -888,7 +846,7 @@ function LoginForm() {
       <div className="mt-4 sm:mt-5 relative z-10 text-center text-[11px] text-ink-subtle flex flex-wrap items-center justify-center gap-2 select-none px-4">
         <span className="flex items-center gap-1">
           <Compass className="w-3.5 h-3.5 text-brand" />
-          <span>תכנון חופשות ומסעות מותאם אישית — מנתב&quot;ג לכל העולם</span>
+          <span>{t('תכנון חופשות ומסעות מותאם אישית — מנתב"ג לכל העולם', "AI-powered trip planning — from TLV to anywhere")}</span>
         </span>
         <span>•</span>
         <span>Wanderlust Voyage AI © 2026</span>

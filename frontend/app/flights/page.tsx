@@ -10,6 +10,7 @@ import {
   ExternalLink,
   ShieldAlert,
   ArrowLeft,
+  ArrowRight,
   Users,
   Compass,
   DollarSign,
@@ -21,6 +22,7 @@ import {
   Terminal,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { useLocale } from "@/context/LocaleContext";
 import { getApiBaseUrl } from "@/utils/apiConfig";
 import EditorialPageShell from "@/components/ui-v6/EditorialPageShell";
 import MobileBottomSheet from "@/components/ui-v6/MobileBottomSheet";
@@ -144,36 +146,36 @@ interface BoardResponse {
 }
 
 const QUICK_DESTINATIONS = [
-  { label: "לכל יעד זול (Anywhere)", value: "anywhere" },
-  { label: "אתונה (ATH)", value: "אתונה" },
-  { label: "לרנקה (LCA)", value: "לרנקה" },
-  { label: "בודפשט (BUD)", value: "בודפשט" },
-  { label: "בוקרשט (OTP)", value: "בוקרשט" },
-  { label: "פראג (PRG)", value: "פראג" },
-  { label: "רומא (FCO)", value: "רומא" },
-  { label: "פריז (CDG)", value: "פריז" },
+  { he: "לכל יעד זול (Anywhere)", en: "Anywhere cheap", value: "anywhere" },
+  { he: "אתונה (ATH)", en: "Athens (ATH)", value: "אתונה" },
+  { he: "לרנקה (LCA)", en: "Larnaca (LCA)", value: "לרנקה" },
+  { he: "בודפשט (BUD)", en: "Budapest (BUD)", value: "בודפשט" },
+  { he: "בוקרשט (OTP)", en: "Bucharest (OTP)", value: "בוקרשט" },
+  { he: "פראג (PRG)", en: "Prague (PRG)", value: "פראג" },
+  { he: "רומא (FCO)", en: "Rome (FCO)", value: "רומא" },
+  { he: "פריז (CDG)", en: "Paris (CDG)", value: "פריז" },
 ];
 
 const HOLIDAY_PRESETS = [
-  { key: "pesach", name: "פסח 2026", dates: "01/04 - 16/04" },
-  { key: "lag_baomer", name: "ל״ג בעומר", dates: "15/05 - 18/05" },
-  { key: "shavuot", name: "שבועות 2026", dates: "21/05 - 24/05" },
-  { key: "summer", name: "חופש גדול", dates: "01/07 - 25/07" },
-  { key: "rosh_hashana", name: "ראש השנה", dates: "20/09 - 24/09" },
-  { key: "sukkot", name: "סוכות 2026", dates: "04/10 - 13/10" },
-  { key: "hanukkah", name: "חנוכה 2026", dates: "14/12 - 23/12" },
+  { key: "pesach", he: "פסח 2026", en: "Passover 2026", dates: "01/04 - 16/04" },
+  { key: "lag_baomer", he: "ל״ג בעומר", en: "Lag BaOmer", dates: "15/05 - 18/05" },
+  { key: "shavuot", he: "שבועות 2026", en: "Shavuot 2026", dates: "21/05 - 24/05" },
+  { key: "summer", he: "חופש גדול", en: "Summer Break", dates: "01/07 - 25/07" },
+  { key: "rosh_hashana", he: "ראש השנה", en: "Rosh Hashanah", dates: "20/09 - 24/09" },
+  { key: "sukkot", he: "סוכות 2026", en: "Sukkot 2026", dates: "04/10 - 13/10" },
+  { key: "hanukkah", he: "חנוכה 2026", en: "Hanukkah 2026", dates: "14/12 - 23/12" },
 ];
 
 function formatDisplayDate(raw: string): string {
   if (!raw) return "";
   const isoMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (isoMatch) {
-    return `${isoMatch[3]}/${isoMatch[2]}/${isoMatch[1]}`;
-  }
+  if (isoMatch) return `${isoMatch[3]}/${isoMatch[2]}/${isoMatch[1]}`;
   return raw;
 }
 
 export default function TLVHolidayFlightBoardPage() {
+  const { locale, t } = useLocale();
+  const DirArrow = locale === "en" ? ArrowRight : ArrowLeft;
   const [holidays, setHolidays] = useState<HolidayItem[]>([]);
   const [selectedHolidayKey, setSelectedHolidayKey] = useState<string>("sukkot");
   const [destination, setDestination] = useState<string>("anywhere");
@@ -186,17 +188,14 @@ export default function TLVHolidayFlightBoardPage() {
   const [nonstopOnly, setNonstopOnly] = useState<boolean>(false);
   const [budgetCeilingNis, setBudgetCeilingNis] = useState<string>("");
 
-  // Flight filter state
   const [filterAirline, setFilterAirline] = useState<string>("all");
   const [expandedDetailsId, setExpandedDetailsId] = useState<string | null>(null);
 
-  // Streaming & Execution State
   const [isStreaming, setIsStreaming] = useState<boolean>(false);
   const [logs, setLogs] = useState<StreamLog[]>([]);
   const [boardData, setBoardData] = useState<BoardResponse | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Email Flight Board Modal State (Resend Integration)
   const { user } = useAuth();
   const [isEmailModalOpen, setIsEmailModalOpen] = useState<boolean>(false);
   const [emailInput, setEmailInput] = useState<string>("");
@@ -205,19 +204,16 @@ export default function TLVHolidayFlightBoardPage() {
 
   const consoleEndRef = useRef<HTMLDivElement>(null);
   const boardResultsRef = useRef<HTMLDivElement>(null);
-
   const apiBase = getApiBaseUrl();
 
   useEffect(() => {
-    if (user?.email && !emailInput) {
-      setEmailInput(user.email);
-    }
+    if (user?.email && !emailInput) setEmailInput(user.email);
   }, [user?.email, emailInput]);
 
   const handleSendFlightBoardEmail = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!emailInput || !emailInput.includes("@")) {
-      setEmailFeedback("נא להזין כתובת אימייל תקינה.");
+      setEmailFeedback(t("נא להזין כתובת אימייל תקינה.", "Please enter a valid email address."));
       setEmailStatus("error");
       return;
     }
@@ -229,7 +225,7 @@ export default function TLVHolidayFlightBoardPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           recipient_email: emailInput.trim(),
-          holiday_name: boardData?.holiday.name_he || "חופשה",
+          holiday_name: (locale === "en" ? boardData?.holiday.name_en : boardData?.holiday.name_he) || t("חופשה", "Holiday"),
           flights: boardData?.board_flights || [],
           search_links: boardData?.search_links,
         }),
@@ -237,18 +233,15 @@ export default function TLVHolidayFlightBoardPage() {
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.status === "SUCCESS") {
         setEmailStatus("sent");
-        setEmailFeedback(data.message || "לוח הטיסות נשלח בהצלחה לכתובת המייל שלך!");
-        setTimeout(() => {
-          setIsEmailModalOpen(false);
-          setEmailStatus("idle");
-        }, 3000);
+        setEmailFeedback(data.message || t("לוח הטיסות נשלח בהצלחה לכתובת המייל שלך!", "Flight board emailed successfully!"));
+        setTimeout(() => { setIsEmailModalOpen(false); setEmailStatus("idle"); }, 3000);
       } else {
         setEmailStatus("error");
-        setEmailFeedback(data.message || "שגיאה בשליחת לוח הטיסות למייל.");
+        setEmailFeedback(data.message || t("שגיאה בשליחת לוח הטיסות למייל.", "Failed to send flight board email."));
       }
     } catch {
       setEmailStatus("error");
-      setEmailFeedback("שגיאת תקשורת מול שרתי המערכת.");
+      setEmailFeedback(t("שגיאת תקשורת מול שרתי המערכת.", "Connection error reaching the server."));
     }
   };
 
@@ -312,19 +305,12 @@ export default function TLVHolidayFlightBoardPage() {
     try {
       const response = await fetch(`${apiBase}/api/v1/flights/tlv-holiday-board/stream`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
 
-      if (!response.ok) {
-        throw new Error(`שרת הטיסות החזיר שגיאה: ${response.status}`);
-      }
-
-      if (!response.body) {
-        throw new Error("לא התקבל זרם נתונים מהשרת.");
-      }
+      if (!response.ok) throw new Error(t(`שרת הטיסות החזיר שגיאה: ${response.status}`, `Flights server returned ${response.status}`));
+      if (!response.body) throw new Error(t("לא התקבל זרם נתונים מהשרת.", "Empty stream from server."));
 
       const reader = response.body.getReader();
       const decoder = new TextDecoder("utf-8");
@@ -333,7 +319,6 @@ export default function TLVHolidayFlightBoardPage() {
       while (true) {
         const { value, done } = await reader.read();
         if (done) break;
-
         buffer += decoder.decode(value, { stream: true });
         const lines = buffer.split("\n\n");
         buffer = lines.pop() || "";
@@ -345,23 +330,17 @@ export default function TLVHolidayFlightBoardPage() {
               const parsed = JSON.parse(trimmed.replace("data: ", ""));
               if (parsed.type === "complete" && parsed.data) {
                 setBoardData(parsed.data);
-                setTimeout(() => {
-                  boardResultsRef.current?.scrollIntoView({ behavior: "smooth" });
-                }, 400);
+                setTimeout(() => boardResultsRef.current?.scrollIntoView({ behavior: "smooth" }), 400);
               } else {
                 setLogs((prev) => [
                   ...prev,
                   {
                     id: Math.random().toString(36).substring(2, 9),
                     stage: parsed.stage || "planning",
-                    agent: parsed.agent || "סוכן נתב״ג",
+                    agent: parsed.agent || t("סוכן נתב״ג", "TLV Agent"),
                     message: parsed.message || "",
                     type: parsed.type || "thought",
-                    timestamp: new Date().toLocaleTimeString("he-IL", {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                      second: "2-digit",
-                    }),
+                    timestamp: new Date().toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
                   },
                 ]);
               }
@@ -373,7 +352,7 @@ export default function TLVHolidayFlightBoardPage() {
       }
     } catch (err: any) {
       console.error("Failed to stream TLV flight board:", err);
-      setErrorMessage(err.message || "אירעה שגיאה בבניית לוח ההמראות. נסה שנית.");
+      setErrorMessage(err.message || t("אירעה שגיאה בבניית לוח ההמראות. נסה שנית.", "Error building flight board. Please retry."));
     } finally {
       setIsStreaming(false);
     }
@@ -381,36 +360,37 @@ export default function TLVHolidayFlightBoardPage() {
 
   const filteredFlights = (boardData?.board_flights || []).filter((flight) => {
     if (filterAirline === "all") return true;
-    if (filterAirline === "elal") return flight.airline.includes("אל על");
+    if (filterAirline === "elal") return flight.airline.includes("אל על") || flight.airline.toLowerCase().includes("el al");
     if (filterAirline === "israeli") {
-      return (
-        flight.airline.includes("אל על") ||
-        flight.airline.includes("ישראייר") ||
-        flight.airline.includes("ארקיע")
-      );
+      return flight.airline.includes("אל על") || flight.airline.includes("ישראייר") || flight.airline.includes("ארקיע") || /el al|israir|arkia/i.test(flight.airline);
     }
     if (filterAirline === "direct") return flight.stops === 0;
     if (filterAirline === "shabbat") return flight.shabbat_compliant;
     return true;
   });
 
+  const holidayDisplayName = boardData ? (locale === "en" ? boardData.holiday.name_en : boardData.holiday.name_he) : "";
+
   return (
     <EditorialPageShell
-      eyebrow="סוכן נתב״ג החכם • TLV Live Holiday Board"
-      title="לוח טיסות חגים מנתב״ג"
-      subtitle="חישוב עלות אמת מדויק לחגים: השוואת אל על, ישראייר, ארקיע וחברות זרות, בדיקת מגבלות שבת וחג, נרמול דמי כבודה מלאים וקישורים חיים להזמנה."
+      eyebrow={t("סוכן נתב״ג החכם • TLV Live Holiday Board", "Smart TLV Agent • Live Holiday Board")}
+      title={t("לוח טיסות חגים מנתב״ג", "TLV Holiday Flight Board")}
+      subtitle={t(
+        "חישוב עלות אמת מדויק לחגים: השוואת אל על, ישראייר, ארקיע וחברות זרות, בדיקת מגבלות שבת וחג, נרמול דמי כבודה מלאים וקישורים חיים להזמנה.",
+        "True all-in holiday flight pricing: compare El Al, Israir, Arkia, and foreign carriers with Shabbat/holiday checks, normalized baggage fees, and live booking links."
+      )}
       maxWidthClass="max-w-7xl"
       backHref="/"
-      backLabel="חזרה לדף הבית"
+      backLabel={t("חזרה לדף הבית", "Back to Home")}
     >
       {/* Holiday Selection Tabs */}
       <section className="mb-6 sm:mb-8">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3 px-1">
           <span className="text-xs font-semibold text-ink-muted flex items-center gap-1.5">
             <Calendar className="w-3.5 h-3.5 text-brand" />
-            <span>בחר חופשה או חג ישראלי (2026):</span>
+            <span>{t("בחר חופשה או חג ישראלי (2026):", "Select an Israeli holiday window (2026):")}</span>
           </span>
-          <span className="text-xs font-medium text-brand">תאריכים קנוניים רשמיים</span>
+          <span className="text-xs font-medium text-brand">{t("תאריכים קנוניים רשמיים", "Official canonical windows")}</span>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
@@ -422,15 +402,11 @@ export default function TLVHolidayFlightBoardPage() {
                 type="button"
                 onClick={() => handleHolidaySelect(h.key)}
                 className={`min-h-[56px] flex flex-col items-center justify-center py-3 px-2 rounded-2xl transition-all border text-center cursor-pointer ${
-                  isSelected
-                    ? "bg-brand-soft border-brand text-brand shadow-sm"
-                    : "bg-surface hover:bg-elevated border-hairline text-ink-muted hover:text-ink"
+                  isSelected ? "bg-brand-soft border-brand text-brand shadow-sm" : "bg-surface hover:bg-elevated border-hairline text-ink-muted hover:text-ink"
                 }`}
               >
-                <span className="text-xs font-bold block mb-0.5 text-ink">{h.name}</span>
-                <span dir="ltr" className="text-[11px] text-ink-subtle tabular-nums block">
-                  {h.dates}
-                </span>
+                <span className="text-xs font-bold block mb-0.5 text-ink">{t(h.he, h.en)}</span>
+                <span dir="ltr" className="text-[11px] text-ink-subtle tabular-nums block">{h.dates}</span>
               </button>
             );
           })}
@@ -441,20 +417,19 @@ export default function TLVHolidayFlightBoardPage() {
       <section className="editorial-card p-5 sm:p-8 rounded-3xl mb-8 sm:mb-10">
         <form onSubmit={handleRunSearch} className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
-            {/* Destination Input & Quick Pick */}
+            {/* Destination Input */}
             <div className="md:col-span-1 space-y-2.5 text-start">
               <label className="text-xs font-semibold text-ink flex items-center gap-1.5">
                 <Compass className="w-3.5 h-3.5 text-brand" />
-                <span>יעד מבוקש (עיר, קוד או Anywhere):</span>
+                <span>{t("יעד מבוקש (עיר, קוד או Anywhere):", "Destination (city, IATA, or Anywhere):")}</span>
               </label>
               <input
                 type="text"
                 value={destination}
                 onChange={(e) => setDestination(e.target.value)}
-                placeholder="למשל: אתונה, לרנקה או anywhere"
+                placeholder={t("למשל: אתונה, לרנקה או anywhere", "e.g. Athens, Larnaca, or anywhere")}
                 className="w-full min-h-[44px] bg-elevated border border-hairline rounded-xl px-4 py-2.5 text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:border-brand focus:bg-surface transition"
               />
-              {/* Quick Chips */}
               <div className="snap-strip no-scrollbar sm:flex sm:flex-wrap sm:overflow-visible gap-1.5 pt-1">
                 {QUICK_DESTINATIONS.map((qd) => (
                   <button
@@ -467,7 +442,7 @@ export default function TLVHolidayFlightBoardPage() {
                         : "bg-elevated hover:bg-surface border-hairline text-ink-muted hover:text-ink"
                     }`}
                   >
-                    {qd.label}
+                    {t(qd.he, qd.en)}
                   </button>
                 ))}
               </div>
@@ -477,11 +452,11 @@ export default function TLVHolidayFlightBoardPage() {
             <div className="space-y-2.5 text-start">
               <label className="text-xs font-semibold text-ink flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5 text-brand" />
-                <span>תאריכי יציאה וחזרה מנתב״ג:</span>
+                <span>{t("תאריכי יציאה וחזרה מנתב״ג:", "Departure & return dates from TLV:")}</span>
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <span className="text-[11px] text-ink-subtle block mb-1">המראה:</span>
+                  <span className="text-[11px] text-ink-subtle block mb-1">{t("המראה:", "Depart:")}</span>
                   <input
                     type="date"
                     dir="ltr"
@@ -491,7 +466,7 @@ export default function TLVHolidayFlightBoardPage() {
                   />
                 </div>
                 <div>
-                  <span className="text-[11px] text-ink-subtle block mb-1">חזרה:</span>
+                  <span className="text-[11px] text-ink-subtle block mb-1">{t("חזרה:", "Return:")}</span>
                   <input
                     type="date"
                     dir="ltr"
@@ -507,36 +482,32 @@ export default function TLVHolidayFlightBoardPage() {
             <div className="space-y-2.5 text-start">
               <label className="text-xs font-semibold text-ink flex items-center gap-1.5">
                 <Users className="w-3.5 h-3.5 text-brand" />
-                <span>הרכב נוסעים:</span>
+                <span>{t("הרכב נוסעים:", "Passengers:")}</span>
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 {[
-                  { label: "מבוגרים", value: adults, min: 1, max: 9, setter: setAdults },
-                  { label: "ילדים", value: children, min: 0, max: 9, setter: setChildren },
-                  { label: "תינוקות", value: infants, min: 0, max: 4, setter: setInfants },
+                  { label: t("מבוגרים", "Adults"), value: adults, min: 1, max: 9, setter: setAdults },
+                  { label: t("ילדים", "Children"), value: children, min: 0, max: 9, setter: setChildren },
+                  { label: t("תינוקות", "Infants"), value: infants, min: 0, max: 4, setter: setInfants },
                 ].map((group) => (
                   <div
                     key={group.label}
                     className="bg-elevated border border-hairline rounded-2xl px-3 py-2 sm:p-2 flex sm:flex-col items-center justify-between gap-2 text-center"
                   >
-                    <span className="text-xs sm:text-[11px] font-medium text-ink-muted sm:text-ink-subtle sm:mb-1">
-                      {group.label}
-                    </span>
+                    <span className="text-xs sm:text-[11px] font-medium text-ink-muted sm:text-ink-subtle sm:mb-1">{group.label}</span>
                     <div className="flex items-center justify-center gap-1.5 sm:gap-1">
                       <button
                         type="button"
-                        aria-label={`הפחת ${group.label}`}
+                        aria-label={t(`הפחת ${group.label}`, `Decrease ${group.label}`)}
                         onClick={() => group.setter(Math.max(group.min, group.value - 1))}
                         className="min-w-[44px] min-h-[44px] sm:min-w-[32px] sm:min-h-[32px] rounded-xl bg-surface hover:bg-brand-soft border border-hairline text-ink text-sm sm:text-xs font-bold flex items-center justify-center transition cursor-pointer"
                       >
                         -
                       </button>
-                      <span className="text-sm font-bold text-brand min-w-[20px] tabular-nums">
-                        {group.value}
-                      </span>
+                      <span className="text-sm font-bold text-brand min-w-[20px] tabular-nums">{group.value}</span>
                       <button
                         type="button"
-                        aria-label={`הוסף ${group.label}`}
+                        aria-label={t(`הוסף ${group.label}`, `Increase ${group.label}`)}
                         onClick={() => group.setter(Math.min(group.max, group.value + 1))}
                         className="min-w-[44px] min-h-[44px] sm:min-w-[32px] sm:min-h-[32px] rounded-xl bg-surface hover:bg-brand-soft border border-hairline text-ink text-sm sm:text-xs font-bold flex items-center justify-center transition cursor-pointer"
                       >
@@ -555,25 +526,17 @@ export default function TLVHolidayFlightBoardPage() {
               type="button"
               onClick={() => setCheckedBagNeeded(!checkedBagNeeded)}
               className={`min-h-[60px] p-3.5 rounded-2xl border transition flex items-center justify-between text-start cursor-pointer ${
-                checkedBagNeeded
-                  ? "bg-brand-soft border-brand/40 text-ink"
-                  : "bg-elevated border-hairline text-ink-muted hover:text-ink"
+                checkedBagNeeded ? "bg-brand-soft border-brand/40 text-ink" : "bg-elevated border-hairline text-ink-muted hover:text-ink"
               }`}
             >
               <div className="flex items-center gap-2.5">
                 <Luggage className={`w-4 h-4 shrink-0 ${checkedBagNeeded ? "text-brand" : "text-ink-subtle"}`} />
                 <div>
-                  <span className="text-xs font-bold block text-ink">דרושה מזוודה (20-23 ק״ג)</span>
-                  <span className="text-[11px] text-ink-subtle block">חישוב תוספת עלות מלאה לכל נוסע</span>
+                  <span className="text-xs font-bold block text-ink">{t("דרושה מזוודה (20-23 ק״ג)", "Checked bag (20–23kg)")}</span>
+                  <span className="text-[11px] text-ink-subtle block">{t("חישוב תוספת עלות מלאה לכל נוסע", "Includes full bag fee per passenger")}</span>
                 </div>
               </div>
-              <div
-                className={`w-5 h-5 rounded-md flex items-center justify-center border shrink-0 transition ${
-                  checkedBagNeeded
-                    ? "bg-brand border-brand text-white dark:text-slate-950"
-                    : "border-hairline-strong bg-surface"
-                }`}
-              >
+              <div className={`w-5 h-5 rounded-md flex items-center justify-center border shrink-0 transition ${checkedBagNeeded ? "bg-brand border-brand text-white dark:text-slate-950" : "border-hairline-strong bg-surface"}`}>
                 {checkedBagNeeded && <Check className="w-3.5 h-3.5 stroke-[3]" />}
               </div>
             </button>
@@ -582,25 +545,17 @@ export default function TLVHolidayFlightBoardPage() {
               type="button"
               onClick={() => setNonstopOnly(!nonstopOnly)}
               className={`min-h-[60px] p-3.5 rounded-2xl border transition flex items-center justify-between text-start cursor-pointer ${
-                nonstopOnly
-                  ? "bg-brand-soft border-brand/40 text-ink"
-                  : "bg-elevated border-hairline text-ink-muted hover:text-ink"
+                nonstopOnly ? "bg-brand-soft border-brand/40 text-ink" : "bg-elevated border-hairline text-ink-muted hover:text-ink"
               }`}
             >
               <div className="flex items-center gap-2.5">
                 <Plane className={`w-4 h-4 shrink-0 ${nonstopOnly ? "text-brand" : "text-ink-subtle"}`} />
                 <div>
-                  <span className="text-xs font-bold block text-ink">טיסות ישירות בלבד (Nonstop)</span>
-                  <span className="text-[11px] text-ink-subtle block">סינון טיסות ללא עצירת ביניים</span>
+                  <span className="text-xs font-bold block text-ink">{t("טיסות ישירות בלבד (Nonstop)", "Nonstop flights only")}</span>
+                  <span className="text-[11px] text-ink-subtle block">{t("סינון טיסות ללא עצירת ביניים", "Exclude flights with layovers")}</span>
                 </div>
               </div>
-              <div
-                className={`w-5 h-5 rounded-md flex items-center justify-center border shrink-0 transition ${
-                  nonstopOnly
-                    ? "bg-brand border-brand text-white dark:text-slate-950"
-                    : "border-hairline-strong bg-surface"
-                }`}
-              >
+              <div className={`w-5 h-5 rounded-md flex items-center justify-center border shrink-0 transition ${nonstopOnly ? "bg-brand border-brand text-white dark:text-slate-950" : "border-hairline-strong bg-surface"}`}>
                 {nonstopOnly && <Check className="w-3.5 h-3.5 stroke-[3]" />}
               </div>
             </button>
@@ -608,20 +563,19 @@ export default function TLVHolidayFlightBoardPage() {
             <div className="space-y-1.5 text-start">
               <label className="text-[11px] font-semibold text-ink-muted flex items-center gap-1">
                 <DollarSign className="w-3.5 h-3.5 text-brand" />
-                <span>תקרת תקציב בשקלים לאדם (אופציונלי):</span>
+                <span>{t("תקרת תקציב בשקלים לאדם (אופציונלי):", "Max ILS per passenger (optional):")}</span>
               </label>
               <input
                 type="number"
                 dir="ltr"
                 value={budgetCeilingNis}
                 onChange={(e) => setBudgetCeilingNis(e.target.value)}
-                placeholder="ללא הגבלה (₪)"
+                placeholder={t("ללא הגבלה (₪)", "No limit (₪)")}
                 className="w-full min-h-[44px] bg-elevated border border-hairline rounded-xl px-3.5 py-2.5 text-xs text-ink placeholder:text-ink-subtle tabular-nums focus:outline-none focus:border-brand focus:bg-surface transition"
               />
             </div>
           </div>
 
-          {/* Submit Action Button */}
           <div className="pt-2 flex justify-center">
             <button
               type="submit"
@@ -631,12 +585,12 @@ export default function TLVHolidayFlightBoardPage() {
               {isStreaming ? (
                 <>
                   <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
-                  <span>סוכן נתב״ג מנתח טיסות, שבתות וכבודה...</span>
+                  <span>{t("סוכן נתב״ג מנתח טיסות, שבתות וכבודה...", "Analyzing flights, Shabbat windows & baggage...")}</span>
                 </>
               ) : (
                 <>
                   <Sparkles className="w-4 h-4" />
-                  <span>הפעל סוכן נתב״ג ובנה לוח המראות חי</span>
+                  <span>{t("הפעל סוכן נתב״ג ובנה לוח המראות חי", "Build Live TLV Flight Board")}</span>
                 </>
               )}
             </button>
@@ -650,33 +604,18 @@ export default function TLVHolidayFlightBoardPage() {
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-3 mb-4">
             <div className="flex items-center gap-2">
               <Terminal className="w-4 h-4 text-brand shrink-0" />
-              <span className="text-xs font-bold text-ink">
-                קונסולת הזרמת מחשבות סוכן (7-Step Thought Stream)
-              </span>
+              <span className="text-xs font-bold text-ink">{t("קונסולת הזרמת מחשבות סוכן (7-Step Thought Stream)", "Live Agent Thought Stream (7 Steps)")}</span>
             </div>
-            <span
-              className={`text-[11px] font-semibold px-2.5 py-1 rounded-full ${
-                isStreaming
-                  ? "bg-brand-soft text-brand"
-                  : "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300"
-              }`}
-            >
-              {isStreaming ? "חישוב רציף בזמן אמת..." : "החישוב הושלם בהצלחה"}
+            <span className={`text-[11px] font-semibold px-2.5 py-1 rounded-full ${isStreaming ? "bg-brand-soft text-brand" : "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300"}`}>
+              {isStreaming ? t("חישוב רציף בזמן אמת...", "Streaming live...") : t("החישוב הושלם בהצלחה", "Completed")}
             </span>
           </div>
 
           <div className="max-h-60 overflow-y-auto space-y-2 text-xs font-mono bg-elevated p-3.5 rounded-2xl border border-hairline text-start">
             {logs.map((log) => (
-              <div
-                key={log.id}
-                className="flex flex-wrap items-start gap-2 py-1 border-b border-hairline last:border-b-0 text-ink-muted"
-              >
-                <span dir="ltr" className="text-ink-subtle text-[10px] shrink-0 tabular-nums">
-                  {log.timestamp}
-                </span>
-                <span className="px-1.5 py-0.5 rounded bg-brand-soft text-brand font-semibold shrink-0">
-                  [{log.agent}]
-                </span>
+              <div key={log.id} className="flex flex-wrap items-start gap-2 py-1 border-b border-hairline last:border-b-0 text-ink-muted">
+                <span dir="ltr" className="text-ink-subtle text-[10px] shrink-0 tabular-nums">{log.timestamp}</span>
+                <span className="px-1.5 py-0.5 rounded bg-brand-soft text-brand font-semibold shrink-0">[{log.agent}]</span>
                 <span className="text-ink break-words font-sans">{log.message}</span>
               </div>
             ))}
@@ -685,7 +624,6 @@ export default function TLVHolidayFlightBoardPage() {
         </section>
       )}
 
-      {/* Error Message Alert */}
       {errorMessage && (
         <div className="mb-8 p-4 rounded-2xl bg-rose-500/10 border border-rose-600/25 text-rose-800 dark:text-rose-200 text-sm flex items-center gap-3">
           <AlertTriangle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0" />
@@ -693,67 +631,44 @@ export default function TLVHolidayFlightBoardPage() {
         </div>
       )}
 
-      {/* Flight Board Results Section */}
       {boardData && (
         <div ref={boardResultsRef} className="space-y-8 sm:space-y-10">
-          {/* Top Action Banner with Email Dispatch (Resend Integration) */}
           <div className="editorial-card flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 sm:p-6 rounded-3xl border border-brand/25">
             <div className="text-start">
               <h2 className="font-serif text-lg font-bold text-ink">
-                לוח טיסות מנותח עבור חופשת {boardData.holiday.name_he} ({boardData.board_flights.length} טיסות)
+                {t(
+                  `לוח טיסות מנותח עבור חופשת ${holidayDisplayName} (${boardData.board_flights.length} טיסות)`,
+                  `Analyzed flights for ${holidayDisplayName} (${boardData.board_flights.length} options)`
+                )}
               </h2>
-              <p className="text-xs text-ink-muted mt-1">
-                כולל בדיקת כבודה, שקלול המרת מט״ח ושמירת שבת
-              </p>
+              <p className="text-xs text-ink-muted mt-1">{t("כולל בדיקת כבודה, שקלול המרת מט״ח ושמירת שבת", "Includes checked baggage math, FX conversion & Shabbat check")}</p>
             </div>
             <button
               type="button"
-              onClick={() => {
-                if (!emailInput && user?.email) setEmailInput(user.email);
-                setIsEmailModalOpen(true);
-              }}
+              onClick={() => { if (!emailInput && user?.email) setEmailInput(user.email); setIsEmailModalOpen(true); }}
               className="editorial-btn-primary w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-2xl bg-brand hover:bg-brand-hover text-white dark:text-slate-950 font-bold text-xs flex items-center justify-center gap-2 transition whitespace-nowrap cursor-pointer"
             >
               <Mail className="w-4 h-4" />
-              <span>שלח לוח טיסות למייל שלי</span>
+              <span>{t("שלח לוח טיסות למייל שלי", "Email this flight board")}</span>
             </button>
           </div>
 
-          {/* Top Picks Hero Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
             {boardData.top_picks.best_value && (
               <div className="editorial-card p-5 sm:p-6 rounded-3xl border border-brand/30 relative overflow-hidden text-start flex flex-col">
                 <div className="flex items-center justify-between gap-2 mb-3">
-                  <span className="text-xs font-bold text-brand">הבחירה המשתלמת ביותר</span>
-                  <span
-                    dir="ltr"
-                    className="px-2.5 py-0.5 rounded-full bg-brand-soft text-brand text-[10px] font-bold uppercase tracking-wider"
-                  >
-                    Best Value
-                  </span>
+                  <span className="text-xs font-bold text-brand">{t("הבחירה המשתלמת ביותר", "Best Overall Value")}</span>
+                  <span dir="ltr" className="px-2.5 py-0.5 rounded-full bg-brand-soft text-brand text-[10px] font-bold uppercase tracking-wider">Best Value</span>
                 </div>
-                <h3 className="font-serif text-xl font-bold text-ink mb-1">
-                  {boardData.top_picks.best_value.airline}
-                </h3>
-                <p className="text-xs text-ink-muted mb-4">
-                  {boardData.top_picks.best_value.route} ({boardData.top_picks.best_value.duration})
-                </p>
+                <h3 className="font-serif text-xl font-bold text-ink mb-1">{boardData.top_picks.best_value.airline}</h3>
+                <p className="text-xs text-ink-muted mb-4">{boardData.top_picks.best_value.route} ({boardData.top_picks.best_value.duration})</p>
                 <div className="flex items-baseline gap-2 mb-3">
-                  <span dir="ltr" className="text-2xl font-bold text-brand tabular-nums">
-                    ₪{boardData.top_picks.best_value.true_total_nis.toLocaleString()}
-                  </span>
-                  <span className="text-xs text-ink-subtle">לאדם (עלות סופית)</span>
+                  <span dir="ltr" className="text-2xl font-bold text-brand tabular-nums">₪{boardData.top_picks.best_value.true_total_nis.toLocaleString()}</span>
+                  <span className="text-xs text-ink-subtle">{t("לאדם (עלות סופית)", "per person (all-in)")}</span>
                 </div>
-                <p className="text-xs text-ink-muted leading-relaxed mb-4 flex-1">
-                  {boardData.top_picks.best_value.cost_math.bag_rule_note}
-                </p>
-                <a
-                  href={boardData.top_picks.best_value.booking_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 min-h-[40px] text-xs font-bold text-brand hover:text-brand-hover transition"
-                >
-                  <span>הזמן ב-Google Flights</span>
+                <p className="text-xs text-ink-muted leading-relaxed mb-4 flex-1">{boardData.top_picks.best_value.cost_math.bag_rule_note}</p>
+                <a href={boardData.top_picks.best_value.booking_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 min-h-[40px] text-xs font-bold text-brand hover:text-brand-hover transition">
+                  <span>{t("הזמן ב-Google Flights", "Book on Google Flights")}</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               </div>
@@ -762,45 +677,22 @@ export default function TLVHolidayFlightBoardPage() {
             {boardData.top_picks.best_for_families && (
               <div className="editorial-card p-5 sm:p-6 rounded-3xl border border-emerald-600/25 relative overflow-hidden text-start flex flex-col">
                 <div className="flex items-center justify-between gap-2 mb-3">
-                  <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
-                    הכי מומלץ למשפחה עם כבודה
-                  </span>
-                  <span
-                    dir="ltr"
-                    className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold uppercase tracking-wider"
-                  >
-                    Family Choice
-                  </span>
+                  <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300">{t("הכי מומלץ למשפחה עם כבודה", "Best for Families with Bags")}</span>
+                  <span dir="ltr" className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold uppercase tracking-wider">Family Choice</span>
                 </div>
-                <h3 className="font-serif text-xl font-bold text-ink mb-1">
-                  {boardData.top_picks.best_for_families.airline}
-                </h3>
-                <p className="text-xs text-ink-muted mb-4">
-                  {boardData.top_picks.best_for_families.tier_name}
-                </p>
+                <h3 className="font-serif text-xl font-bold text-ink mb-1">{boardData.top_picks.best_for_families.airline}</h3>
+                <p className="text-xs text-ink-muted mb-4">{boardData.top_picks.best_for_families.tier_name}</p>
                 <div className="flex items-baseline gap-2 mb-3">
-                  <span
-                    dir="ltr"
-                    className="text-2xl font-bold text-emerald-700 dark:text-emerald-300 tabular-nums"
-                  >
-                    ₪{boardData.top_picks.best_for_families.family_total_nis.toLocaleString()}
-                  </span>
-                  <span className="text-xs text-ink-subtle">
-                    ל-{boardData.passengers.total_passengers} נפשות
-                  </span>
+                  <span dir="ltr" className="text-2xl font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">₪{boardData.top_picks.best_for_families.family_total_nis.toLocaleString()}</span>
+                  <span className="text-xs text-ink-subtle">{t(`ל-${boardData.passengers.total_passengers} נפשות`, `for ${boardData.passengers.total_passengers} pax`)}</span>
                 </div>
                 <p className="text-xs text-ink-muted leading-relaxed mb-4 flex-1">
                   {boardData.top_picks.best_for_families.cost_math.bag_included
-                    ? "כבודה מלאה 23 ק״ג כלולה בכל כרטיס — מנצח את הלואו-קוסט לאחר הוספת מזוודות."
+                    ? t("כבודה מלאה 23 ק״ג כלולה בכל כרטיס — מנצח את הלואו-קוסט לאחר הוספת מזוודות.", "Full 23kg baggage included on every ticket — beats low-cost after bag fees.")
                     : boardData.top_picks.best_for_families.cost_math.bag_rule_note}
                 </p>
-                <a
-                  href={boardData.top_picks.best_for_families.booking_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 min-h-[40px] text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:underline transition"
-                >
-                  <span>השווה ב-Skyscanner</span>
+                <a href={boardData.top_picks.best_for_families.booking_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 min-h-[40px] text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:underline transition">
+                  <span>{t("השווה ב-Skyscanner", "Compare on Skyscanner")}</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               </div>
@@ -809,78 +701,42 @@ export default function TLVHolidayFlightBoardPage() {
             {boardData.top_picks.cheapest_nonstop && (
               <div className="editorial-card p-5 sm:p-6 rounded-3xl border border-amber-600/25 relative overflow-hidden text-start flex flex-col">
                 <div className="flex items-center justify-between gap-2 mb-3">
-                  <span className="text-xs font-bold text-luxury">הטיסה הישירה הזולה ביותר</span>
-                  <span
-                    dir="ltr"
-                    className="px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-800 dark:text-amber-300 text-[10px] font-bold uppercase tracking-wider"
-                  >
-                    Nonstop
-                  </span>
+                  <span className="text-xs font-bold text-luxury">{t("הטיסה הישירה הזולה ביותר", "Cheapest Nonstop")}</span>
+                  <span dir="ltr" className="px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-800 dark:text-amber-300 text-[10px] font-bold uppercase tracking-wider">Nonstop</span>
                 </div>
-                <h3 className="font-serif text-xl font-bold text-ink mb-1">
-                  {boardData.top_picks.cheapest_nonstop.airline}
-                </h3>
-                <p className="text-xs text-ink-muted mb-4">
-                  {boardData.top_picks.cheapest_nonstop.route} (ללא עצירות)
-                </p>
+                <h3 className="font-serif text-xl font-bold text-ink mb-1">{boardData.top_picks.cheapest_nonstop.airline}</h3>
+                <p className="text-xs text-ink-muted mb-4">{boardData.top_picks.cheapest_nonstop.route} ({t("ללא עצירות", "direct")})</p>
                 <div className="flex items-baseline gap-2 mb-3">
-                  <span dir="ltr" className="text-2xl font-bold text-luxury tabular-nums">
-                    ₪{boardData.top_picks.cheapest_nonstop.true_total_nis.toLocaleString()}
-                  </span>
-                  <span className="text-xs text-ink-subtle">לאדם</span>
+                  <span dir="ltr" className="text-2xl font-bold text-luxury tabular-nums">₪{boardData.top_picks.cheapest_nonstop.true_total_nis.toLocaleString()}</span>
+                  <span className="text-xs text-ink-subtle">{t("לאדם", "per person")}</span>
                 </div>
-                <p className="text-xs text-ink-muted leading-relaxed mb-4 flex-1">
-                  זמן טיסה מינימלי ללא קונקשן — אידיאלי לנסיעות קצרות עם ילדים.
-                </p>
-                <a
-                  href={boardData.top_picks.cheapest_nonstop.booking_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 min-h-[40px] text-xs font-bold text-luxury hover:underline transition"
-                >
-                  <span>בדוק ב-KAYAK</span>
+                <p className="text-xs text-ink-muted leading-relaxed mb-4 flex-1">{t("זמן טיסה מינימלי ללא קונקשן — אידיאלי לנסיעות קצרות עם ילדים.", "Minimum flight time with no layover — ideal for family trips.")}</p>
+                <a href={boardData.top_picks.cheapest_nonstop.booking_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 min-h-[40px] text-xs font-bold text-luxury hover:underline transition">
+                  <span>{t("בדוק ב-KAYAK", "Check on KAYAK")}</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               </div>
             )}
           </div>
 
-          {/* Shabbat & Jewish Holiday Conflict Warning */}
           {boardData.shabbat_audit.has_shabbat_or_holiday_conflict && (
             <div className="p-5 sm:p-6 rounded-3xl bg-amber-500/10 border border-amber-600/30 text-ink text-start">
               <div className="flex items-center gap-2 mb-3 font-bold text-sm text-amber-900 dark:text-amber-300">
                 <AlertTriangle className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0" />
-                <span>אזהרת מגבלת שבת / חג (אי-טיסה של אל על וישראייר)</span>
+                <span>{t("אזהרת מגבלת שבת / חג (אי-טיסה של אל על וישראייר)", "Shabbat / Holiday Notice (El Al & Israir do not operate)")}</span>
               </div>
               <div className="space-y-3 text-xs leading-relaxed">
                 {boardData.shabbat_audit.conflicts.map((c, idx) => (
-                  <div
-                    key={idx}
-                    className="p-3.5 rounded-2xl bg-surface border border-amber-600/20 space-y-2"
-                  >
+                  <div key={idx} className="p-3.5 rounded-2xl bg-surface border border-amber-600/20 space-y-2">
                     <p className="font-bold text-amber-900 dark:text-amber-300">
-                      {c.direction} בתאריך{" "}
-                      <span dir="ltr" className="tabular-nums">
-                        {formatDisplayDate(c.date)}
-                      </span>{" "}
-                      ({c.reason}):
+                      {c.direction} {t("בתאריך", "on")} <span dir="ltr" className="tabular-nums">{formatDisplayDate(c.date)}</span> ({c.reason}):
                     </p>
                     <p className="text-ink-muted">{c.advisory}</p>
                     <div className="flex flex-wrap items-center gap-2 text-[11px] text-ink-muted">
-                      <span>תאריך חלופי מומלץ לאל על/ישראייר:</span>
-                      <span
-                        dir="ltr"
-                        className="font-bold text-ink px-2.5 py-0.5 rounded-full bg-amber-500/15 tabular-nums"
-                      >
-                        {formatDisplayDate(c.alternatives.earlier)}
-                      </span>
-                      <span>או</span>
-                      <span
-                        dir="ltr"
-                        className="font-bold text-ink px-2.5 py-0.5 rounded-full bg-amber-500/15 tabular-nums"
-                      >
-                        {formatDisplayDate(c.alternatives.later)}
-                      </span>
+                      <span>{t("תאריך חלופי מומלץ לאל על/ישראייר:", "Suggested alternative dates:")}</span>
+                      <span dir="ltr" className="font-bold text-ink px-2.5 py-0.5 rounded-full bg-amber-500/15 tabular-nums">{formatDisplayDate(c.alternatives.earlier)}</span>
+                      <span>{t("או", "or")}</span>
+                      <span dir="ltr" className="font-bold text-ink px-2.5 py-0.5 rounded-full bg-amber-500/15 tabular-nums">{formatDisplayDate(c.alternatives.later)}</span>
                     </div>
                   </div>
                 ))}
@@ -894,29 +750,25 @@ export default function TLVHolidayFlightBoardPage() {
               <div className="text-start">
                 <h2 className="font-serif text-lg sm:text-xl font-bold text-ink flex items-center gap-2">
                   <Plane className="w-5 h-5 text-brand shrink-0" />
-                  <span>לוח המראות מדורג לחג: {boardData.holiday.name_he}</span>
+                  <span>{t(`לוח המראות מדורג לחג: ${holidayDisplayName}`, `Ranked Holiday Departures: ${holidayDisplayName}`)}</span>
                 </h2>
-                <p className="text-xs text-ink-muted mt-1">
-                  ממוין לפי העלות האמיתית הכוללת לאדם (כולל כבודה והמרת מט״ח)
-                </p>
+                <p className="text-xs text-ink-muted mt-1">{t("ממוין לפי העלות האמיתית הכוללת לאדם (כולל כבודה והמרת מט״ח)", "Sorted by true all-in price per person (incl. baggage & FX)")}</p>
               </div>
 
               <div className="snap-strip no-scrollbar sm:flex sm:flex-wrap sm:overflow-visible gap-1.5">
                 {[
-                  { key: "all", label: "כל הטיסות" },
-                  { key: "israeli", label: "חברות ישראליות" },
-                  { key: "elal", label: "אל על בלבד" },
-                  { key: "direct", label: "ישיר בלבד" },
-                  { key: "shabbat", label: "טסות בשבת" },
+                  { key: "all", label: t("כל הטיסות", "All") },
+                  { key: "israeli", label: t("חברות ישראליות", "Israeli") },
+                  { key: "elal", label: t("אל על בלבד", "El Al") },
+                  { key: "direct", label: t("ישיר בלבד", "Nonstop") },
+                  { key: "shabbat", label: t("טסות בשבת", "Shabbat OK") },
                 ].map((tab) => (
                   <button
                     key={tab.key}
                     type="button"
                     onClick={() => setFilterAirline(tab.key)}
                     className={`shrink-0 whitespace-nowrap min-h-[40px] text-xs px-3.5 py-2 rounded-full border transition cursor-pointer ${
-                      filterAirline === tab.key
-                        ? "bg-brand-soft border-brand/40 text-brand font-bold"
-                        : "bg-elevated hover:bg-surface border-hairline text-ink-muted hover:text-ink"
+                      filterAirline === tab.key ? "bg-brand-soft border-brand/40 text-brand font-bold" : "bg-elevated hover:bg-surface border-hairline text-ink-muted hover:text-ink"
                     }`}
                   >
                     {tab.label}
@@ -927,9 +779,7 @@ export default function TLVHolidayFlightBoardPage() {
 
             <div className="divide-y divide-hairline">
               {filteredFlights.length === 0 ? (
-                <div className="p-8 text-center text-sm text-ink-muted">
-                  לא נמצאו טיסות התואמות לסינון הנוכחי. נסו לבחור כרטיסייה אחרת.
-                </div>
+                <div className="p-8 text-center text-sm text-ink-muted">{t("לא נמצאו טיסות התואמות לסינון הנוכחי. נסו לבחור כרטיסייה אחרת.", "No flights match this filter. Try another tab.")}</div>
               ) : (
                 filteredFlights.map((flight) => {
                   const rowId = `${flight.flight_number}_${flight.rank}`;
@@ -938,58 +788,31 @@ export default function TLVHolidayFlightBoardPage() {
                     <div key={rowId} className="p-4 sm:p-6 hover:bg-elevated/50 transition text-start">
                       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                         <div className="flex items-start gap-3 sm:gap-4 min-w-0">
-                          <div className="w-9 h-9 rounded-2xl bg-brand-soft border border-brand/20 text-brand font-bold text-sm flex items-center justify-center shrink-0 tabular-nums">
-                            #{flight.rank}
-                          </div>
+                          <div className="w-9 h-9 rounded-2xl bg-brand-soft border border-brand/20 text-brand font-bold text-sm flex items-center justify-center shrink-0 tabular-nums">#{flight.rank}</div>
                           <div className="min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
                               <span className="font-bold text-ink text-base">{flight.airline}</span>
-                              <span
-                                dir="ltr"
-                                className="text-xs px-2 py-0.5 rounded-lg bg-elevated border border-hairline text-ink-muted font-mono tabular-nums"
-                              >
-                                {flight.flight_number}
-                              </span>
-                              <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-brand-soft text-brand font-medium">
-                                {flight.stops_text}
-                              </span>
+                              <span dir="ltr" className="text-xs px-2 py-0.5 rounded-lg bg-elevated border border-hairline text-ink-muted font-mono tabular-nums">{flight.flight_number}</span>
+                              <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-brand-soft text-brand font-medium">{flight.stops_text}</span>
                               {flight.bag_included && (
-                                <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 font-medium">
-                                  מזוודה כלולה
-                                </span>
+                                <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 font-medium">{t("מזוודה כלולה", "Bag included")}</span>
                               )}
                             </div>
-                            <p className="text-xs text-ink-muted mt-1">
-                              {flight.route} • {flight.tier_name} • משך טיסה: {flight.duration}
-                            </p>
+                            <p className="text-xs text-ink-muted mt-1">{flight.route} • {flight.tier_name} • {t("משך טיסה:", "Duration:")} {flight.duration}</p>
                             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-subtle mt-2">
-                              <span>
-                                המראה:{" "}
-                                <span dir="ltr" className="tabular-nums text-ink-muted font-medium">
-                                  {formatDisplayDate(flight.depart_date)} {flight.depart_time}
-                                </span>
-                              </span>
-                              <span>
-                                חזרה:{" "}
-                                <span dir="ltr" className="tabular-nums text-ink-muted font-medium">
-                                  {formatDisplayDate(flight.return_date)} {flight.return_time}
-                                </span>
-                              </span>
+                              <span>{t("המראה:", "Depart:")} <span dir="ltr" className="tabular-nums text-ink-muted font-medium">{formatDisplayDate(flight.depart_date)} {flight.depart_time}</span></span>
+                              <span>{t("חזרה:", "Return:")} <span dir="ltr" className="tabular-nums text-ink-muted font-medium">{formatDisplayDate(flight.return_date)} {flight.return_time}</span></span>
                             </div>
                           </div>
                         </div>
 
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between sm:justify-end gap-3 lg:gap-6 pt-3 lg:pt-0 border-t lg:border-t-0 border-hairline">
                           <div className="text-start sm:text-end">
-                            <div className="text-[11px] text-ink-subtle">עלות אמיתית לאדם:</div>
-                            <div dir="ltr" className="text-xl font-bold text-brand tabular-nums">
-                              ₪{flight.true_total_nis.toLocaleString()}
-                            </div>
+                            <div className="text-[11px] text-ink-subtle">{t("עלות אמיתית לאדם:", "All-in per person:")}</div>
+                            <div dir="ltr" className="text-xl font-bold text-brand tabular-nums">₪{flight.true_total_nis.toLocaleString()}</div>
                             <div className="text-[11px] text-ink-muted">
-                              סה״כ למשפחה:{" "}
-                              <span dir="ltr" className="text-ink font-bold tabular-nums">
-                                ₪{flight.family_total_nis.toLocaleString()}
-                              </span>
+                              {t("סה״כ למשפחה:", "Family total:")}{" "}
+                              <span dir="ltr" className="text-ink font-bold tabular-nums">₪{flight.family_total_nis.toLocaleString()}</span>
                             </div>
                           </div>
 
@@ -999,12 +822,8 @@ export default function TLVHolidayFlightBoardPage() {
                               onClick={() => setExpandedDetailsId(isExpanded ? null : rowId)}
                               className="flex-1 sm:flex-initial min-h-[44px] px-3.5 rounded-xl bg-elevated hover:bg-surface text-ink text-xs font-semibold border border-hairline transition flex items-center justify-center gap-1 cursor-pointer"
                             >
-                              <span>פירוט כבודה</span>
-                              {isExpanded ? (
-                                <ChevronUp className="w-3.5 h-3.5" />
-                              ) : (
-                                <ChevronDown className="w-3.5 h-3.5" />
-                              )}
+                              <span>{t("פירוט כבודה", "Bag breakdown")}</span>
+                              {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                             </button>
 
                             <a
@@ -1013,7 +832,7 @@ export default function TLVHolidayFlightBoardPage() {
                               rel="noopener noreferrer"
                               className="flex-1 sm:flex-initial min-h-[44px] px-4 rounded-xl bg-brand hover:bg-brand-hover text-white dark:text-slate-950 font-bold text-xs tracking-wide transition flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
                             >
-                              <span>הזמן עכשיו</span>
+                              <span>{t("הזמן עכשיו", "Book now")}</span>
                               <ExternalLink className="w-3.5 h-3.5" />
                             </a>
                           </div>
@@ -1024,33 +843,21 @@ export default function TLVHolidayFlightBoardPage() {
                         <div className="mt-4 p-4 rounded-2xl bg-elevated border border-hairline text-xs text-ink-muted space-y-2">
                           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div>
-                              <span className="text-ink-subtle block mb-0.5">מחיר בסיס:</span>
-                              <span dir="ltr" className="font-bold text-ink tabular-nums inline-block">
-                                ₪{flight.base_fare_nis.toLocaleString()} (${flight.base_fare_usd})
-                              </span>
+                              <span className="text-ink-subtle block mb-0.5">{t("מחיר בסיס:", "Base fare:")}</span>
+                              <span dir="ltr" className="font-bold text-ink tabular-nums inline-block">₪{flight.base_fare_nis.toLocaleString()} (${flight.base_fare_usd})</span>
                             </div>
                             <div>
-                              <span className="text-ink-subtle block mb-0.5">תוספת כבודה (20-23 ק״ג):</span>
+                              <span className="text-ink-subtle block mb-0.5">{t("תוספת כבודה (20-23 ק״ג):", "Checked bag fee:")}</span>
                               <span className="font-bold text-ink">
-                                {flight.bag_included ? (
-                                  "0 ₪ (כלול בכרטיס)"
-                                ) : (
-                                  <span dir="ltr" className="tabular-nums inline-block">
-                                    ₪{flight.bag_fee_nis.toLocaleString()} (${flight.cost_math.bag_fee_roundtrip_usd})
-                                  </span>
-                                )}
+                                {flight.bag_included ? t("0 ₪ (כלול בכרטיס)", "₪0 (included)") : <span dir="ltr" className="tabular-nums inline-block">₪{flight.bag_fee_nis.toLocaleString()} (${flight.cost_math.bag_fee_roundtrip_usd})</span>}
                               </span>
                             </div>
                             <div>
-                              <span className="text-ink-subtle block mb-0.5">עמלת המרת מט״ח (~3%):</span>
-                              <span dir="ltr" className="font-bold text-ink tabular-nums inline-block">
-                                ₪{flight.cost_math.fx_fee_nis} (${flight.cost_math.fx_fee_usd})
-                              </span>
+                              <span className="text-ink-subtle block mb-0.5">{t("עמלת המרת מט״ח (~3%):", "FX fee (~3%):")}</span>
+                              <span dir="ltr" className="font-bold text-ink tabular-nums inline-block">₪{flight.cost_math.fx_fee_nis} (${flight.cost_math.fx_fee_usd})</span>
                             </div>
                           </div>
-                          <p className="text-brand text-[11px] font-medium pt-1">
-                            {flight.cost_math.bag_rule_note}
-                          </p>
+                          <p className="text-brand text-[11px] font-medium pt-1">{flight.cost_math.bag_rule_note}</p>
                         </div>
                       )}
                     </div>
@@ -1060,20 +867,17 @@ export default function TLVHolidayFlightBoardPage() {
             </div>
           </section>
 
-          {/* Direct Multi-Platform Deep Links */}
           <section className="editorial-card p-5 sm:p-6 rounded-3xl text-start">
             <h3 className="text-sm font-bold text-ink mb-2 flex items-center gap-2">
               <ExternalLink className="w-4 h-4 text-brand" />
-              <span>קישורי חיפוש ישירים להשוואת מחירים:</span>
+              <span>{t("קישורי חיפוש ישירים להשוואת מחירים:", "Direct price comparison links:")}</span>
             </h3>
-            <p className="text-xs text-ink-muted mb-4">
-              כל הקישורים מוגדרים מראש בשקלים (curr=ILS) ומובילים להשוואת תעריפים חיים באתרי ההזמנות הגלובליים:
-            </p>
+            <p className="text-xs text-ink-muted mb-4">{t("כל הקישורים מוגדרים מראש בשקלים (curr=ILS) ומובילים להשוואת תעריפים חיים באתרי ההזמנות הגלובליים:", "All links default to ILS and open live fares on global booking engines:")}</p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {[
-                { label: "Google Flights (ישיר)", url: boardData.search_links.google_flights },
-                { label: "Skyscanner ישראל", url: boardData.search_links.skyscanner },
-                { label: "KAYAK ישראל (il.kayak.com)", url: boardData.search_links.kayak },
+                { label: t("Google Flights (ישיר)", "Google Flights (Direct)"), url: boardData.search_links.google_flights },
+                { label: t("Skyscanner ישראל", "Skyscanner Israel"), url: boardData.search_links.skyscanner },
+                { label: t("KAYAK ישראל (il.kayak.com)", "KAYAK Israel"), url: boardData.search_links.kayak },
               ].map((link) => (
                 <a
                   key={link.label}
@@ -1083,17 +887,16 @@ export default function TLVHolidayFlightBoardPage() {
                   className="min-h-[48px] p-3.5 rounded-2xl bg-elevated hover:bg-brand-soft border border-hairline hover:border-brand/30 text-ink text-xs font-bold flex items-center justify-between transition group"
                 >
                   <span>{link.label}</span>
-                  <ArrowLeft className="w-4 h-4 text-brand group-hover:-translate-x-1 transition-transform rtl:rotate-0 ltr:rotate-180" />
+                  <DirArrow className={`w-4 h-4 text-brand transition-transform ${locale === "en" ? "group-hover:translate-x-1" : "group-hover:-translate-x-1"}`} />
                 </a>
               ))}
             </div>
           </section>
 
-          {/* Official Ben Gurion Warnings & Guidelines */}
           <section className="editorial-card p-5 sm:p-6 rounded-3xl text-xs space-y-3 text-start">
             <h3 className="font-bold text-ink text-sm flex items-center gap-2">
               <ShieldAlert className="w-4 h-4 text-brand" />
-              <span>הנחיות התייצבות בנתב״ג והתראות חגים רשמיות:</span>
+              <span>{t("הנחיות התייצבות בנתב״ג והתראות חגים רשמיות:", "Official TLV arrival guidance & holiday alerts:")}</span>
             </h3>
             <ul className="space-y-2 text-ink-muted">
               {boardData.holiday_warnings.map((w, idx) => (
@@ -1104,37 +907,27 @@ export default function TLVHolidayFlightBoardPage() {
               ))}
             </ul>
             <div className="pt-3 text-[11px] text-ink-subtle border-t border-hairline flex flex-wrap items-center justify-between gap-2">
-              <span>
-                שער חליפין בסיסי:{" "}
-                <span dir="ltr" className="tabular-nums font-semibold">
-                  ₪3.70 / USD
-                </span>{" "}
-                (בנק ישראל)
-              </span>
-              <span>כולל ~3% עמלת המרת מט״ח בכרטיסי אשראי ישראליים</span>
+              <span>{t("שער חליפין בסיסי:", "Reference FX rate:")} <span dir="ltr" className="tabular-nums font-semibold">₪3.70 / USD</span> ({t("בנק ישראל", "BOI")})</span>
+              <span>{t("כולל ~3% עמלת המרת מט״ח בכרטיסי אשראי ישראליים", "Includes ~3% foreign card conversion fee")}</span>
             </div>
           </section>
         </div>
       )}
 
-      {/* Send Flight Board Modal (Bottom Sheet on mobile) */}
       <MobileBottomSheet
         open={isEmailModalOpen}
         onClose={() => setIsEmailModalOpen(false)}
-        title="שליחת לוח הטיסות למייל"
-        subtitle="מופעל באמצעות Resend Delivery"
+        title={t("שליחת לוח הטיסות למייל", "Email Flight Board")}
+        subtitle={t("מופעל באמצעות Resend Delivery", "Powered by Resend Delivery")}
         maxWidthClass="max-w-md"
       >
         {emailStatus === "sent" ? (
           <div className="py-6 text-center space-y-2">
             <CheckCircle2 className="w-10 h-10 text-emerald-600 dark:text-emerald-400 mx-auto" />
-            <div className="font-bold text-ink text-sm">לוח הטיסות נשלח בהצלחה!</div>
+            <div className="font-bold text-ink text-sm">{t("לוח הטיסות נשלח בהצלחה!", "Flight board sent!")}</div>
             <p className="text-xs text-ink-muted">
-              בדוק את תיבת הדואר הנכנס שלך ב-
-              <span dir="ltr" className="font-mono">
-                {emailInput}
-              </span>
-              .
+              {t("בדוק את תיבת הדואר הנכנס שלך ב-", "Check your inbox at ")}
+              <span dir="ltr" className="font-mono">{emailInput}</span>.
             </p>
           </div>
         ) : (
@@ -1145,11 +938,8 @@ export default function TLVHolidayFlightBoardPage() {
                 <span>{emailFeedback}</span>
               </div>
             )}
-
             <div>
-              <label className="text-xs text-ink-muted block mb-1.5 font-semibold">
-                כתובת מייל לקבלת הלוח המלא:
-              </label>
+              <label className="text-xs text-ink-muted block mb-1.5 font-semibold">{t("כתובת מייל לקבלת הלוח המלא:", "Recipient email address:")}</label>
               <input
                 type="email"
                 required
@@ -1160,21 +950,20 @@ export default function TLVHolidayFlightBoardPage() {
                 className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-elevated border border-hairline text-ink placeholder:text-ink-subtle text-sm focus:outline-none focus:border-brand focus:bg-surface transition"
               />
             </div>
-
             <div className="flex items-center gap-2.5 pt-1">
               <button
                 type="submit"
                 disabled={emailStatus === "loading"}
                 className="flex-1 min-h-[44px] py-2.5 px-4 rounded-xl bg-brand hover:bg-brand-hover text-white dark:text-slate-950 font-bold text-xs transition disabled:opacity-50 cursor-pointer"
               >
-                {emailStatus === "loading" ? "שולח למייל..." : "שלח כעת"}
+                {emailStatus === "loading" ? t("שולח למייל...", "Sending...") : t("שלח כעת", "Send now")}
               </button>
               <button
                 type="button"
                 onClick={() => setIsEmailModalOpen(false)}
                 className="min-h-[44px] py-2.5 px-4 rounded-xl bg-elevated hover:bg-surface border border-hairline text-ink font-semibold text-xs transition cursor-pointer"
               >
-                ביטול
+                {t("ביטול", "Cancel")}
               </button>
             </div>
           </form>
