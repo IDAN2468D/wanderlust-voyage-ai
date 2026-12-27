@@ -33,6 +33,9 @@ HELP_TEXT_HE = (
     "• <code>/split [room_code]</code> — סיכום הוצאות קבוצתיות ב-₪ / $ / €\n"
     "• <code>/sos רומא</code> — כרטיס חירום מיידי (משטרה, אמבולנס, שגרירות, חב״ד)\n"
     "• <code>/morning on רומא</code> | <code>/morning off</code> — תדריך בוקר יומי (מזג אוויר ולבוש)\n"
+    "• <code>/translate יפנית</code> | <code>/tr it</code> | <code>/translate off</code> — מתרגם קולי חי דו-כיווני עם הגייה בעברית\n"
+    "• <code>/voice on</code> | <code>/voice off</code> — הפעלה/כיבוי של תשובות קוליות אוטומטיות\n"
+    "• <code>/phrasebook טוקיו allergy</code> — שיחון נסיעות קולי (כשרות, אלרגיות, מונית, מלון, רפואי, חירום)\n"
     "• <code>/deals</code> — 3 הדילים החמים ביותר כרגע\n"
     "• <code>/setemail name@example.com</code> — שמירת מייל לשליחת חבילות\n"
     "• <code>/alerts on</code> | <code>/alerts off</code> — הפעלה/כיבוי של התראות דילים\n"
@@ -111,3 +114,46 @@ def mark_digest_sent(chat_id: str, sent_at: datetime) -> None:
         if row:
             row.last_digest_at = sent_at
             db.commit()
+
+
+_VOICE_PREFS: Dict[str, Dict[str, Any]] = {}
+
+
+def get_voice_prefs(chat_id: str | int) -> Dict[str, Any]:
+    """Return per-chat voice reply and live translator session preferences."""
+    base: Dict[str, Any] = {
+        "voice_reply_enabled": True,
+        "voice_text_enabled": False,
+        "translator_source_lang": None,
+        "translator_target_lang": None,
+    }
+    stored = _VOICE_PREFS.get(str(chat_id))
+    return {**base, **stored} if stored else base
+
+
+def set_voice_reply_enabled(chat_id: str | int, enabled: bool) -> Dict[str, Any]:
+    """Toggle automatic spoken concierge replies for the chat."""
+    cid = str(chat_id)
+    prefs = get_voice_prefs(cid)
+    prefs["voice_reply_enabled"] = bool(enabled)
+    prefs["voice_text_enabled"] = bool(enabled)
+    _VOICE_PREFS[cid] = prefs
+    return dict(prefs)
+
+
+def set_translator_session(
+    chat_id: str | int,
+    source_lang: Optional[str],
+    target_lang: Optional[str],
+) -> Dict[str, Any]:
+    """Activate bidirectional translator session or clear it when either lang is None."""
+    cid = str(chat_id)
+    prefs = get_voice_prefs(cid)
+    if not source_lang or not target_lang:
+        prefs["translator_source_lang"] = None
+        prefs["translator_target_lang"] = None
+    else:
+        prefs["translator_source_lang"] = str(source_lang).lower().strip()
+        prefs["translator_target_lang"] = str(target_lang).lower().strip()
+    _VOICE_PREFS[cid] = prefs
+    return dict(prefs)
