@@ -294,6 +294,61 @@ class TelegramBotClient:
             logger.error("Telegram API %s exception: %s", endpoint, exc)
             return {"ok": False, "mode": "live", "error": str(exc)}
 
+    async def send_video(
+        self,
+        chat_id: str | int,
+        video_bytes: bytes,
+        filename: str = "city_tour.mp4",
+        caption: Optional[str] = None,
+        duration: Optional[int] = None,
+        supports_streaming: bool = True,
+        parse_mode: str = "HTML",
+    ) -> Dict[str, Any]:
+        """Send an MP4 video (<= 50 MB) via multipart POST /sendVideo."""
+        mode = "live" if self.is_configured else "simulated"
+        if not video_bytes or len(video_bytes) > 50 * 1024 * 1024:
+            return {"ok": False, "mode": mode, "error": "Video payload must be between 1 byte and 50 MB"}
+        safe_caption = caption[:1024] if caption else None
+        safe_duration = max(1, int(duration)) if duration is not None else None
+        if not self.is_configured:
+            record = {
+                "message_id": int(uuid.uuid4().int % 10_000_000),
+                "chat_id": str(chat_id),
+                "video": True,
+                "filename": filename,
+                "size_bytes": len(video_bytes),
+                "caption": safe_caption,
+                "duration": safe_duration,
+                "supports_streaming": bool(supports_streaming),
+                "parse_mode": parse_mode,
+            }
+            self.simulated_messages.append(record)
+            logger.info("[SIMULATED TELEGRAM] sendVideo chat_id=%s file=%s size=%d", chat_id, filename, len(video_bytes))
+            return {"ok": True, "mode": "simulated", "result": record}
+        data: Dict[str, Any] = {
+            "chat_id": str(chat_id),
+            "parse_mode": parse_mode,
+            "supports_streaming": "true" if supports_streaming else "false",
+        }
+        if safe_caption:
+            data["caption"] = safe_caption
+        if safe_duration is not None:
+            data["duration"] = str(safe_duration)
+        try:
+            async with httpx.AsyncClient(timeout=max(self._timeout, 60.0)) as client:
+                resp = await client.post(
+                    self._endpoint("sendVideo"),
+                    data=data,
+                    files={"video": (filename, video_bytes, "video/mp4")},
+                )
+                body = resp.json() if resp.content else {}
+                if resp.status_code == 200 and body.get("ok"):
+                    return {"ok": True, "mode": "live", "result": body.get("result")}
+                return {"ok": False, "mode": "live", "status_code": resp.status_code, "error": body.get("description") or resp.text}
+        except Exception as exc:
+            logger.error("Telegram API sendVideo exception: %s", exc)
+            return {"ok": False, "mode": "live", "error": str(exc)}
+
     @staticmethod
     def build_webapp_inline_button(text: str, url: str) -> Dict[str, Any]:
         """Build a Telegram inline keyboard button that opens a Mini App (web_app)."""

@@ -38,6 +38,10 @@ services:
         sync: false
       - key: TELEGRAM_DEFAULT_EMAIL
         sync: false
+      - key: BLENDER_WORKER_URL
+        sync: false
+      - key: BLENDER_WORKER_SECRET
+        sync: false
       - key: FRONTEND_URL
         value: https://wanderlust-frontend-rvw9.onrender.com
       - key: ALLOWED_ORIGINS

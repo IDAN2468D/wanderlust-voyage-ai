@@ -1,0 +1,198 @@
+"""Headless Blender 5.3 3D City Tour Renderer (RTX 5060 optimized).
+
+Usage:
+  blender --background --factory-startup --threads 8 \
+    --python render_city_tour.py -- --plan plan.json --geo geo.json --out out.mp4
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import os
+import sys
+from pathlib import Path
+from typing import Any
+
+import bpy
+from mathutils import Vector
+
+SCRIPT_DIR = str(Path(__file__).resolve().parent)
+if SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, SCRIPT_DIR)
+
+from city_geometry_builder import build_city_cluster, build_flight_arc, make_material
+
+
+def parse_args() -> argparse.Namespace:
+    argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
+    parser = argparse.ArgumentParser(description="Render 3D city tour MP4.")
+    parser.add_argument("--plan", required=True, help="Path to TourVideoPlan JSON")
+    parser.add_argument("--geo", required=True, help="Path to city geometry JSON")
+    parser.add_argument("--out", required=True, help="Output MP4 file path")
+    return parser.parse_args(argv)
+
+
+def clear_scene() -> None:
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+
+
+def setup_world_and_lights(lighting: str) -> None:
+    world = bpy.data.worlds.new("TourWorld")
+    bpy.context.scene.world = world
+    world.use_nodes = True
+    bg = world.node_tree.nodes.get("Background")
+    if bg:
+        if lighting == "night":
+            bg.inputs[0].default_value = (0.015, 0.025, 0.06, 1.0)
+            bg.inputs[1].default_value = 0.7
+        else:
+            bg.inputs[0].default_value = (0.04, 0.07, 0.14, 1.0)
+            bg.inputs[1].default_value = 1.0
+
+    # Warm golden-hour key sun + cool rim light
+    bpy.ops.object.light_add(type="SUN", location=(60.0, -80.0, 120.0))
+    sun = bpy.context.active_object
+    sun.data.energy = 3.2 if lighting != "night" else 1.4
+    sun.data.color = (1.0, 0.88, 0.72)
+    sun.rotation_euler = (math.radians(52.0), math.radians(15.0), math.radians(-30.0))
+
+    bpy.ops.object.light_add(type="AREA", location=(-40.0, 90.0, 80.0))
+    fill = bpy.context.active_object
+    fill.data.energy = 1200.0
+    fill.data.size = 60.0
+    fill.data.color = (0.45, 0.72, 1.0)
+
+
+def setup_camera_animation(
+    centers: list[Vector], total_frames: int
+) -> None:
+    bpy.ops.object.empty_add(type="PLAIN_AXES", location=centers[0])
+    target = bpy.context.active_object
+    target.name = "CameraTarget"
+
+    bpy.ops.object.camera_add(location=centers[0] + Vector((0.0, -75.0, 38.0)))
+    cam = bpy.context.active_object
+    cam.name = "TourCamera"
+    cam.data.lens = 35.0
+    cam.data.clip_end = 1500.0
+    bpy.context.scene.camera = cam
+
+    track = cam.constraints.new(type="TRACK_TO")
+    track.target = target
+    track.track_axis = "TRACK_NEGATIVE_Z"
+    track.up_axis = "UP_Y"
+
+    n = max(1, len(centers))
+    seg = total_frames / n
+    for idx, center in enumerate(centers):
+        f_start = int(idx * seg) + 1
+        f_mid = int((idx + 0.5) * seg)
+        f_end = int((idx + 1.0) * seg)
+
+        # Glide target onto the city center
+        target.location = center
+        target.keyframe_insert(data_path="location", frame=f_start)
+        target.keyframe_insert(data_path="location", frame=f_end)
+
+        # Cinematic sweeping orbit per city
+        cam.location = center + Vector((-42.0, -72.0, 34.0))
+        cam.keyframe_insert(data_path="location", frame=f_start)
+
+        cam.location = center + Vector((0.0, -64.0, 26.0))
+        cam.keyframe_insert(data_path="location", frame=f_mid)
+
+        cam.location = center + Vector((42.0, -72.0, 38.0))
+        cam.keyframe_insert(data_path="location", frame=f_end)
+
+
+def _configure_cycles_optix(scene: Any, profile: dict[str, Any], samples: int) -> None:
+    scene.render.engine = "CYCLES"
+    scene.cycles.samples = samples
+    scene.cycles.use_adaptive_sampling = bool(profile.get("adaptive_sampling", True))
+    scene.cycles.adaptive_threshold = float(profile.get("adaptive_threshold", 0.05))
+    scene.cycles.use_denoising = True
+    scene.render.use_persistent_data = bool(profile.get("use_persistent_data", True))
+    dev_type = str(profile.get("device", "OPTIX"))
+    try:
+        prefs = bpy.context.preferences.addons["cycles"].preferences
+        prefs.compute_device_type = dev_type
+        prefs.get_devices()
+        for dev in getattr(prefs, "devices", ()):
+            dev.use = getattr(dev, "type", "") == dev_type
+        scene.cycles.device = "GPU"
+        scene.cycles.denoiser = str(profile.get("denoiser", "OPTIX"))
+    except (KeyError, AttributeError, TypeError, RuntimeError, ValueError):
+        scene.cycles.device = "CPU"
+        scene.cycles.denoiser = "OPENIMAGEDENOISE"
+
+
+def configure_render(plan: dict[str, Any], out_path: str) -> int:
+    scene = bpy.context.scene
+    profile = plan.get("profile_config", {})
+    width, height = int(profile.get("width", 1280)), int(profile.get("height", 720))
+    fps, samples = int(profile.get("fps", 24)), int(profile.get("samples", 16))
+    total_frames = max(48, fps * int(plan.get("duration_sec", 15)))
+    if profile.get("engine") == "CYCLES":
+        _configure_cycles_optix(scene, profile, samples)
+    else:
+        scene.render.engine = "BLENDER_EEVEE"
+        if hasattr(scene, "eevee") and hasattr(scene.eevee, "taa_render_samples"):
+            scene.eevee.taa_render_samples = samples
+    scene.render.resolution_x, scene.render.resolution_y, scene.render.resolution_percentage = width, height, 100
+    scene.render.fps, scene.frame_start, scene.frame_end = fps, 1, total_frames
+    os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
+    scene.render.filepath = os.path.abspath(out_path)
+    img = scene.render.image_settings
+    if hasattr(img, "media_type"):
+        img.media_type = "VIDEO"
+    else:
+        img.file_format = "FFMPEG"
+    scene.render.ffmpeg.format, scene.render.ffmpeg.codec = "MPEG4", "H264"
+    scene.render.ffmpeg.constant_rate_factor, scene.render.ffmpeg.ffmpeg_preset = "MEDIUM", "GOOD"
+    return total_frames
+
+
+def main() -> None:
+    args = parse_args()
+    plan = json.loads(Path(args.plan).read_text(encoding="utf-8-sig"))
+    geo = json.loads(Path(args.geo).read_text(encoding="utf-8-sig"))
+
+    clear_scene()
+    setup_world_and_lights(plan.get("lighting", "golden_hour"))
+
+    materials = {
+        "ground": make_material("GroundMat", (0.06, 0.08, 0.12, 1.0), 0.75, 0.1),
+        "building": make_material("BuildingMat", (0.24, 0.30, 0.42, 1.0), 0.35, 0.4),
+        "accent": make_material(
+            "AccentMat", (0.1, 0.75, 1.0, 1.0), 0.2, 0.2, (0.1, 0.75, 1.0, 1.0), 4.5
+        ),
+        "beacon": make_material(
+            "BeaconMat", (1.0, 0.55, 0.15, 1.0), 0.2, 0.3, (1.0, 0.62, 0.18, 1.0), 6.0
+        ),
+        "text": make_material(
+            "TextMat", (1.0, 1.0, 1.0, 1.0), 0.2, 0.0, (0.95, 0.97, 1.0, 1.0), 2.5
+        ),
+    }
+
+    stops = plan.get("stops", [])
+    centers: list[Vector] = []
+    spacing = 135.0
+    for idx, stop in enumerate(stops):
+        slug = stop.get("slug", f"stop_{idx}")
+        buildings = geo.get(slug, [])
+        origin = (idx * spacing, math.sin(idx * 0.9) * 28.0, 0.0)
+        centers.append(build_city_cluster(stop, buildings, origin, materials))
+
+    for idx in range(len(centers) - 1):
+        build_flight_arc(centers[idx], centers[idx + 1], 42.0, materials["accent"], idx)
+
+    total_frames = configure_render(plan, args.out)
+    setup_camera_animation(centers, total_frames)
+    bpy.ops.render.render(animation=True)
+    print(f"RENDER_DONE: {args.out} ({total_frames} frames)")
+
+
+if __name__ == "__main__":
+    main()

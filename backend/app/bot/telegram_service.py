@@ -17,6 +17,7 @@ from app.bot.live_translator_handler import (
 from app.bot.location_concierge_handler import handle_location_update
 from app.bot.media_handler import contains_reel_url, handle_photo_update, handle_reel_url_update, handle_voice_update
 from app.bot.sos_briefing_handler import handle_morning_command, handle_sos_command
+from app.bot.tour_video_handler import handle_tourvideo_command
 from app.bot.query_parser import (
     build_package_inline_keyboard, handle_visa_command, parse_vacation_query,
     render_package_email_html, render_telegram_package_card,
@@ -157,6 +158,8 @@ class TelegramVacationBotService:
             return await handle_voice_mode_command(self.client, chat_id, arg)
         if cmd == "/phrasebook":
             return await handle_phrasebook_command(self.client, chat_id, arg)
+        if cmd == "/tourvideo":
+            return await handle_tourvideo_command(self.client, chat_id, arg)
         if cmd == "/plan" or is_swarm_planning_intent(text):
             return await run_swarm_for_telegram(self.client, chat_id, text)
 
