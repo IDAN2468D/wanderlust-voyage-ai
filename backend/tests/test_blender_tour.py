@@ -191,3 +191,41 @@ def test_mcp_tool_and_telegram_tourvideo_registration(monkeypatch: pytest.Monkey
     client = tc.TelegramBotClient(token="")
     result = asyncio.run(th.handle_tourvideo_command(client, "12345", "preview Paris"))
     assert result["status"] == "offline" and client.simulated_messages and "אינו זמין" in client.simulated_messages[0]["text"]
+
+
+def test_render_engine_switching_eevee_and_ultra_cycles(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def _mk_scene() -> Any:
+        return types.SimpleNamespace(
+            render=types.SimpleNamespace(image_settings=types.SimpleNamespace(media_type=""), ffmpeg=types.SimpleNamespace()),
+            eevee=types.SimpleNamespace(taa_render_samples=0),
+            cycles=types.SimpleNamespace(),
+        )
+
+    dev_optix, dev_cpu = types.SimpleNamespace(type="OPTIX", use=False), types.SimpleNamespace(type="CPU", use=True)
+    prefs = types.SimpleNamespace(devices=[dev_optix, dev_cpu], get_devices=lambda: None, compute_device_type="")
+    fake_bpy = types.SimpleNamespace(
+        context=types.SimpleNamespace(scene=_mk_scene(), preferences=types.SimpleNamespace(addons={"cycles": types.SimpleNamespace(preferences=prefs)}))
+    )
+    fake_geo = types.SimpleNamespace(build_city_cluster=None, build_flight_arc=None, make_material=None)
+    monkeypatch.setitem(sys.modules, "bpy", fake_bpy)
+    monkeypatch.setitem(sys.modules, "mathutils", types.SimpleNamespace(Vector=tuple))
+    monkeypatch.setitem(sys.modules, "city_geometry_builder", fake_geo)
+    rct = _load_file("render_city_tour_test", BACKEND_DIR / "scripts" / "blender" / "render_city_tour.py")
+
+    out = str(tmp_path / "tour.mp4")
+    rct.configure_render({"duration_sec": 10, "profile_config": blender_profiles.get_profile_config("preview")}, out)
+    assert fake_bpy.context.scene.render.engine == "BLENDER_EEVEE" and fake_bpy.context.scene.eevee.taa_render_samples == 16
+    assert fake_bpy.context.scene.render.image_settings.media_type == "VIDEO"
+
+    fake_bpy.context.scene = _mk_scene()
+    rct.configure_render({"duration_sec": 10, "profile_config": blender_profiles.get_profile_config("ultra_cycles")}, out)
+    sc = fake_bpy.context.scene
+    assert sc.render.engine == "CYCLES" and sc.cycles.device == "GPU" and sc.cycles.denoiser == "OPTIX"
+    assert sc.cycles.use_denoising is True and sc.cycles.adaptive_threshold == 0.05 and sc.render.use_persistent_data is True
+    assert dev_optix.use is True and dev_cpu.use is False
+
+    fake_bpy.context.scene = _mk_scene()
+    fake_bpy.context.preferences.addons = {}
+    rct.configure_render({"duration_sec": 10, "profile_config": blender_profiles.get_profile_config("ultra_cycles")}, out)
+    assert fake_bpy.context.scene.cycles.device == "CPU" and fake_bpy.context.scene.cycles.denoiser == "OPENIMAGEDENOISE"
+

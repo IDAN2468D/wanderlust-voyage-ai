@@ -38,7 +38,7 @@ The system SHALL compute a `SHA-256` hash over the canonical `TourVideoPlan` + r
 - **THEN** the endpoint returns HTTP `200` with `available: false` and `reason: "worker_offline"`, and the Next.js `BlenderCityTourCard` renders a clean offline state without errors.
 
 ### Requirement: On-Demand UI & Telegram `/tourvideo` Delivery
-The system SHALL render videos strictly on demand (never automatically on itinerary edits), expose `BlenderCityTourCard.tsx` in Hebrew RTL with profile toggles and live progress, register MCP tool #20 (`generate_blender_city_tour_video`), and support Telegram `/tourvideo` delivering an `MP4 (H.264)` file `<= 50MB` via `sendVideo`.
+The system SHALL render videos strictly on demand (never automatically on itinerary edits), expose `BlenderCityTourCard.tsx` in Hebrew RTL with profile toggles and live progress, register MCP tool `generate_blender_city_tour_video` (spec codename: MCP tool #20; verified total: **17** `@mcp.tool()` tools in `travel_mcp_server.py` and **37** registered agents in `.agents/agents.json`), and support Telegram `/tourvideo` delivering an `MP4 (H.264)` file `<= 50MB` via `sendVideo`.
 
 #### Scenario: User triggers `/tourvideo preview` in Telegram
 - **WHEN** a Telegram user sends `/tourvideo preview` for their active trip

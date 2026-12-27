@@ -22,11 +22,7 @@ SCRIPT_DIR = str(Path(__file__).resolve().parent)
 if SCRIPT_DIR not in sys.path:
     sys.path.insert(0, SCRIPT_DIR)
 
-from city_geometry_builder import (
-    build_city_cluster,
-    build_flight_arc,
-    make_material,
-)
+from city_geometry_builder import build_city_cluster, build_flight_arc, make_material
 
 
 def parse_args() -> argparse.Namespace:
@@ -111,40 +107,50 @@ def setup_camera_animation(
         cam.keyframe_insert(data_path="location", frame=f_end)
 
 
+def _configure_cycles_optix(scene: Any, profile: dict[str, Any], samples: int) -> None:
+    scene.render.engine = "CYCLES"
+    scene.cycles.samples = samples
+    scene.cycles.use_adaptive_sampling = bool(profile.get("adaptive_sampling", True))
+    scene.cycles.adaptive_threshold = float(profile.get("adaptive_threshold", 0.05))
+    scene.cycles.use_denoising = True
+    scene.render.use_persistent_data = bool(profile.get("use_persistent_data", True))
+    dev_type = str(profile.get("device", "OPTIX"))
+    try:
+        prefs = bpy.context.preferences.addons["cycles"].preferences
+        prefs.compute_device_type = dev_type
+        prefs.get_devices()
+        for dev in getattr(prefs, "devices", ()):
+            dev.use = getattr(dev, "type", "") == dev_type
+        scene.cycles.device = "GPU"
+        scene.cycles.denoiser = str(profile.get("denoiser", "OPTIX"))
+    except (KeyError, AttributeError, TypeError, RuntimeError, ValueError):
+        scene.cycles.device = "CPU"
+        scene.cycles.denoiser = "OPENIMAGEDENOISE"
+
+
 def configure_render(plan: dict[str, Any], out_path: str) -> int:
     scene = bpy.context.scene
     profile = plan.get("profile_config", {})
-    width = int(profile.get("width", 1280))
-    height = int(profile.get("height", 720))
-    fps = int(profile.get("fps", 24))
-    samples = int(profile.get("samples", 16))
-    duration_sec = int(plan.get("duration_sec", 15))
-    total_frames = max(48, fps * duration_sec)
-
-    scene.render.engine = "BLENDER_EEVEE"
-    if hasattr(scene, "eevee") and hasattr(scene.eevee, "taa_render_samples"):
-        scene.eevee.taa_render_samples = samples
-
-    scene.render.resolution_x = width
-    scene.render.resolution_y = height
-    scene.render.resolution_percentage = 100
-    scene.render.fps = fps
-    scene.frame_start = 1
-    scene.frame_end = total_frames
-
+    width, height = int(profile.get("width", 1280)), int(profile.get("height", 720))
+    fps, samples = int(profile.get("fps", 24)), int(profile.get("samples", 16))
+    total_frames = max(48, fps * int(plan.get("duration_sec", 15)))
+    if profile.get("engine") == "CYCLES":
+        _configure_cycles_optix(scene, profile, samples)
+    else:
+        scene.render.engine = "BLENDER_EEVEE"
+        if hasattr(scene, "eevee") and hasattr(scene.eevee, "taa_render_samples"):
+            scene.eevee.taa_render_samples = samples
+    scene.render.resolution_x, scene.render.resolution_y, scene.render.resolution_percentage = width, height, 100
+    scene.render.fps, scene.frame_start, scene.frame_end = fps, 1, total_frames
     os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
     scene.render.filepath = os.path.abspath(out_path)
-
     img = scene.render.image_settings
     if hasattr(img, "media_type"):
         img.media_type = "VIDEO"
     else:
         img.file_format = "FFMPEG"
-
-    scene.render.ffmpeg.format = "MPEG4"
-    scene.render.ffmpeg.codec = "H264"
-    scene.render.ffmpeg.constant_rate_factor = "MEDIUM"
-    scene.render.ffmpeg.ffmpeg_preset = "GOOD"
+    scene.render.ffmpeg.format, scene.render.ffmpeg.codec = "MPEG4", "H264"
+    scene.render.ffmpeg.constant_rate_factor, scene.render.ffmpeg.ffmpeg_preset = "MEDIUM", "GOOD"
     return total_frames
 
 

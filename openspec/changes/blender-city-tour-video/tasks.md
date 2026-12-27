@@ -1,4 +1,4 @@
-# Tasks: Blender 3D City Tour Video Generator (Agent #40)
+# Tasks: Blender 3D City Tour Video Generator (spec codename: Agent #40)
 
 ## 1. Schemas, Hardware Profiles & OSM City Cache
 - [x] 1.1 Create `backend/app/api/blender_tour_schemas.py` (`<= 140 LOC`) with Pydantic v2 contracts (`TourStop`, `TourVideoPlan`, `RenderProfile`, `TourVideoRequest`, `TourVideoJobStatus`).
@@ -16,7 +16,7 @@
 - [x] 3.2 Implement `backend/app/services/blender_tour_service.py` (`<= 200 LOC`) with dual-mode dispatch (local `blender.exe` or `httpx` streaming proxy to `BLENDER_WORKER_URL` with `X-Worker-Secret`), `asyncio.Semaphore(1)`, `BELOW_NORMAL_PRIORITY_CLASS`, `stdout` `Fra:` parser, `300s` timeout + cleanup, `SHA-256` cache, and `7-day` TTL janitor.
 - [x] 3.3 Implement `backend/app/api/blender_tour_routes.py` (`<= 170 LOC`) exposing `GET /api/v1/tour-videos/capabilities`, `POST /api/v1/tour-videos`, `GET /api/v1/tour-videos/{job_id}`, and `GET /api/v1/tour-videos/{job_id}/file` (chunked `StreamingResponse` safe for Render `512MB` RAM); mount in `backend/app/main.py`.
 - [x] 3.4 Wire deployment env vars without adding `bpy`/Blender to Docker or `requirements.txt`: add `BLENDER_WORKER_URL` + `BLENDER_WORKER_SECRET` (`sync: false`) to `render.yaml`, and add `BLENDER_WORKER_URL: "http://host.docker.internal:8095"` (`wanderlust-config`) + `BLENDER_WORKER_SECRET: ""` (`wanderlust-secrets`) to `k8s/01-config-and-secrets.yaml`.
-- [x] 3.5 Register Agent #40 (`blender_tour_agent`) in `orchestrator.py` (SSE `[STAGE: BLENDER_CITY_TOUR]`), `.agents/agents.json` (actual total: **37 agents**, up from 36 on `origin/main`), `.agents/Skills/blender-city-tour-video/SKILL.md`, and `travel_mcp_server.py` (`generate_blender_city_tour_video`, actual total: **17 `@mcp.tool()` tools**, up from 16 on `origin/main`).
+- [x] 3.5 Register `blender_tour_agent` (spec codename: Agent #40) in `orchestrator.py` (SSE `[STAGE: BLENDER_CITY_TOUR]`), `.agents/agents.json` (verified total: **37** registered agents, +1 over 36 on `origin/main`), `.agents/Skills/blender-city-tour-video/SKILL.md`, and `travel_mcp_server.py` (`generate_blender_city_tour_video`, spec codename: MCP tool #20; verified total: **17** `@mcp.tool()` tools, +1 over 16 on `origin/main`).
 - [x] 3.6 Add `/tourvideo [preview|cinematic]` command in `backend/app/bot/telegram_service.py` (delegating to `backend/app/bot/tour_video_handler.py`) to queue renders and send the resulting MP4 via `sendVideo`.
 
 ## 4. Frontend On-Demand Video Card (Next.js RTL)

@@ -1,10 +1,12 @@
 ---
 name: blender-city-tour-video
-description: 'Builds schema-validated, zero-RCE 3D city tour video plans and renders hardware-friendly MP4 clips via headless Blender 5.3 (local or authenticated Windows GPU Worker bridge) with OSM bmesh caching (Agent #40).'
+description: 'Builds schema-validated, zero-RCE 3D city tour video plans and renders hardware-friendly MP4 clips via headless Blender 5.3 (local or authenticated Windows GPU Worker bridge) with OSM bmesh caching (spec codename: Agent #40; 37th registered agent, 17th MCP tool).'
 license: MIT
 ---
 
-# Blender 3D City Tour Video Generator (Agent #40)
+# Blender 3D City Tour Video Generator (spec codename: Agent #40)
+
+> Registry totals (verified on branch): **37** agents in `.agents/agents.json` (+1 over 36 on `origin/main`) and **17** `@mcp.tool()` tools in `backend/app/mcp/travel_mcp_server.py` (+1 over 16 on `origin/main`). `Agent #40` / `MCP Tool #20` are spec codenames retained for traceability.
 
 ## Protocol Flow
 1. Accept explicit, on-demand video-tour requests (`POST /api/v1/tour-videos`, MCP tool `generate_blender_city_tour_video`, or Telegram `/tourvideo [preview|cinematic]`). **Never auto-render on itinerary edits.**

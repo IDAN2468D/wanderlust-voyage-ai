@@ -1,4 +1,4 @@
-# Design: Blender 3D City Tour Video Generator (Agent #40)
+# Design: Blender 3D City Tour Video Generator (spec codename: Agent #40)
 
 ## Context
 Rendering 3D city tours on a developer laptop (`Windows 11`, `NVIDIA GeForce RTX 5060 Laptop GPU`, `8GB VRAM`, `Blender 5.3`) requires balancing visual quality against thermal load, VRAM ceiling, and desktop responsiveness—while keeping production deployments on **Render** (`render.yaml`, `runtime: python`, `512MB` RAM, ephemeral disk) and **Kubernetes** (`k8s/04-backend.yaml`, `1Gi` Pod limit) lean and crash-free. This design enforces strict hardware guardrails, `bmesh` geometry batching, two-layer caching, a native Windows HTTP GPU Worker bridge, and zero-RCE data-driven scene construction while keeping every file under `200 LOC`.
