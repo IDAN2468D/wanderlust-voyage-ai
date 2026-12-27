@@ -380,5 +380,30 @@ def scan_menu_or_receipt_image(
     return json.dumps(result, ensure_ascii=False)
 
 
+@mcp.tool()
+async def generate_blender_city_tour_video(
+    stops: list[str],
+    profile: str = "preview",
+    title: str | None = None,
+    trip_id: str | None = None,
+    lighting: str = "golden_hour",
+) -> str:
+    """Build a zero-RCE 3D city tour plan and submit a Blender 5.3 MP4 render."""
+    import json
+
+    from app.tools.blender_tour_tools import (
+        generate_blender_city_tour_video as _generate_blender_city_tour_video,
+    )
+
+    result = await _generate_blender_city_tour_video(
+        stops=stops,
+        profile=profile,
+        title=title,
+        trip_id=trip_id,
+        lighting=lighting,
+    )
+    return json.dumps(result, ensure_ascii=False)
+
+
 if __name__ == "__main__":
     mcp.run()

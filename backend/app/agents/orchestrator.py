@@ -702,6 +702,7 @@ async def stream_multi_agent_execution(
     kosher_only: bool = False,
     accessibility_mode: bool = False,
     user_id: Optional[str] = None,
+    include_tour_video: bool = False,
 ) -> AsyncGenerator[str, None]:
     """
     Streams real-time Server-Sent Events (SSE) representing multi-agent deliberation.
@@ -1255,6 +1256,25 @@ async def stream_multi_agent_execution(
     })
     await asyncio.sleep(0.1)
 
+    # Stage 15.10: Blender 3D City Tour Video (Agent #40 — explicit requests only)
+    _video_keywords = ("video tour", "3d tour", "city tour video", "blender", "סרטון", "וידאו", "סיור תלת")
+    if include_tour_video or any(
+        kw in str(item).lower() for item in (interests or []) for kw in _video_keywords
+    ):
+        yield format_sse("step", {
+            "agent": "blender_tour_agent",
+            "stage": "BLENDER_CITY_TOUR",
+            "status": "running",
+            "title": "[STAGE: BLENDER_CITY_TOUR] סוכן סרטון סיור 3D (Blender 5.3)",
+            "message": f"בונה תוכנית צילום תלת-ממדית (TourVideoPlan) עבור {destination}...",
+        })
+        _tour_plan = blender_tour_agent(stops=[destination], title=f"{destination} 3D Tour")
+        yield format_sse("tool_call", {
+            "agent": "blender_tour_agent",
+            "tool": "build_tour_video_plan",
+            "summary": f"תוכנית סיור 3D מוכנה ({_tour_plan.get('total_frames', 0)} פריימים, profile={_tour_plan.get('profile', 'preview')}).",
+        })
+
     # Stage 16: Final Synthesis & Markdown Stream
     yield format_sse("step", {
         "agent": "travel_orchestrator",
@@ -1628,6 +1648,26 @@ def receipt_menu_vision_agent(
         language=language,
         mime_type=mime_type,
     )
+
+
+def blender_tour_agent(
+    stops: List[Any],
+    profile: str = "preview",
+    title: Optional[str] = None,
+    trip_id: Optional[str] = None,
+    lighting: str = "golden_hour",
+) -> Dict[str, Any]:
+    """Agent #40 thin hook: build a schema-validated 3D city tour video plan (zero-RCE)."""
+    from app.tools.blender_tour_tools import build_tour_video_plan
+
+    plan = build_tour_video_plan(
+        stops=stops,
+        profile=profile,
+        title=title,
+        trip_id=trip_id,
+        lighting=lighting,
+    )
+    return plan.model_dump()
 
 
 # Global instances for export

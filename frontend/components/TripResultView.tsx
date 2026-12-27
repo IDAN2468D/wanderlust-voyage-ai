@@ -57,6 +57,7 @@ import { useAuth } from "@/context/AuthContext";
 import { getApiBaseUrl } from "@/utils/apiConfig";
 import { BookingPaymentModal } from "@/components/BookingPaymentModal";
 import { VisaComplianceCard } from "@/components/track-h/VisaComplianceCard";
+import { BlenderCityTourCard } from "@/components/track-h/BlenderCityTourCard";
 import { BentoTripOverview } from "@/components/ui-v5/BentoTripOverview";
 import TripDayRail from "@/components/ui-v6/TripDayRail";
 
@@ -574,6 +575,18 @@ export const TripResultView: React.FC<TripResultViewProps> = ({
 
   const isApproved = budgetStatus === "APPROVED";
 
+  const tourVideoStops = React.useMemo(() => {
+    const raw: string[] = [];
+    if (destination) raw.push(destination);
+    structuredDays?.forEach((d) => {
+      if (d.morning?.highlight) raw.push(d.morning.highlight);
+      else if (d.morning?.activity) raw.push(d.morning.activity);
+      if (d.afternoon?.neighborhood) raw.push(d.afternoon.neighborhood);
+      else if (d.afternoon?.activity_highlight) raw.push(d.afternoon.activity_highlight);
+    });
+    return Array.from(new Set(raw.map((s) => s.trim().slice(0, 120)).filter(Boolean))).slice(0, 8);
+  }, [destination, structuredDays]);
+
   const railSections = [
     { id: "itinerary", label: "לוח זמנים יומי", badge: structuredDays?.length || durationDays },
     { id: "transit", label: "תחבורה והתניידות" },
@@ -951,6 +964,14 @@ export const TripResultView: React.FC<TripResultViewProps> = ({
                 )}
               </div>
             )}
+
+            {/* On-Demand Blender 3D City Tour Video (Agent #40) */}
+            <BlenderCityTourCard
+              tripTitle={`חופשת החלומות ב${destination}`}
+              tripId={sessionId}
+              destination={destination}
+              stops={tourVideoStops}
+            />
 
             {/* Structured Daily Schedule Accordion */}
             <div className="space-y-4">
