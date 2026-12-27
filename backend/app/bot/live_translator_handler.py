@@ -120,14 +120,32 @@ def translate_travel_utterance(text: str, source_lang: str = "he", target_lang: 
     if not api_key or (os.getenv("PYTEST_CURRENT_TEST") and not os.getenv("ALLOW_PYTEST_GEMINI_TRANSLATE")):
         return _offline_translate(cleaned, src, tgt)
     src_name, tgt_name = _LANG_FULL_NAMES[src], _LANG_FULL_NAMES[tgt]
-    prompt = (
-        f"You are an expert travel interpreter. Translate the JSON string input from {src_name} ({src}) to {tgt_name} ({tgt}).\n"
-        "Return strict JSON ONLY with keys: translated_text, hebrew_phonetic, cultural_note_he.\n"
-        "- translated_text: natural, polite translation in the target language.\n"
-        "- hebrew_phonetic: how an Israeli traveler pronounces translated_text written in Hebrew letters with nikud.\n"
-        "- cultural_note_he: short helpful cultural tip in Hebrew (empty string if unnecessary).\n"
-        f"Input: {json.dumps(cleaned, ensure_ascii=False)}"
-    )
+    if tgt == "he":
+        prompt = (
+            f"You are an expert travel interpreter. Translate the JSON input from {src_name} ({src}) to natural Israeli Hebrew (he).\n"
+            "Return strict JSON ONLY with keys: translated_text, hebrew_phonetic, cultural_note_he.\n"
+            "- translated_text: natural, accurate Hebrew translation of the input.\n"
+            "- hebrew_phonetic: the same Hebrew translation written with clean, accurate nikud (empty string if unnecessary).\n"
+            "- cultural_note_he: short helpful tip in Hebrew (empty string if unnecessary).\n"
+            "Do not use unescaped double quotes inside JSON string values.\n"
+            f"Input: {json.dumps(cleaned, ensure_ascii=False)}"
+        )
+    else:
+        prompt = (
+            f"You are an expert travel interpreter and phoneticist. Translate the JSON input from {src_name} ({src}) to {tgt_name} ({tgt}).\n"
+            "Return strict JSON ONLY with keys: translated_text, hebrew_phonetic, cultural_note_he.\n"
+            f"- translated_text: natural, polite translation in {tgt_name}.\n"
+            "- hebrew_phonetic: syllable-by-syllable PHONETIC transliteration of the SOUNDS of translated_text in Hebrew letters so an Israeli can read it aloud.\n"
+            "  CRITICAL: NEVER translate the meaning into Hebrew inside hebrew_phonetic! Write how the foreign sentence SOUNDS.\n"
+            "  Use clean apostrophe (') instead of double quotes for sounds like צ'/ג'/ז' and do not include unescaped quotes.\n"
+            "  Examples:\n"
+            "  * English: Where is the exit? -> וֶור אִיז דה אֶקְזִיט?\n"
+            "  * Japanese: ありがとうございます -> אָרִיגָאטוֹ גוֹזָאִימָאסוּ\n"
+            "  * Thai: ขอบคุณครับ -> קוֹפּ קוּן קְרָאפּ\n"
+            "  * German: Wo ist der Bahnhof? -> וּוֹ אִיסט דֶר בָּאהְנהוֹף?\n"
+            "- cultural_note_he: short helpful cultural tip in Hebrew (empty string if unnecessary).\n"
+            f"Input: {json.dumps(cleaned, ensure_ascii=False)}"
+        )
     models = list(dict.fromkeys([
         m for m in (
             getattr(settings, "GEMINI_REASONING_MODEL", ""),
@@ -140,7 +158,19 @@ def translate_travel_utterance(text: str, source_lang: str = "he", target_lang: 
         from google import genai
         from google.genai import types
         gclient = genai.Client(api_key=api_key)
-        cfg = types.GenerateContentConfig(response_mime_type="application/json", temperature=0.2)
+        cfg = types.GenerateContentConfig(
+            response_mime_type="application/json",
+            response_schema={
+                "type": "OBJECT",
+                "properties": {
+                    "translated_text": {"type": "STRING"},
+                    "hebrew_phonetic": {"type": "STRING"},
+                    "cultural_note_he": {"type": "STRING"},
+                },
+                "required": ["translated_text", "hebrew_phonetic", "cultural_note_he"],
+            },
+            temperature=0.1,
+        )
         for model in models:
             for use_cfg in (True, False):
                 try:
