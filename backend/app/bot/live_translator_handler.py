@@ -49,10 +49,13 @@ def resolve_language(token: str) -> Optional[str]:
 def _translator_keyboard(src: str, tgt: str) -> Dict[str, Any]:
     s_lbl, t_lbl = SUPPORTED_LANGUAGES[src][1], SUPPORTED_LANGUAGES[tgt][1]
     return {"inline_keyboard": [[{"text": f"🔄 החלף כיוון ({t_lbl} ← {s_lbl})", "callback_data": f"tr_swap:{tgt}:{src}"}], [{"text": "⏹️ סיים תרגום", "callback_data": "tr_off"}]]}
+def _detect_script_lang(text: str) -> Optional[str]:
+    return next((c for c, (lo, hi) in (("ja", ("\u3040", "\u30ff")), ("ja", ("\u4e00", "\u9fff")), ("th", ("\u0e00", "\u0e7f")), ("el", ("\u0370", "\u03ff")), ("ar", ("\u0600", "\u06ff"))) if any(lo <= ch <= hi for ch in text)), None)
 def _offline_translate(text: str, tgt: str) -> Dict[str, str]:
     bcp47, low = SUPPORTED_LANGUAGES[tgt][0], text.lower()
     if tgt == "he":
-        return {"translated_text": "ללא אגוזים וללא מוצרי חלב, אפשר להכין מנה מתאימה.", "hebrew_phonetic": "לְלֹא אֱגוֹזִים וּלְלֹא מוּצְרֵי חָלָב.", "cultural_note_he": "תרגום מקומי מהיר (מצב אופליין).", "target_bcp47": bcp47}
+        hit = next((he_t for pd in _PHRASEBOOK.values() for items in pd.values() for lt, he_t, _ in items if lt[:6] in text), None)
+        return {"translated_text": hit or "ללא אגוזים וללא מוצרי חלב, אפשר להכין מנה מתאימה.", "hebrew_phonetic": hit or "לְלֹא אֱגוֹזִים וּלְלֹא מוּצְרֵי חָלָב.", "cultural_note_he": "תרגום מקומי מהיר (מצב אופליין).", "target_bcp47": bcp47}
     cat = next((c for kw, c in _KW_TO_CAT if kw in low), None)
     if cat:
         local_txt, _, phon = (_PHRASEBOOK.get(tgt) or _GENERIC_PHRASES)[cat][0]
@@ -68,8 +71,9 @@ def translate_travel_utterance(text: str, source_lang: str = "he", target_lang: 
         return _offline_translate(text, tgt)
     try:
         from google import genai
+        gclient = genai.Client(api_key=api_key)
         prompt = f'Translate travel speech from {src} to {tgt}. Return JSON ONLY: {{"translated_text":"","hebrew_phonetic":"","cultural_note_he":""}}. Text: {text}'
-        resp = genai.Client(api_key=api_key).models.generate_content(model=getattr(settings, "GEMINI_REASONING_MODEL", "gemini-2.5-flash") or "gemini-2.5-flash", contents=prompt)
+        resp = gclient.models.generate_content(model=getattr(settings, "GEMINI_REASONING_MODEL", "gemini-2.5-flash") or "gemini-2.5-flash", contents=prompt)
         data = json.loads((getattr(resp, "text", None) or "").strip().strip("`").removeprefix("json").strip())
         if data.get("translated_text"):
             return {"translated_text": str(data["translated_text"]), "hebrew_phonetic": str(data.get("hebrew_phonetic") or ""), "cultural_note_he": str(data.get("cultural_note_he") or ""), "target_bcp47": bcp47}
@@ -117,6 +121,10 @@ async def handle_translate_command(client: Any, chat_id: str | int, args_text: s
     parts = raw.split(maxsplit=1)
     tgt = resolve_language(parts[0])
     if not tgt:
+        det = _detect_script_lang(raw)
+        if det or (len(parts) > 1 and any(ch.isalpha() for ch in raw)):
+            src = det or ("he" if any("\u0590" <= ch <= "\u05ff" for ch in raw) else "en")
+            return await handle_translator_voice_note(client, cid, raw, {"translator_source_lang": src, "translator_target_lang": "en" if src == "he" else "he"})
         await client.send_message(cid, f"⚠️ שפה לא מזוהה: <code>{_esc(parts[0])}</code>. נסו למשל: <code>/translate יפנית</code> או <code>/tr it</code>.")
         return {"status": "invalid_lang", "action": "translate_invalid", "chat_id": cid}
     src = "en" if tgt == "he" else "he"
