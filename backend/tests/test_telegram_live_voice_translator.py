@@ -106,6 +106,13 @@ def test_translate_bidirectional_voice_flow_and_html_escaping(monkeypatch):
     assert tr_off_cb["action"] == "tr_off"
     assert subscriber_store.get_voice_prefs(chat_id)["translator_target_lang"] is None
 
+    # Auto-detect foreign script pasted directly after /tr (no target lang prefix)
+    auto_ja = asyncio.run(telegram_bot_service.handle_update({
+        "message": {"chat": {"id": chat_id}, "text": "/tr ナッツは入っていますか？アレルギーがあります。"}
+    }))
+    assert auto_ja["action"] == "translator_voice" and auto_ja["source_lang"] == "ja" and auto_ja["target_lang"] == "he"
+    assert "אגוזים" in auto_ja["translated_text"]
+
 
 def test_voice_mode_toggle_concierge_reply_and_size_cap():
     tg = telegram_bot_service.client
