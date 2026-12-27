@@ -499,6 +499,17 @@ function LoginForm() {
               </button>
             </div>
 
+            {/* Demo entry — visitors (e.g. from LinkedIn) see the product without an account */}
+            <div className="mb-5">
+              <Link
+                href="/demo"
+                className="w-full min-h-[46px] py-3 px-4 rounded-2xl bg-brand-soft hover:bg-brand/15 border border-brand/30 text-brand text-xs font-bold transition flex items-center justify-center gap-2"
+              >
+                <Compass className="w-4 h-4" />
+                <span>צפה בדמו — בלי התחברות</span>
+              </Link>
+            </div>
+
             {/* Divider */}
             <div className="relative flex items-center justify-center my-5 select-none">
               <div className="w-full h-px bg-hairline" />
