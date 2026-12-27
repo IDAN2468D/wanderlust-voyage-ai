@@ -22,6 +22,11 @@ spec:
         app.kubernetes.io/name: wanderlust-telegram-bot
         app.kubernetes.io/part-of: wanderlust-voyage-ai
     spec:
+      # Map host.docker.internal to Docker Desktop IPv4 host gateway inside pods for /tourvideo.
+      hostAliases:
+        - ip: "192.168.65.254"
+          hostnames:
+            - "host.docker.internal"
       initContainers:
         - name: wait-for-postgres
           image: busybox:1.36
