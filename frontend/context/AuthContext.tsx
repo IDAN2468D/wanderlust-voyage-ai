@@ -41,7 +41,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const TOKEN_KEY = "wanderlust_auth_token";
 const USER_KEY = "wanderlust_user";
-const PUBLIC_PATHS = ["/login"];
+const PUBLIC_PATHS = ["/login", "/demo"];
 
 function safeDecodeURIComponent(value: string): string | null {
   try {
