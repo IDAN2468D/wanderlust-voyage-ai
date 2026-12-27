@@ -3,12 +3,10 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Navbar } from "@/components/Navbar";
-import { Footer } from "@/components/Footer";
+import EditorialPageShell from "@/components/ui-v6/EditorialPageShell";
 import {
   Sparkles,
   ArrowLeft,
-  Compass,
   Clock,
   Users,
   ShieldCheck,
@@ -119,6 +117,15 @@ const EXPERIENCES_DATA: ExperienceItem[] = [
   },
 ];
 
+const EXPERIENCE_TABS = [
+  { id: "all", label: "כל החוויות" },
+  { id: "adventure", label: "🏄 אקסטרים והרפתקאות" },
+  { id: "wellness", label: "🧘 ספא, יוגה ושלווה" },
+  { id: "culinary", label: "🍷 גסטרונומיה ויין" },
+  { id: "nature", label: "🦁 טבע וספארי" },
+  { id: "culture", label: "🏛️ מורשת והיסטוריה" },
+];
+
 export default function ExperiencesPage() {
   const router = useRouter();
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
@@ -138,73 +145,67 @@ export default function ExperiencesPage() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-[#050811] text-white selection:bg-mint-400 selection:text-slate-950 font-sans" dir="rtl">
-      <Navbar />
-
-      {/* Hero Banner */}
-      <section className="relative py-12 sm:py-20 px-4 sm:px-12 lg:px-16 overflow-hidden border-b border-white/10">
-        <div className="absolute inset-0 z-0 opacity-20">
+    <EditorialPageShell
+      maxWidthClass="max-w-7xl"
+      heroSlot={
+        <section
+          dir="rtl"
+          className="relative py-14 sm:py-20 lg:py-24 px-4 sm:px-6 lg:px-10 overflow-hidden border-b border-hairline"
+        >
           <Image
             src="/images/bali.jpg"
             alt="Experiences Background"
             fill
             unoptimized
+            priority
             className="object-cover object-center"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#050811]/85 via-[#050811] to-[#050811]" />
-        </div>
+          <div className="absolute inset-0 bg-gradient-to-b from-black/75 via-black/50 to-black/80" />
 
-        <div className="relative z-10 max-w-7xl mx-auto text-center space-y-4">
-          <div className="inline-flex items-center gap-2 text-mint-400 text-xs font-bold uppercase tracking-[0.2em] bg-mint-500/10 px-4 py-1.5 rounded-full border border-mint-500/20">
-            <Flame className="w-4 h-4" />
-            <span>חוויות יוצאות דופן</span>
+          <div className="relative z-10 max-w-5xl mx-auto text-center space-y-5">
+            <div className="inline-flex items-center gap-2 text-white text-xs font-semibold tracking-wider bg-white/15 backdrop-blur-md px-4 py-1.5 rounded-full border border-white/25">
+              <Flame className="w-4 h-4 shrink-0" />
+              <span>חוויות יוצאות דופן</span>
+            </div>
+
+            <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-semibold text-white tracking-tight leading-[1.1]">
+              מסעות שנבנים סביב התשוקות שלך
+            </h1>
+
+            <p className="text-white/90 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
+              אנחנו לא מוכרים חבילות תיירות גנריות. כל חוויה מתוכננת על ידי סוכני ה-AI שלנו בדיוק לפי תחומי העניין שלך — מקולינריה ועד אקסטרים.
+            </p>
+
+            {/* Category Pills */}
+            <div className="snap-strip no-scrollbar sm:flex sm:flex-wrap sm:overflow-visible items-center sm:justify-center gap-2.5 pt-3 pb-1">
+              {EXPERIENCE_TABS.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setSelectedCategory(tab.id)}
+                  className={`shrink-0 whitespace-nowrap min-h-[44px] px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all ${
+                    selectedCategory === tab.id
+                      ? "bg-white text-[#1C1917] shadow-lg"
+                      : "bg-white/15 hover:bg-white/25 text-white border border-white/25 backdrop-blur-md"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
           </div>
-
-          <h1 className="font-serif text-3xl sm:text-5xl lg:text-6xl font-bold text-white tracking-tight">
-            מסעות שנבנים סביב התשוקות שלך
-          </h1>
-
-          <p className="text-slate-300 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
-            אנחנו לא מוכרים חבילות תיירות גנריות. כל חוויה מתוכננת על ידי סוכני ה-AI שלנו בדיוק לפי תחומי העניין שלך — מקולינריה ועד אקסטרים.
-          </p>
-
-          {/* Category Pills */}
-          <div className="snap-strip no-scrollbar sm:flex sm:flex-wrap sm:overflow-visible items-center sm:justify-center gap-2.5 pt-4 sm:pt-6 pb-1">
-            {[
-              { id: "all", label: "כל החוויות" },
-              { id: "adventure", label: "🏄 אקסטרים והרפתקאות" },
-              { id: "wellness", label: "🧘 ספא, יוגה ושלווה" },
-              { id: "culinary", label: "🍷 גסטרונומיה ויין" },
-              { id: "nature", label: "🦁 טבע וספארי" },
-              { id: "culture", label: "🏛️ מורשת והיסטוריה" },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setSelectedCategory(tab.id)}
-                className={`shrink-0 whitespace-nowrap px-4 sm:px-5 py-2.5 rounded-full text-xs font-bold transition-all ${
-                  selectedCategory === tab.id
-                    ? "btn-mint shadow-lg shadow-mint-500/20 sm:scale-105"
-                    : "bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10"
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Main Experience Cards */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-12 lg:px-16 py-10 sm:py-14 space-y-10 sm:space-y-12">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8">
+        </section>
+      }
+    >
+      <div dir="rtl" className="space-y-10 sm:space-y-14 min-w-0">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
           {filtered.map((item) => (
-            <div
+            <article
               key={item.id}
-              className="wanderlust-glass-card rounded-3xl overflow-hidden border border-white/15 hover:border-mint-500/30 transition-all flex flex-col justify-between group"
+              className="editorial-card rounded-3xl overflow-hidden transition-all duration-300 flex flex-col justify-between group min-w-0"
             >
               {/* Image with overlay */}
-              <div className="relative h-56 sm:h-72 w-full overflow-hidden">
+              <div className="relative h-60 sm:h-72 w-full overflow-hidden">
                 <Image
                   src={item.image}
                   alt={item.title}
@@ -212,93 +213,96 @@ export default function ExperiencesPage() {
                   unoptimized
                   className="object-cover group-hover:scale-105 transition-transform duration-700"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#050811] via-black/30 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
 
                 {/* Rating Badge */}
-                <div className="absolute top-4 left-4 bg-black/60 backdrop-blur-md px-3 py-1 rounded-full border border-white/15 flex items-center gap-1.5 text-xs font-bold text-white">
-                  <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+                <div
+                  dir="ltr"
+                  className="absolute top-4 end-4 bg-black/60 backdrop-blur-md px-3 py-1 rounded-full border border-white/20 flex items-center gap-1.5 text-xs font-semibold text-white tabular-nums"
+                >
+                  <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400 shrink-0" />
                   <span>{item.rating}</span>
                 </div>
 
                 {/* Duration & Group size badges */}
-                <div className="absolute bottom-4 right-4 flex flex-wrap gap-2 text-xs">
-                  <div className="bg-black/60 backdrop-blur-md px-2.5 py-1 rounded-lg border border-white/15 flex items-center gap-1.5 text-slate-200">
-                    <Clock className="w-3.5 h-3.5 text-mint-400" />
+                <div className="absolute bottom-4 start-4 end-4 flex flex-wrap gap-2 text-xs">
+                  <div className="bg-black/60 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/20 flex items-center gap-1.5 text-white tabular-nums">
+                    <Clock className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
                     <span>{item.duration}</span>
                   </div>
-                  <div className="bg-black/60 backdrop-blur-md px-2.5 py-1 rounded-lg border border-white/15 flex items-center gap-1.5 text-slate-200">
-                    <Users className="w-3.5 h-3.5 text-mint-400" />
+                  <div className="bg-black/60 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/20 flex items-center gap-1.5 text-white">
+                    <Users className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
                     <span>{item.groupType}</span>
                   </div>
                 </div>
               </div>
 
               {/* Content Body */}
-              <div className="p-5 sm:p-8 space-y-5 sm:space-y-6 flex-1 flex flex-col justify-between">
+              <div className="p-5 sm:p-8 space-y-5 flex-1 flex flex-col justify-between">
                 <div className="space-y-4">
                   <div>
-                    <h3 className="font-serif text-xl sm:text-2xl font-bold text-white group-hover:text-mint-300 transition-colors">
+                    <h2 className="font-serif text-2xl font-semibold text-ink group-hover:text-brand transition-colors">
                       {item.title}
-                    </h3>
-                    <p className="text-xs sm:text-sm text-slate-300 mt-1 leading-relaxed">
+                    </h2>
+                    <p className="text-sm text-ink-muted mt-1.5 leading-relaxed">
                       {item.subtitle}
                     </p>
                   </div>
 
-                  {/* Golden Highlight Box */}
-                  <div className="bg-amber-500/10 border border-amber-500/20 rounded-2xl p-3 flex items-center gap-2.5 text-amber-300 text-xs font-semibold">
-                    <Sparkles className="w-4 h-4 shrink-0 text-amber-400" />
+                  {/* Warm Luxury Highlight Box */}
+                  <div className="bg-amber-500/10 dark:bg-amber-400/10 border border-amber-600/20 dark:border-amber-400/25 rounded-2xl p-3.5 flex items-start gap-2.5 text-luxury text-xs sm:text-sm font-semibold">
+                    <Sparkles className="w-4 h-4 shrink-0 mt-0.5" />
                     <span>{item.highlight}</span>
                   </div>
 
                   {/* Bullet points */}
                   <div className="space-y-2 pt-1">
                     {item.features.map((feat, idx) => (
-                      <div key={idx} className="flex items-center gap-2 text-xs text-slate-300">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-mint-400 shrink-0" />
+                      <div key={idx} className="flex items-center gap-2 text-xs sm:text-sm text-ink-muted">
+                        <CheckCircle2 className="w-4 h-4 text-brand shrink-0" />
                         <span>{feat}</span>
                       </div>
                     ))}
                   </div>
 
                   {/* Suggested Destinations */}
-                  <div className="pt-2 text-xs text-slate-400">
-                    <span className="font-bold text-white">יעדים מומלצים לחוויה זו: </span>
+                  <div className="pt-2 text-xs sm:text-sm text-ink-muted">
+                    <span className="font-semibold text-ink">יעדים מומלצים לחוויה זו: </span>
                     <span>{item.suggestedDestinations}</span>
                   </div>
                 </div>
 
                 {/* Plan Button */}
-                <div className="pt-5 sm:pt-6 border-t border-white/10">
+                <div className="pt-5 border-t border-hairline">
                   <button
                     type="button"
                     onClick={() => handlePlanExperience(item)}
-                    className="w-full btn-mint py-3.5 rounded-2xl text-xs font-bold flex items-center justify-center gap-2 group/btn shadow-lg"
+                    className="editorial-btn-primary w-full min-h-[44px] py-3.5 px-4 rounded-2xl text-sm font-semibold flex items-center justify-center gap-2 group/btn"
                   >
                     <span>תכנן חופשה בסגנון זה עם AI</span>
-                    <ArrowLeft className="w-4 h-4 group-hover/btn:-translate-x-1 transition-transform" />
+                    <ArrowLeft className="w-4 h-4 group-hover/btn:-translate-x-1 transition-transform shrink-0" />
                   </button>
                 </div>
               </div>
-            </div>
+            </article>
           ))}
         </div>
 
         {/* Quality Guarantee Strip */}
-        <section className="wanderlust-glass rounded-3xl p-6 sm:p-8 border border-white/15 text-center">
+        <section className="editorial-card rounded-3xl p-7 sm:p-10 text-center">
           <div className="max-w-3xl mx-auto space-y-4">
-            <ShieldCheck className="w-10 h-10 text-mint-400 mx-auto" />
-            <h3 className="font-serif text-xl sm:text-2xl font-bold text-white">
+            <div className="w-12 h-12 rounded-2xl bg-brand-soft text-brand border border-brand/20 flex items-center justify-center mx-auto">
+              <ShieldCheck className="w-6 h-6" />
+            </div>
+            <h3 className="font-serif text-2xl sm:text-3xl font-semibold text-ink">
               הבטחת החוויה המושלמת של Wanderlust
             </h3>
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            <p className="text-sm text-ink-muted leading-relaxed">
               כל חוויה שסוכני ה-AI שלנו ממליצים עליה נבדקת מול מאגרי דירוגים מאומתים, ביקורות בזמן אמת וקריטריוני בטיחות בינלאומיים מחמירים.
             </p>
           </div>
         </section>
-      </main>
-
-      <Footer />
-    </div>
+      </div>
+    </EditorialPageShell>
   );
 }

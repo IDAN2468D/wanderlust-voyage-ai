@@ -1,8 +1,8 @@
 "use client";
 
 import React from "react";
-import { MobileGlassDock } from "@/components/ui-v5/MobileGlassDock";
+import MobileEditorialDock from "@/components/ui-v6/MobileEditorialDock";
 
 export const MobileBottomNav: React.FC = () => {
-  return <MobileGlassDock />;
+  return <MobileEditorialDock />;
 };

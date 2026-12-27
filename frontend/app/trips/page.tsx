@@ -3,17 +3,12 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Navbar } from "@/components/Navbar";
-import { Footer } from "@/components/Footer";
 import {
   Calendar,
-  DollarSign,
   ArrowLeft,
   Sparkles,
   Plane,
   Building2,
-  CheckCircle2,
-  Clock,
   MapPin,
   ChevronDown,
   ChevronUp,
@@ -21,6 +16,7 @@ import {
 } from "lucide-react";
 import { useCurrency } from "@/context/CurrencyContext";
 import { BookingPaymentModal } from "@/components/BookingPaymentModal";
+import EditorialPageShell from "@/components/ui-v6/EditorialPageShell";
 
 interface SampleTrip {
   id: string;
@@ -144,166 +140,164 @@ export default function TripsPage() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-[#050811] text-white selection:bg-mint-400 selection:text-slate-950 font-sans" dir="rtl">
-      <Navbar />
+    <EditorialPageShell
+      eyebrow="תוכניות מסע בדוקות"
+      title="מסלולי דוגמה מומלצים למטיילים"
+      subtitle="קבלו השראה מתוכניות חופשה מושלמות שנבנו, תומחרו ואומתו בזמן אמת על ידי צוות 36+ מומחי הנסיעות שלנו. בלחיצה אחת תוכלו להתאים כל מסלול בדיוק לצרכיכם."
+      maxWidthClass="max-w-7xl"
+      backHref="/"
+      backLabel="חזרה לדף הבית"
+    >
+      <div className="space-y-6 sm:space-y-8">
+        {TRIPS_DATA.map((trip) => {
+          const isExpanded = expandedTripId === trip.id;
 
-      {/* Hero Banner */}
-      <section className="relative py-12 sm:py-20 px-4 sm:px-12 lg:px-16 overflow-hidden border-b border-white/10">
-        <div className="absolute inset-0 z-0 opacity-20">
-          <Image
-            src="/images/santorini.jpg"
-            alt="Trips Background"
-            fill
-            unoptimized
-            className="object-cover object-center"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#050811]/85 via-[#050811] to-[#050811]" />
-        </div>
-
-        <div className="relative z-10 max-w-7xl mx-auto text-center space-y-4">
-          <div className="inline-flex items-center gap-2 text-mint-400 text-xs font-bold uppercase tracking-[0.2em] bg-mint-500/10 px-4 py-1.5 rounded-full border border-mint-500/20">
-            <Sparkles className="w-4 h-4" />
-            <span>תוכניות מסע בדוקות</span>
-          </div>
-
-          <h1 className="font-serif text-3xl sm:text-5xl lg:text-6xl font-bold text-white tracking-tight">
-            מסלולי דוגמה מומלצים למטיילים
-          </h1>
-
-          <p className="text-slate-300 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
-            קבלו השראה מתוכניות חופשה מושלמות שנבנו, תומחרו ואומתו בזמן אמת על ידי צוות 32 מומחי הנסיעות שלנו. בלחיצה אחת תוכלו להתאים כל מסלול בדיוק לצרכיכם.
-          </p>
-        </div>
-      </section>
-
-      {/* Main Content Area */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-12 lg:px-16 py-10 sm:py-14 space-y-8 sm:space-y-10">
-        <div className="space-y-6 sm:space-y-8">
-          {TRIPS_DATA.map((trip) => {
-            const isExpanded = expandedTripId === trip.id;
-
-            return (
-              <div
-                key={trip.id}
-                className="wanderlust-glass-card rounded-3xl border border-white/15 overflow-hidden transition-all"
-              >
-                {/* Trip Header Row */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 p-4 sm:p-8 items-center">
-                  {/* Thumbnail Image */}
-                  <div className="lg:col-span-4 relative h-52 sm:h-56 rounded-2xl overflow-hidden border border-white/10">
-                    <Image
-                      src={trip.image}
-                      alt={trip.title}
-                      fill
-                      unoptimized
-                      className="object-cover"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
-                    <div className="absolute bottom-3 right-3 flex items-center gap-1.5 text-xs font-semibold text-white bg-black/60 px-2.5 py-1 rounded-lg backdrop-blur-md">
-                      <MapPin className="w-3.5 h-3.5 text-mint-400" />
-                      <span>{trip.destination}, {trip.country}</span>
-                    </div>
-                  </div>
-
-                  {/* Trip Summary Details */}
-                  <div className="lg:col-span-5 space-y-3">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="px-2.5 py-0.5 rounded-full bg-mint-500/20 text-mint-300 border border-mint-500/30 text-[11px] font-bold">
-                        {trip.style}
-                      </span>
-                      <span className="text-xs text-slate-400 flex items-center gap-1">
-                        <Calendar className="w-3 h-3 text-slate-400" />
-                        {trip.days} ימים מלאים
-                      </span>
-                    </div>
-
-                    <h3 className="font-serif text-xl sm:text-2xl font-bold text-white">
-                      {trip.title}
-                    </h3>
-
-                    {/* Financial Estimations Strip */}
-                    <div className="grid grid-cols-3 gap-2 pt-2 text-xs">
-                      <div className="bg-white/5 p-2.5 rounded-xl border border-white/10">
-                        <span className="text-[10px] text-slate-400 block">תקציב כולל</span>
-                        <span className="font-bold text-mint-400 text-xs sm:text-sm">{formatPrice(trip.totalBudget)}</span>
-                      </div>
-                      <div className="bg-white/5 p-2.5 rounded-xl border border-white/10">
-                        <span className="text-[10px] text-slate-400 flex items-center gap-1">
-                          <Plane className="w-3 h-3 text-slate-400 shrink-0" /> טיסות
-                        </span>
-                        <span className="font-semibold text-white text-xs">{formatPrice(trip.flightEst)}</span>
-                      </div>
-                      <div className="bg-white/5 p-2.5 rounded-xl border border-white/10">
-                        <span className="text-[10px] text-slate-400 flex items-center gap-1">
-                          <Building2 className="w-3 h-3 text-slate-400 shrink-0" /> מלונות
-                        </span>
-                        <span className="font-semibold text-white text-xs">{formatPrice(trip.hotelEst)}</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Actions Column */}
-                  <div className="lg:col-span-3 flex flex-col gap-2.5 justify-center">
-                    <button
-                      type="button"
-                      onClick={() => setBookingTrip(trip)}
-                      className="btn-mint w-full py-3 rounded-2xl text-xs font-bold flex items-center justify-center gap-2 shadow-lg group"
-                    >
-                      <CreditCard className="w-3.5 h-3.5" />
-                      <span>הזמן עכשיו ({formatPrice(trip.totalBudget)})</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleCustomizeTrip(trip)}
-                      className="w-full py-2.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold text-white flex items-center justify-center gap-2 transition"
-                    >
-                      <span>התאם מסלול זה עבורי</span>
-                      <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-1 transition-transform" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => toggleExpand(trip.id)}
-                      className="w-full py-2.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-semibold text-slate-300 flex items-center justify-center gap-1.5 transition"
-                    >
-                      <span>{isExpanded ? "הסתר פירוט יומי" : "צפה בתוכנית יום-אחר-יום"}</span>
-                      {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                    </button>
+          return (
+            <article
+              key={trip.id}
+              className="editorial-card rounded-3xl overflow-hidden transition-all"
+            >
+              {/* Trip Header Row */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-7 p-4 sm:p-7 items-center">
+                {/* Thumbnail Image */}
+                <div className="lg:col-span-4 relative h-52 sm:h-60 rounded-2xl overflow-hidden border border-hairline">
+                  <Image
+                    src={trip.image}
+                    alt={trip.title}
+                    fill
+                    unoptimized
+                    className="object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
+                  <div className="absolute bottom-3 start-3 flex items-center gap-1.5 text-xs font-semibold text-white bg-black/55 px-3 py-1.5 rounded-full backdrop-blur-md">
+                    <MapPin className="w-3.5 h-3.5 text-teal-300 shrink-0" />
+                    <span>
+                      {trip.destination}, {trip.country}
+                    </span>
                   </div>
                 </div>
 
-                {/* Day by Day Accordion / Itinerary expansion */}
-                {isExpanded && (
-                  <div className="border-t border-white/10 bg-black/30 p-6 sm:p-8 animate-fade-in space-y-4">
-                    <h4 className="font-serif text-lg font-bold text-white flex items-center gap-2">
-                      <Sparkles className="w-4 h-4 text-mint-400" />
-                      <span>תוכנית יומית מפורטת</span>
-                    </h4>
+                {/* Trip Summary Details */}
+                <div className="lg:col-span-5 space-y-3.5 text-start">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="editorial-pill px-3 py-1 rounded-full bg-brand-soft text-brand border border-brand/20 text-[11px] font-bold">
+                      {trip.style}
+                    </span>
+                    <span className="text-xs text-ink-muted flex items-center gap-1.5 tabular-nums">
+                      <Calendar className="w-3.5 h-3.5 text-ink-subtle shrink-0" />
+                      <span>{trip.days} ימים מלאים</span>
+                    </span>
+                  </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                      {trip.itineraryDays.map((item) => (
-                        <div
-                          key={item.day}
-                          className="bg-white/5 p-3.5 rounded-2xl border border-white/10 flex items-start gap-3"
-                        >
-                          <div className="w-7 h-7 rounded-xl bg-mint-500/20 border border-mint-500/30 text-mint-300 flex items-center justify-center text-xs font-bold shrink-0">
-                            {item.day}
-                          </div>
-                          <div className="space-y-1">
-                            <h5 className="font-bold text-xs text-white">{item.title}</h5>
-                            <p className="text-[11px] text-slate-300 leading-relaxed">{item.desc}</p>
-                          </div>
-                        </div>
-                      ))}
+                  <h2 className="font-serif text-xl sm:text-2xl font-bold text-ink leading-snug">
+                    {trip.title}
+                  </h2>
+
+                  {/* Financial Estimations Strip */}
+                  <div className="grid grid-cols-3 gap-2 sm:gap-2.5 pt-1 text-xs">
+                    <div className="bg-elevated p-2.5 sm:p-3 rounded-2xl border border-hairline">
+                      <span className="text-[10px] text-ink-subtle block mb-0.5">תקציב כולל</span>
+                      <span
+                        className="font-bold text-brand text-xs sm:text-sm tabular-nums inline-block"
+                        dir="ltr"
+                      >
+                        {formatPrice(trip.totalBudget)}
+                      </span>
+                    </div>
+                    <div className="bg-elevated p-2.5 sm:p-3 rounded-2xl border border-hairline">
+                      <span className="text-[10px] text-ink-subtle flex items-center gap-1 mb-0.5">
+                        <Plane className="w-3 h-3 text-ink-subtle shrink-0" />
+                        <span>טיסות</span>
+                      </span>
+                      <span
+                        className="font-semibold text-ink text-xs sm:text-sm tabular-nums inline-block"
+                        dir="ltr"
+                      >
+                        {formatPrice(trip.flightEst)}
+                      </span>
+                    </div>
+                    <div className="bg-elevated p-2.5 sm:p-3 rounded-2xl border border-hairline">
+                      <span className="text-[10px] text-ink-subtle flex items-center gap-1 mb-0.5">
+                        <Building2 className="w-3 h-3 text-ink-subtle shrink-0" />
+                        <span>מלונות</span>
+                      </span>
+                      <span
+                        className="font-semibold text-ink text-xs sm:text-sm tabular-nums inline-block"
+                        dir="ltr"
+                      >
+                        {formatPrice(trip.hotelEst)}
+                      </span>
                     </div>
                   </div>
-                )}
+                </div>
+
+                {/* Actions Column */}
+                <div className="lg:col-span-3 flex flex-col gap-2.5 justify-center">
+                  <button
+                    type="button"
+                    onClick={() => setBookingTrip(trip)}
+                    className="editorial-btn-primary w-full min-h-[44px] py-3 px-4 rounded-2xl bg-brand hover:bg-brand-hover text-white dark:text-slate-950 text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer"
+                  >
+                    <CreditCard className="w-4 h-4 shrink-0" />
+                    <span>
+                      הזמן עכשיו (<span dir="ltr" className="tabular-nums">{formatPrice(trip.totalBudget)}</span>)
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleCustomizeTrip(trip)}
+                    className="w-full min-h-[44px] py-2.5 px-4 rounded-2xl bg-elevated hover:bg-brand-soft border border-hairline hover:border-brand/30 text-xs font-bold text-ink flex items-center justify-center gap-2 transition group cursor-pointer"
+                  >
+                    <span>התאם מסלול זה עבורי</span>
+                    <ArrowLeft className="w-3.5 h-3.5 text-brand group-hover:-translate-x-1 transition-transform rtl:rotate-0 ltr:rotate-180" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => toggleExpand(trip.id)}
+                    className="w-full min-h-[44px] py-2.5 px-4 rounded-2xl bg-transparent hover:bg-elevated border border-hairline text-xs font-semibold text-ink-muted hover:text-ink flex items-center justify-center gap-1.5 transition cursor-pointer"
+                  >
+                    <span>{isExpanded ? "הסתר פירוט יומי" : "צפה בתוכנית יום-אחר-יום"}</span>
+                    {isExpanded ? (
+                      <ChevronUp className="w-4 h-4 shrink-0" />
+                    ) : (
+                      <ChevronDown className="w-4 h-4 shrink-0" />
+                    )}
+                  </button>
+                </div>
               </div>
-            );
-          })}
-        </div>
-      </main>
+
+              {/* Day by Day Accordion / Itinerary expansion */}
+              {isExpanded && (
+                <div className="border-t border-hairline bg-elevated/60 p-5 sm:p-7 animate-fade-in space-y-4 text-start">
+                  <h3 className="font-serif text-lg font-bold text-ink flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-brand shrink-0" />
+                    <span>תוכנית יומית מפורטת</span>
+                  </h3>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 pt-1">
+                    {trip.itineraryDays.map((item) => (
+                      <div
+                        key={item.day}
+                        className="bg-surface p-3.5 sm:p-4 rounded-2xl border border-hairline flex items-start gap-3"
+                      >
+                        <div className="w-8 h-8 rounded-xl bg-brand-soft border border-brand/20 text-brand flex items-center justify-center text-xs font-bold shrink-0 tabular-nums">
+                          {item.day}
+                        </div>
+                        <div className="space-y-1 min-w-0">
+                          <h4 className="font-bold text-sm text-ink leading-snug">{item.title}</h4>
+                          <p className="text-xs text-ink-muted leading-relaxed">{item.desc}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </article>
+          );
+        })}
+      </div>
 
       {/* Booking and Secure Payment Modal */}
       <BookingPaymentModal
@@ -322,8 +316,6 @@ export default function TripsPage() {
             : null
         }
       />
-
-      <Footer />
-    </div>
+    </EditorialPageShell>
   );
 }

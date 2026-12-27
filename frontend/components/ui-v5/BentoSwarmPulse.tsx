@@ -57,21 +57,21 @@ export const BentoSwarmPulse: React.FC<BentoSwarmPulseProps> = ({
   const shortSession = sessionId ? sessionId.slice(0, 8) : null;
 
   return (
-    <div dir={dir} className={`bento-tile rounded-2xl p-4 flex flex-col justify-between min-w-0 h-full ${className}`}>
+    <div dir={dir} className={`editorial-card p-4 flex flex-col justify-between min-w-0 h-full ${className}`}>
       <div className="flex items-center justify-between gap-2 mb-2.5">
-        <div className="flex items-center gap-1.5 text-xs font-bold text-slate-200 min-w-0">
+        <div className="flex items-center gap-1.5 text-xs font-bold text-ink min-w-0">
           <span
             className={`w-2 h-2 rounded-full shrink-0 ${
               isStreaming
-                ? "bg-[#2DD4BF] animate-pulse motion-reduce:animate-none shadow-[0_0_8px_#2DD4BF]"
-                : "bg-[#10B981]"
+                ? "bg-brand animate-pulse motion-reduce:animate-none"
+                : "bg-emerald-600 dark:bg-emerald-400"
             }`}
           />
           <span className="truncate">{t("דופק סוכני AI", "AI Swarm Pulse")}</span>
         </div>
         <span
           dir="ltr"
-          className="tabular-nums text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-[#5EEAD4] shrink-0"
+          className="tabular-nums text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-soft border border-brand/25 text-brand shrink-0"
         >
           {completedCount}/{SWARM_AGENTS.length}
         </span>
@@ -83,16 +83,16 @@ export const BentoSwarmPulse: React.FC<BentoSwarmPulseProps> = ({
           return (
             <span
               key={agent.id}
-              className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-semibold border transition-opacity transform-gpu ${
+              className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-semibold border transition-colors ${
                 isAgentActive
-                  ? "bg-[#2DD4BF]/15 border-[#2DD4BF]/40 text-[#5EEAD4]"
-                  : "bg-emerald-500/10 border-emerald-500/20 text-emerald-200"
+                  ? "bg-brand-soft border-brand/40 text-brand"
+                  : "bg-emerald-500/10 border-emerald-500/25 text-emerald-800 dark:text-emerald-200"
               }`}
             >
               {isAgentActive ? (
-                <span className="w-1.5 h-1.5 rounded-full bg-[#2DD4BF] animate-pulse motion-reduce:animate-none" />
+                <span className="w-1.5 h-1.5 rounded-full bg-brand animate-pulse motion-reduce:animate-none" />
               ) : (
-                <Check className="w-2.5 h-2.5 text-[#10B981] shrink-0" />
+                <Check className="w-2.5 h-2.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
               )}
               <span>{t(agent.he, agent.en)}</span>
             </span>
@@ -100,24 +100,24 @@ export const BentoSwarmPulse: React.FC<BentoSwarmPulseProps> = ({
         })}
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-white/10 text-[10px]">
+      <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-hairline text-[10px]">
         {qualityScore !== null && (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#EAB308]/15 border border-[#EAB308]/30 text-[#F5D08A] font-bold">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/25 text-luxury font-bold">
             <ShieldCheck className="w-3 h-3 shrink-0" />
             <span dir="ltr" className="tabular-nums">{qualityScore}/100</span>
           </span>
         )}
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-slate-300 font-medium">
-          <Users className="w-3 h-3 text-slate-400 shrink-0" />
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-elevated border border-hairline text-ink-muted font-medium">
+          <Users className="w-3 h-3 text-ink-subtle shrink-0" />
           <span dir="ltr" className="tabular-nums">{travelers}</span>
         </span>
         {shortSession && (
           <span
             dir="ltr"
-            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-slate-400 font-mono ms-auto"
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-elevated border border-hairline text-ink-subtle font-mono ms-auto"
             title={sessionId}
           >
-            <Activity className="w-2.5 h-2.5 text-[#2DD4BF]" />
+            <Activity className="w-2.5 h-2.5 text-brand" />
             <span>{shortSession}</span>
           </span>
         )}

@@ -536,15 +536,17 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md animate-fade-in overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6 bg-black/60 dark:bg-black/80 backdrop-blur-md animate-fade-in overflow-y-auto"
       dir="rtl"
     >
-      <div className="relative w-full max-w-5xl wanderlust-glass rounded-2xl sm:rounded-3xl border border-white/20 shadow-2xl p-4 sm:p-8 text-white max-h-[92dvh] overflow-y-auto bg-[#0a101b]/95 my-auto">
+      <div className="relative w-full max-w-5xl bg-surface rounded-t-3xl sm:rounded-3xl border border-hairline shadow-2xl p-4 sm:p-8 pb-safe text-ink max-h-[92dvh] overflow-y-auto my-0 sm:my-auto">
+        {/* Mobile grab handle */}
+        <div className="sm:hidden w-10 h-1 rounded-full bg-hairline-strong mx-auto mb-3" />
         {/* Close Button */}
         <button
           type="button"
           onClick={handleResetAndClose}
-          className="absolute top-4 left-4 sm:top-5 sm:left-5 p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white transition shadow-sm z-20"
+          className="absolute top-4 end-4 sm:top-5 sm:end-5 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full bg-elevated hover:bg-canvas border border-hairline text-ink-muted hover:text-ink transition shadow-sm z-20"
           aria-label="סגור חלון"
         >
           <X className="w-5 h-5" />
@@ -554,41 +556,41 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
           /* ================= SUCCESS BOARDING PASS CONFIRMATION SCREEN ================= */
           <div className="text-center py-6 space-y-6 animate-fade-in max-w-2xl mx-auto">
             <div className="relative w-20 h-20 mx-auto">
-              <div className="absolute inset-0 rounded-full bg-emerald-500/20 blur-xl animate-pulse" />
-              <div className="relative w-20 h-20 rounded-full bg-gradient-to-tr from-emerald-600/30 to-mint-400/20 border-2 border-emerald-400/60 text-emerald-400 flex items-center justify-center shadow-2xl shadow-emerald-500/30">
+              <div className="absolute inset-0 rounded-full bg-emerald-500/20 blur-xl animate-pulse motion-reduce:animate-none" />
+              <div className="relative w-20 h-20 rounded-full bg-emerald-500/15 border-2 border-emerald-500/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shadow-lg">
                 <CheckCircle2 className="w-10 h-10" />
               </div>
             </div>
 
             <div className="space-y-2">
-              <span className="inline-flex items-center gap-1.5 text-xs px-3.5 py-1.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold tracking-wide">
+              <span className="inline-flex items-center gap-1.5 text-xs px-3.5 py-1.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 font-bold tracking-wide">
                 <ShieldCheck className="w-4 h-4" />
                 אישור הזמנה ותשלום מאומת • כרטיסים הונפקו
               </span>
-              <h2 className="text-2xl sm:text-3xl font-serif font-bold text-white">
+              <h2 className="text-2xl sm:text-3xl font-serif font-bold text-ink">
                 החופשה שלך ל-{tripDetails.destination} שוריינה בהצלחה!
               </h2>
-              <p className="text-xs sm:text-sm text-slate-300 max-w-md mx-auto leading-relaxed">
+              <p className="text-xs sm:text-sm text-ink-muted max-w-md mx-auto leading-relaxed">
                 שובר הנופש המלא, כרטיסי העלייה למטוס ופרטי המלון נשלחו ישירות לתיבת הדואר שלך:{" "}
-                <strong className="text-mint-300 font-mono underline block mt-1 text-sm" dir="ltr">
+                <strong className="text-brand font-mono underline block mt-1 text-sm" dir="ltr">
                   {customerEmail || user?.email || "האימייל שהזנת"}
                 </strong>
               </p>
             </div>
 
             {/* Official Boarding Pass Ticket Card */}
-            <div className="bg-gradient-to-b from-white/[0.08] to-black/50 border border-white/20 rounded-3xl p-6 text-right space-y-4 shadow-2xl relative overflow-hidden">
-              <div className="flex justify-between items-center pb-3 border-b border-white/10">
+            <div className="bg-elevated border border-hairline rounded-3xl p-6 text-start space-y-4 shadow-sm relative overflow-hidden">
+              <div className="flex justify-between items-center pb-3 border-b border-hairline">
                 <div>
-                  <span className="text-[11px] text-slate-400 block">מספר סימוכין בינלאומי:</span>
+                  <span className="text-[11px] text-ink-subtle block">מספר סימוכין בינלאומי:</span>
                   <div className="flex items-center gap-2 mt-0.5">
-                    <span className="font-mono font-black text-mint-300 text-lg tracking-wider">
+                    <span dir="ltr" className="font-mono tabular-nums font-black text-brand text-lg tracking-wider">
                       {bookingRef}
                     </span>
                     <button
                       type="button"
                       onClick={handleCopyRef}
-                      className="p-1 rounded bg-white/10 hover:bg-white/20 text-slate-300 text-[10px] flex items-center gap-1 transition"
+                      className="px-2 py-1 rounded bg-surface hover:bg-canvas border border-hairline text-ink-muted text-[10px] flex items-center gap-1 transition"
                     >
                       <Copy className="w-3 h-3" />
                       <span>{copiedRef ? "הועתק!" : "העתק"}</span>
@@ -596,10 +598,10 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
                   </div>
                 </div>
 
-                <div className="text-left">
-                  <span className="text-[11px] text-slate-400 block">סטטוס כרטיס:</span>
-                  <span className="text-xs font-bold text-emerald-400 flex items-center gap-1 justify-end mt-0.5">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                <div className="text-end">
+                  <span className="text-[11px] text-ink-subtle block">סטטוס כרטיס:</span>
+                  <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-1 justify-end mt-0.5">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse motion-reduce:animate-none" />
                     מאושר ומסונכרן
                   </span>
                 </div>
@@ -607,22 +609,22 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
 
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs py-1">
                 <div>
-                  <span className="text-slate-400 block text-[11px]">יעד הטיול:</span>
-                  <span className="font-bold text-white text-sm">{tripDetails.destination}</span>
+                  <span className="text-ink-subtle block text-[11px]">יעד הטיול:</span>
+                  <span className="font-bold text-ink text-sm">{tripDetails.destination}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[11px]">משך החופשה:</span>
-                  <span className="font-bold text-white text-sm">{tripDetails.durationDays} ימים מלאים</span>
+                  <span className="text-ink-subtle block text-[11px]">משך החופשה:</span>
+                  <span className="font-bold text-ink text-sm"><span dir="ltr" className="tabular-nums">{tripDetails.durationDays}</span> ימים מלאים</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[11px]">שם הנוסע הראשי:</span>
-                  <span className="font-bold text-white text-sm">{customerName || cardHolder}</span>
+                  <span className="text-ink-subtle block text-[11px]">שם הנוסע הראשי:</span>
+                  <span className="font-bold text-ink text-sm">{customerName || cardHolder}</span>
                 </div>
               </div>
 
-              <div className="flex justify-between items-center pt-3 border-t border-white/10 text-xs">
-                <span className="text-slate-300">אמצעי תשלום:</span>
-                <span className="font-semibold text-white">
+              <div className="flex justify-between items-center pt-3 border-t border-hairline text-xs">
+                <span className="text-ink-muted">אמצעי תשלום:</span>
+                <span className="font-semibold text-ink">
                   {paymentMethod === "card"
                     ? `כרטיס אשראי (${cardNumber.slice(-4) ? `•••• ${cardNumber.slice(-4)}` : "סליקה מאובטחת"})`
                     : paymentMethod === "apple_pay"
@@ -635,8 +637,8 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
               </div>
 
               <div className="flex justify-between items-center pt-2 text-sm font-bold">
-                <span className="text-white">סה״כ שחויב:</span>
-                <span className="text-2xl font-black text-mint-400 font-heading">
+                <span className="text-ink">סה״כ שחויב:</span>
+                <span dir="ltr" className="tabular-nums text-2xl font-black text-brand">
                   {formatRaw(totalInSelectedCurrency, true)}
                 </span>
               </div>
@@ -647,18 +649,18 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
               <button
                 type="button"
                 onClick={handleDownloadIcs}
-                className="px-5 py-3 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-bold flex items-center gap-2 transition shadow-md"
+                className="min-h-[44px] px-5 py-3 rounded-2xl bg-elevated hover:bg-canvas border border-hairline text-ink text-xs font-bold flex items-center gap-2 transition shadow-sm"
               >
-                <Download className="w-4 h-4 text-mint-400" />
-                <span>הורד קובץ יומן (.ics)</span>
+                <Download className="w-4 h-4 text-brand" />
+                <span>הורד קובץ יומן (<span dir="ltr">.ics</span>)</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleShareWhatsApp}
-                className="px-5 py-3 rounded-2xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/30 text-emerald-300 text-xs font-bold flex items-center gap-2 transition shadow-md"
+                className="min-h-[44px] px-5 py-3 rounded-2xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 text-emerald-800 dark:text-emerald-300 text-xs font-bold flex items-center gap-2 transition"
               >
-                <Share2 className="w-4 h-4 text-emerald-400" />
+                <Share2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                 <span>שתף שובר ב-WhatsApp</span>
               </button>
 
@@ -674,20 +676,20 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
                   });
                   setVaultSaved(true);
                 }}
-                className={`px-5 py-3 rounded-2xl border text-xs font-bold flex items-center gap-2 transition shadow-md ${
+                className={`min-h-[44px] px-5 py-3 rounded-2xl border text-xs font-bold flex items-center gap-2 transition ${
                   vaultSaved
-                    ? "bg-mint-500/20 border-mint-400 text-mint-200"
-                    : "bg-indigo-600/20 hover:bg-indigo-600/30 border-indigo-500/30 text-indigo-200"
+                    ? "bg-brand-soft border-brand text-brand"
+                    : "bg-indigo-500/10 hover:bg-indigo-500/20 border-indigo-500/25 text-indigo-800 dark:text-indigo-200"
                 }`}
               >
-                <Lock className="w-4 h-4 text-mint-400" />
+                <Lock className="w-4 h-4 text-brand" />
                 <span>{vaultSaved ? "נשמר בכספת האופליין ✓" : "שמור לכספת אופליין (Offline Vault)"}</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="px-4 py-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 text-xs font-medium flex items-center gap-1.5 transition"
+                className="min-h-[44px] px-4 py-3 rounded-2xl bg-elevated hover:bg-canvas border border-hairline text-ink-muted hover:text-ink text-xs font-medium flex items-center gap-1.5 transition"
               >
                 <Printer className="w-4 h-4" />
                 <span>הדפס אישור</span>
@@ -696,7 +698,7 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
               <button
                 type="button"
                 onClick={handleResetAndClose}
-                className="btn-mint px-7 py-3 rounded-2xl text-xs font-black shadow-xl"
+                className="editorial-btn-primary min-h-[44px] px-7 py-3 rounded-2xl text-xs font-bold"
               >
                 סגור וחזור לאתר
               </button>
@@ -706,13 +708,13 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
           /* ================= 2-COLUMN CHECKOUT COCKPIT ================= */
           <div className="space-y-5">
             {/* Modal Header Bar */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-white/10 pb-4 pl-10 text-right gap-2">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-hairline pb-4 pe-12 text-start gap-2">
               <div>
-                <div className="inline-flex items-center gap-2 text-xs font-bold text-mint-400 mb-1">
-                  <ShieldCheck className="w-4 h-4 text-mint-400" />
+                <div className="inline-flex items-center gap-2 text-xs font-bold text-brand mb-1">
+                  <ShieldCheck className="w-4 h-4 text-brand" />
                   <span>סליקה מאובטחת בתקן PCI-DSS Level 1 • הצפנת SSL 256-Bit</span>
                 </div>
-                <h2 className="text-xl sm:text-2xl font-serif font-bold text-white tracking-tight">
+                <h2 className="text-xl sm:text-2xl font-serif font-bold text-ink tracking-tight">
                   אישור הזמנה ותשלום מאובטח • {tripDetails.destination}
                 </h2>
               </div>
@@ -721,9 +723,9 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
               <button
                 type="button"
                 onClick={handleFillDemoData}
-                className="self-start sm:self-auto px-3.5 py-1.5 rounded-full bg-mint-500/15 hover:bg-mint-500/25 border border-mint-400/40 text-mint-300 text-xs font-bold flex items-center gap-1.5 transition shadow-sm"
+                className="self-start sm:self-auto min-h-[40px] px-3.5 py-1.5 rounded-full bg-brand-soft hover:bg-brand/15 border border-brand/30 text-brand text-xs font-bold flex items-center gap-1.5 transition"
               >
-                <Zap className="w-3.5 h-3.5 text-mint-400 fill-current" />
+                <Zap className="w-3.5 h-3.5 text-brand fill-current" />
                 <span>מלא פרטי דמו לבדיקה מהירה</span>
               </button>
             </div>
@@ -731,37 +733,37 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
             {/* Split 2-Column Grid */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               {/* ========================================================
-                  COLUMN 1 (lg:col-span-5): ORDER & PRICE BREAKDOWN (RIGHT IN RTL)
+                  COLUMN 1 (lg:col-span-5): ORDER & PRICE BREAKDOWN
               ======================================================== */}
-              <div className="lg:col-span-5 space-y-4 text-right">
+              <div className="lg:col-span-5 space-y-4 text-start">
                 {/* Destination Hero Card */}
-                <div className="relative rounded-2xl overflow-hidden border border-white/15 h-40 w-full shadow-lg">
+                <div className="relative rounded-2xl overflow-hidden border border-hairline h-40 w-full shadow-sm">
                   <img
                     src={destinationImage}
                     alt={tripDetails.destination}
                     className="w-full h-full object-cover"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0a101b] via-[#0a101b]/40 to-transparent" />
-                  <div className="absolute bottom-3.5 right-3.5 left-3.5 flex items-end justify-between">
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent" />
+                  <div className="absolute bottom-3.5 start-3.5 end-3.5 flex items-end justify-between">
                     <div>
-                      <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-mint-500/20 text-mint-300 font-bold border border-mint-500/30">
+                      <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-sm text-white font-bold border border-white/25">
                         חבילת נופש מאומתת
                       </span>
                       <h3 className="text-xl font-serif font-bold text-white mt-1">
                         {tripDetails.destination}
                       </h3>
                     </div>
-                    <span className="text-xs font-bold text-slate-200 bg-black/60 backdrop-blur-md px-3 py-1 rounded-xl border border-white/15 font-mono">
+                    <span dir="ltr" className="tabular-nums text-xs font-bold text-white bg-black/50 backdrop-blur-md px-3 py-1 rounded-xl border border-white/20 font-mono">
                       {tripDetails.durationDays} ימים
                     </span>
                   </div>
                 </div>
 
                 {/* Currency Switcher Buttons */}
-                <div className="p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2">
+                <div className="p-3.5 rounded-2xl bg-elevated border border-hairline space-y-2">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-slate-300">בחר מטבע לחיוב סופי:</span>
-                    <span className="text-mint-400 font-semibold text-[11px]">
+                    <span className="font-bold text-ink">בחר מטבע לחיוב סופי:</span>
+                    <span className="text-brand font-semibold text-[11px]">
                       {currencyConfig.flag} {currencyConfig.hebrewName} ({currencyConfig.label})
                     </span>
                   </div>
@@ -775,14 +777,14 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
                           key={code}
                           type="button"
                           onClick={() => setCurrency(code)}
-                          className={`py-2 px-3 rounded-xl border text-xs font-bold transition flex items-center justify-center gap-1.5 ${
+                          className={`min-h-[44px] py-2 px-3 rounded-xl border text-xs font-bold transition flex items-center justify-center gap-1.5 ${
                             isCurrent
-                              ? "bg-mint-500/25 text-mint-300 border-mint-400 shadow-md"
-                              : "bg-black/40 text-slate-300 border-white/10 hover:bg-white/10"
+                              ? "bg-brand text-white dark:text-[#042F2E] border-brand shadow-sm"
+                              : "bg-surface text-ink-muted border-hairline hover:border-hairline-strong hover:text-ink"
                           }`}
                         >
                           <span className="text-sm">{item.flag}</span>
-                          <span>{item.label}</span>
+                          <span dir="ltr">{item.label}</span>
                         </button>
                       );
                     })}
@@ -790,51 +792,51 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
                 </div>
 
                 {/* Itemized Price Breakdown */}
-                <div className="p-4 rounded-2xl bg-black/40 border border-white/10 space-y-2.5 text-xs shadow-inner">
-                  <div className="flex items-center justify-between text-slate-300">
+                <div className="p-4 rounded-2xl bg-elevated border border-hairline space-y-2.5 text-xs">
+                  <div className="flex items-center justify-between text-ink-muted">
                     <span className="flex items-center gap-2">
-                      <Plane className="w-4 h-4 text-cyan-400" />
+                      <Plane className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />
                       טיסות הלוך ושוב (כולל כבודה 23kg):
                     </span>
-                    <span className="font-bold text-white font-mono">{formatRaw(flightInSelected)}</span>
+                    <span dir="ltr" className="tabular-nums font-bold text-ink font-mono">{formatRaw(flightInSelected)}</span>
                   </div>
 
-                  <div className="flex items-center justify-between text-slate-300">
+                  <div className="flex items-center justify-between text-ink-muted">
                     <span className="flex items-center gap-2">
-                      <Building2 className="w-4 h-4 text-emerald-400" />
+                      <Building2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                       לינה במלון נבחר ({tripDetails.durationDays} לילות):
                     </span>
-                    <span className="font-bold text-white font-mono">{formatRaw(hotelInSelected)}</span>
+                    <span dir="ltr" className="tabular-nums font-bold text-ink font-mono">{formatRaw(hotelInSelected)}</span>
                   </div>
 
-                  <div className="flex items-center justify-between text-slate-300">
+                  <div className="flex items-center justify-between text-ink-muted">
                     <span className="flex items-center gap-2">
-                      <Sparkles className="w-4 h-4 text-amber-400" />
-                      דמי תיאום והזמנה (32 מומחים):
+                      <Sparkles className="w-4 h-4 text-luxury shrink-0" />
+                      דמי תיאום והזמנה (36+ מומחים):
                     </span>
-                    <span className="font-bold text-white font-mono">{formatRaw(feesInSelected)}</span>
+                    <span dir="ltr" className="tabular-nums font-bold text-ink font-mono">{formatRaw(feesInSelected)}</span>
                   </div>
 
-                  <div className="pt-3 border-t border-white/10 flex items-center justify-between text-sm font-bold">
-                    <span className="text-white">סה״כ לתשלום סופי:</span>
-                    <span className="text-2xl font-heading font-black text-mint-400">
+                  <div className="pt-3 border-t border-hairline flex items-center justify-between text-sm font-bold">
+                    <span className="text-ink">סה״כ לתשלום סופי:</span>
+                    <span dir="ltr" className="tabular-nums text-2xl font-black text-brand">
                       {formatRaw(totalInSelectedCurrency, true)}
                     </span>
                   </div>
                 </div>
 
                 {/* Guarantees Badges */}
-                <div className="p-3 rounded-2xl bg-white/[0.02] border border-white/5 space-y-1.5 text-[11px] text-slate-400">
-                  <div className="flex items-center gap-2 text-slate-300">
-                    <ShieldCheck className="w-3.5 h-3.5 text-mint-400 shrink-0" />
+                <div className="p-3.5 rounded-2xl bg-elevated/60 border border-hairline space-y-1.5 text-[11px] text-ink-muted">
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck className="w-3.5 h-3.5 text-brand shrink-0" />
                     <span>הבטחת מחיר מלאה ללא תוספות נסתרות</span>
                   </div>
-                  <div className="flex items-center gap-2 text-slate-300">
-                    <Clock className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                  <div className="flex items-center gap-2">
+                    <Clock className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" />
                     <span>ביטול חינם בכפוף למדיניות הספק עד 48 שעות לפני ההמראה</span>
                   </div>
-                  <div className="flex items-center gap-2 text-slate-300">
-                    <Phone className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                  <div className="flex items-center gap-2">
+                    <Phone className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                     <span>מוקד חירום ותמיכה קונסיירז' זמין 24/7 בעברית</span>
                   </div>
                 </div>
@@ -843,22 +845,22 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
               {/* ========================================================
                   COLUMN 2 (lg:col-span-7): PASSENGER DETAILS & PAYMENT INPUTS
               ======================================================== */}
-              <div className="lg:col-span-7 space-y-5 text-right">
-                {/* Section A: Passenger Information (Comfortable, Inviting Inputs) */}
-                <div className="p-4 sm:p-5 rounded-2xl bg-white/[0.04] border border-white/15 space-y-3.5 shadow-md">
+              <div className="lg:col-span-7 space-y-5 text-start">
+                {/* Section A: Passenger Information */}
+                <div className="p-4 sm:p-5 rounded-2xl bg-elevated/60 border border-hairline space-y-3.5">
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-xs font-bold text-mint-300">
-                      <User className="w-4 h-4 text-mint-400" />
+                    <div className="flex items-center gap-2 text-xs font-bold text-brand">
+                      <User className="w-4 h-4 text-brand" />
                       <span>פרטי הנוסע הראשי וקבלת הכרטיסים</span>
                     </div>
-                    <span className="text-[10px] text-slate-400">שדות חובה מסומנים ב-*</span>
+                    <span className="text-[10px] text-ink-subtle">שדות חובה מסומנים ב-*</span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {/* Full Name Input */}
                     <div className="space-y-1">
-                      <label className="block text-[11px] font-semibold text-slate-300 flex items-center justify-between">
-                        <span>שם מלא (באנגלית / דרכון) <span className="text-rose-400">*</span></span>
+                      <label className="block text-[11px] font-semibold text-ink-muted flex items-center justify-between">
+                        <span>שם מלא (באנגלית / דרכון) <span className="text-rose-600 dark:text-rose-400">*</span></span>
                       </label>
                       <div className="relative">
                         <input
@@ -876,33 +878,33 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
                           }}
                           onBlur={() => handleBlur("customerName", customerName)}
                           placeholder="ישראל ישראלי / ISRAEL ISRAELI"
-                          className={`w-full pl-9 pr-3.5 py-2.5 rounded-xl border text-white text-xs focus:outline-none transition ${
+                          className={`w-full min-h-[44px] ps-3.5 pe-9 py-2.5 rounded-xl bg-surface border text-ink text-xs placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-brand/30 transition ${
                             touched.customerName && errors.customerName
-                              ? "border-rose-500/80 bg-rose-950/20"
+                              ? "border-rose-500/80 bg-rose-500/5"
                               : touched.customerName && !errors.customerName
                               ? "border-emerald-500/60"
-                              : "border-white/15"
+                              : "border-hairline-strong"
                           }`}
                         />
-                        <div className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                        <div className="absolute end-3 top-1/2 -translate-y-1/2 pointer-events-none">
                           {touched.customerName && errors.customerName ? (
-                            <AlertCircle className="w-4 h-4 text-rose-400" />
+                            <AlertCircle className="w-4 h-4 text-rose-500" />
                           ) : touched.customerName && !errors.customerName ? (
-                            <Check className="w-4 h-4 text-emerald-400" />
+                            <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                           ) : (
-                            <User className="w-3.5 h-3.5 text-slate-500" />
+                            <User className="w-3.5 h-3.5 text-ink-subtle" />
                           )}
                         </div>
                       </div>
                       {touched.customerName && errors.customerName && (
-                        <p className="text-[10px] text-rose-400">{errors.customerName}</p>
+                        <p className="text-[10px] text-rose-600 dark:text-rose-400">{errors.customerName}</p>
                       )}
                     </div>
 
                     {/* Email Input */}
                     <div className="space-y-1">
-                      <label className="block text-[11px] font-semibold text-slate-300 flex items-center justify-between">
-                        <span>כתובת דואר אלקטרוני (אימייל) <span className="text-rose-400">*</span></span>
+                      <label className="block text-[11px] font-semibold text-ink-muted flex items-center justify-between">
+                        <span>כתובת דואר אלקטרוני (אימייל) <span className="text-rose-600 dark:text-rose-400">*</span></span>
                       </label>
                       <div className="relative">
                         <input
@@ -919,33 +921,33 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
                           }}
                           onBlur={() => handleBlur("customerEmail", customerEmail)}
                           placeholder="traveler@example.com"
-                          className={`w-full pl-9 pr-3.5 py-2.5 rounded-xl border text-white text-xs focus:outline-none transition ${
+                          className={`w-full min-h-[44px] ps-9 pe-3.5 py-2.5 rounded-xl bg-surface border text-ink text-xs placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-brand/30 transition ${
                             touched.customerEmail && errors.customerEmail
-                              ? "border-rose-500/80 bg-rose-950/20"
+                              ? "border-rose-500/80 bg-rose-500/5"
                               : touched.customerEmail && !errors.customerEmail
                               ? "border-emerald-500/60"
-                              : "border-white/15"
+                              : "border-hairline-strong"
                           }`}
                           dir="ltr"
                         />
-                        <div className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                        <div className="absolute end-3 top-1/2 -translate-y-1/2 pointer-events-none">
                           {touched.customerEmail && errors.customerEmail ? (
-                            <AlertCircle className="w-4 h-4 text-rose-400" />
+                            <AlertCircle className="w-4 h-4 text-rose-500" />
                           ) : touched.customerEmail && !errors.customerEmail ? (
-                            <Check className="w-4 h-4 text-emerald-400" />
+                            <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                           ) : (
-                            <Mail className="w-3.5 h-3.5 text-slate-500" />
+                            <Mail className="w-3.5 h-3.5 text-ink-subtle" />
                           )}
                         </div>
                       </div>
                       {touched.customerEmail && errors.customerEmail && (
-                        <p className="text-[10px] text-rose-400">{errors.customerEmail}</p>
+                        <p className="text-[10px] text-rose-600 dark:text-rose-400">{errors.customerEmail}</p>
                       )}
                     </div>
 
                     {/* Mobile Phone for Flight SMS Updates */}
                     <div className="space-y-1">
-                      <label className="block text-[11px] font-semibold text-slate-300">
+                      <label className="block text-[11px] font-semibold text-ink-muted">
                         <span>טלפון נייד לעדכוני שער וטיסה ב-SMS</span>
                       </label>
                       <div className="relative">
@@ -963,29 +965,29 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
                           }}
                           onBlur={() => handleBlur("customerPhone", customerPhone)}
                           placeholder="050-1234567"
-                          className={`w-full pl-9 pr-3.5 py-2.5 rounded-xl border text-white text-xs focus:outline-none transition ${
+                          className={`w-full min-h-[44px] ps-9 pe-3.5 py-2.5 rounded-xl bg-surface border text-ink text-xs tabular-nums placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-brand/30 transition ${
                             touched.customerPhone && errors.customerPhone
-                              ? "border-rose-500/80 bg-rose-950/20"
+                              ? "border-rose-500/80 bg-rose-500/5"
                               : touched.customerPhone && !errors.customerPhone
                               ? "border-emerald-500/60"
-                              : "border-white/15"
+                              : "border-hairline-strong"
                           }`}
                           dir="ltr"
                         />
-                        <div className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                          <Phone className="w-3.5 h-3.5 text-slate-500" />
+                        <div className="absolute end-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                          <Phone className="w-3.5 h-3.5 text-ink-subtle" />
                         </div>
                       </div>
                       {touched.customerPhone && errors.customerPhone && (
-                        <p className="text-[10px] text-rose-400">{errors.customerPhone}</p>
+                        <p className="text-[10px] text-rose-600 dark:text-rose-400">{errors.customerPhone}</p>
                       )}
                     </div>
 
-                    {/* Passport Number (Optional for Airline Check-in) */}
+                    {/* Passport Number (Optional) */}
                     <div className="space-y-1">
-                      <label className="block text-[11px] font-semibold text-slate-300 flex items-center justify-between">
+                      <label className="block text-[11px] font-semibold text-ink-muted flex items-center justify-between">
                         <span>מספר דרכון (לצ'ק-אין מוקדם בשדה)</span>
-                        <span className="text-[9px] text-slate-400">אופציונלי</span>
+                        <span className="text-[9px] text-ink-subtle">אופציונלי</span>
                       </label>
                       <div className="relative">
                         <input
@@ -993,11 +995,11 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
                           value={passportNumber}
                           onChange={(e) => setPassportNumber(e.target.value.toUpperCase())}
                           placeholder="IL1234567"
-                          className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-white/15 text-white text-xs font-mono uppercase focus:outline-none transition"
+                          className="w-full min-h-[44px] ps-9 pe-3.5 py-2.5 rounded-xl bg-surface border border-hairline-strong text-ink text-xs font-mono uppercase placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-brand/30 transition"
                           dir="ltr"
                         />
-                        <div className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                          <FileText className="w-3.5 h-3.5 text-slate-500" />
+                        <div className="absolute end-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                          <FileText className="w-3.5 h-3.5 text-ink-subtle" />
                         </div>
                       </div>
                     </div>
@@ -1006,63 +1008,59 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
 
                 {/* Section B: Payment Method Selection Tabs */}
                 <div className="space-y-3">
-                  <label className="block text-xs font-bold text-slate-300">
+                  <label className="block text-xs font-bold text-ink">
                     בחר אמצעי תשלום מועדף:
                   </label>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    {/* 1. Credit Card */}
                     <button
                       type="button"
                       onClick={() => setPaymentMethod("card")}
-                      className={`p-3 rounded-2xl border text-xs font-bold flex flex-col items-center justify-center gap-1.5 transition ${
+                      className={`min-h-[56px] p-3 rounded-2xl border text-xs font-bold flex flex-col items-center justify-center gap-1.5 transition ${
                         paymentMethod === "card"
-                          ? "bg-mint-500/25 text-mint-300 border-mint-400 shadow-lg shadow-mint-500/10 scale-[1.02]"
-                          : "bg-white/5 border-white/10 text-slate-400 hover:bg-white/10 hover:text-white"
+                          ? "bg-brand-soft text-brand border-brand shadow-sm"
+                          : "bg-elevated border-hairline text-ink-muted hover:border-hairline-strong hover:text-ink"
                       }`}
                     >
                       <CreditCard className="w-4 h-4" />
                       <span>כרטיס אשראי</span>
                     </button>
 
-                    {/* 2. Apple Pay */}
                     <button
                       type="button"
                       onClick={() => setPaymentMethod("apple_pay")}
-                      className={`p-3 rounded-2xl border text-xs font-bold flex flex-col items-center justify-center gap-1.5 transition ${
+                      className={`min-h-[56px] p-3 rounded-2xl border text-xs font-bold flex flex-col items-center justify-center gap-1.5 transition ${
                         paymentMethod === "apple_pay"
-                          ? "bg-white/20 border-white text-white shadow-md scale-[1.02]"
-                          : "bg-white/5 border-white/10 text-slate-400 hover:bg-white/10 hover:text-white"
+                          ? "bg-ink text-canvas border-ink shadow-sm"
+                          : "bg-elevated border-hairline text-ink-muted hover:border-hairline-strong hover:text-ink"
                       }`}
                     >
                       <span className="text-base leading-none"></span>
                       <span dir="ltr">Apple Pay</span>
                     </button>
 
-                    {/* 3. Google Pay */}
                     <button
                       type="button"
                       onClick={() => setPaymentMethod("google_pay")}
-                      className={`p-3 rounded-2xl border text-xs font-bold flex flex-col items-center justify-center gap-1.5 transition ${
+                      className={`min-h-[56px] p-3 rounded-2xl border text-xs font-bold flex flex-col items-center justify-center gap-1.5 transition ${
                         paymentMethod === "google_pay"
-                          ? "bg-blue-600/25 border-blue-400 text-white shadow-md scale-[1.02]"
-                          : "bg-white/5 border-white/10 text-slate-400 hover:bg-white/10 hover:text-white"
+                          ? "bg-blue-500/15 border-blue-500/50 text-blue-700 dark:text-blue-300 shadow-sm"
+                          : "bg-elevated border-hairline text-ink-muted hover:border-hairline-strong hover:text-ink"
                       }`}
                     >
                       <span className="text-xs font-black" dir="ltr">GPay</span>
                       <span dir="ltr">Google Pay</span>
                     </button>
 
-                    {/* 4. Bit */}
                     <button
                       type="button"
                       onClick={() => setPaymentMethod("bit")}
-                      className={`p-3 rounded-2xl border text-xs font-bold flex flex-col items-center justify-center gap-1.5 transition ${
+                      className={`min-h-[56px] p-3 rounded-2xl border text-xs font-bold flex flex-col items-center justify-center gap-1.5 transition ${
                         paymentMethod === "bit"
-                          ? "bg-cyan-600/30 border-cyan-400 text-cyan-300 shadow-md scale-[1.02]"
-                          : "bg-white/5 border-white/10 text-slate-400 hover:bg-white/10 hover:text-white"
+                          ? "bg-cyan-500/15 border-cyan-500/50 text-cyan-800 dark:text-cyan-300 shadow-sm"
+                          : "bg-elevated border-hairline text-ink-muted hover:border-hairline-strong hover:text-ink"
                       }`}
                     >
-                      <Zap className="w-4 h-4 text-cyan-400 fill-current" />
+                      <Zap className="w-4 h-4 text-cyan-600 dark:text-cyan-400 fill-current" />
                       <span>ביט bit</span>
                     </button>
                   </div>
@@ -1163,8 +1161,8 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
                     <div className="space-y-3 pt-1">
                       {/* Cardholder Name */}
                       <div className="space-y-1">
-                        <label className="block text-[11px] text-slate-300 font-semibold">
-                          שם מלא כפי שמופיע על גבי הכרטיס: <span className="text-rose-400">*</span>
+                        <label className="block text-[11px] text-ink-muted font-semibold">
+                          שם מלא כפי שמופיע על גבי הכרטיס: <span className="text-rose-600 dark:text-rose-400">*</span>
                         </label>
                         <div className="relative">
                           <input
@@ -1181,37 +1179,37 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
                             }}
                             onBlur={() => handleBlur("cardHolder", cardHolder)}
                             placeholder="ישראל ישראלי / ISRAEL ISRAELI"
-                            className={`w-full pl-9 pr-3.5 py-2.5 rounded-xl border text-white text-xs focus:outline-none transition ${
+                            className={`w-full min-h-[44px] ps-3.5 pe-9 py-2.5 rounded-xl bg-surface border text-ink text-xs placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-brand/30 transition ${
                               touched.cardHolder && errors.cardHolder
-                                ? "border-rose-500/80 bg-rose-950/20"
+                                ? "border-rose-500/80 bg-rose-500/5"
                                 : touched.cardHolder && !errors.cardHolder
                                 ? "border-emerald-500/60"
-                                : "border-white/15"
+                                : "border-hairline-strong"
                             }`}
                           />
-                          <div className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                          <div className="absolute end-3 top-1/2 -translate-y-1/2 pointer-events-none">
                             {touched.cardHolder && errors.cardHolder ? (
-                              <AlertCircle className="w-4 h-4 text-rose-400" />
+                              <AlertCircle className="w-4 h-4 text-rose-500" />
                             ) : touched.cardHolder && !errors.cardHolder ? (
-                              <Check className="w-4 h-4 text-emerald-400" />
+                              <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                             ) : (
-                              <User className="w-3.5 h-3.5 text-slate-500" />
+                              <User className="w-3.5 h-3.5 text-ink-subtle" />
                             )}
                           </div>
                         </div>
                         {touched.cardHolder && errors.cardHolder && (
-                          <p className="text-[10px] text-rose-400">{errors.cardHolder}</p>
+                          <p className="text-[10px] text-rose-600 dark:text-rose-400">{errors.cardHolder}</p>
                         )}
                       </div>
 
                       {/* Card Number */}
                       <div className="space-y-1">
                         <div className="flex items-center justify-between">
-                          <label className="text-[11px] text-slate-300 font-semibold">
-                            מספר כרטיס אשראי (16 ספרות): <span className="text-rose-400">*</span>
+                          <label className="text-[11px] text-ink-muted font-semibold">
+                            מספר כרטיס אשראי (16 ספרות): <span className="text-rose-600 dark:text-rose-400">*</span>
                           </label>
                           {cardBrand !== "generic" && (
-                            <span className="text-[10px] font-bold text-mint-400 uppercase bg-mint-500/10 px-2 py-0.5 rounded-md border border-mint-500/20">
+                            <span className="text-[10px] font-bold text-brand uppercase bg-brand-soft px-2 py-0.5 rounded-md border border-brand/25">
                               {cardBrand}
                             </span>
                           )}
@@ -1225,36 +1223,35 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
                             onChange={handleCardNumberChange}
                             onBlur={() => handleBlur("cardNumber", cardNumber)}
                             placeholder="4580 •••• •••• ••••"
-                            className={`w-full pl-9 pr-3.5 py-2.5 rounded-xl border text-white text-xs font-mono focus:outline-none transition tracking-wider ${
+                            className={`w-full min-h-[44px] ps-9 pe-3.5 py-2.5 rounded-xl bg-surface border text-ink text-xs font-mono tabular-nums placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-brand/30 transition tracking-wider ${
                               touched.cardNumber && errors.cardNumber
-                                ? "border-rose-500/80 bg-rose-950/20"
+                                ? "border-rose-500/80 bg-rose-500/5"
                                 : touched.cardNumber && !errors.cardNumber
                                 ? "border-emerald-500/60"
-                                : "border-white/15"
+                                : "border-hairline-strong"
                             }`}
                             dir="ltr"
                           />
-                          <div className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                          <div className="absolute end-3 top-1/2 -translate-y-1/2 pointer-events-none">
                             {touched.cardNumber && errors.cardNumber ? (
-                              <AlertCircle className="w-4 h-4 text-rose-400" />
+                              <AlertCircle className="w-4 h-4 text-rose-500" />
                             ) : touched.cardNumber && !errors.cardNumber ? (
-                              <Check className="w-4 h-4 text-emerald-400" />
+                              <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                             ) : (
-                              <CreditCard className="w-3.5 h-3.5 text-slate-500" />
+                              <CreditCard className="w-3.5 h-3.5 text-ink-subtle" />
                             )}
                           </div>
                         </div>
                         {touched.cardNumber && errors.cardNumber && (
-                          <p className="text-[10px] text-rose-400">{errors.cardNumber}</p>
+                          <p className="text-[10px] text-rose-600 dark:text-rose-400">{errors.cardNumber}</p>
                         )}
                       </div>
 
                       {/* Expiry & CVV in 2 columns */}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        {/* Expiry */}
                         <div className="space-y-1">
-                          <label className="block text-[11px] text-slate-300 font-semibold">
-                            תוקף (MM/YY): <span className="text-rose-400">*</span>
+                          <label className="block text-[11px] text-ink-muted font-semibold">
+                            תוקף (MM/YY): <span className="text-rose-600 dark:text-rose-400">*</span>
                           </label>
                           <div className="relative">
                             <input
@@ -1265,35 +1262,34 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
                               onChange={handleExpiryChange}
                               onBlur={() => handleBlur("expiry", expiry)}
                               placeholder="12/28"
-                              className={`w-full pl-9 pr-3.5 py-2.5 rounded-xl border text-white text-xs font-mono focus:outline-none transition text-center ${
+                              className={`w-full min-h-[44px] ps-9 pe-3.5 py-2.5 rounded-xl bg-surface border text-ink text-xs font-mono tabular-nums placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-brand/30 transition text-center ${
                                 touched.expiry && errors.expiry
-                                ? "border-rose-500/80 bg-rose-950/20"
-                                : touched.expiry && !errors.expiry
-                                ? "border-emerald-500/60"
-                                : "border-white/15"
+                                  ? "border-rose-500/80 bg-rose-500/5"
+                                  : touched.expiry && !errors.expiry
+                                  ? "border-emerald-500/60"
+                                  : "border-hairline-strong"
                               }`}
                               dir="ltr"
                             />
-                            <div className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                            <div className="absolute end-3 top-1/2 -translate-y-1/2 pointer-events-none">
                               {touched.expiry && errors.expiry ? (
-                                <AlertCircle className="w-4 h-4 text-rose-400" />
+                                <AlertCircle className="w-4 h-4 text-rose-500" />
                               ) : touched.expiry && !errors.expiry ? (
-                                <Check className="w-4 h-4 text-emerald-400" />
+                                <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                               ) : null}
                             </div>
                           </div>
                           {touched.expiry && errors.expiry && (
-                            <p className="text-[10px] text-rose-400">{errors.expiry}</p>
+                            <p className="text-[10px] text-rose-600 dark:text-rose-400">{errors.expiry}</p>
                           )}
                         </div>
 
-                        {/* CVV */}
                         <div className="space-y-1">
                           <div className="flex items-center justify-between">
-                            <label className="text-[11px] text-slate-300 font-semibold">
-                              קוד CVV: <span className="text-rose-400">*</span>
+                            <label className="text-[11px] text-ink-muted font-semibold">
+                              קוד CVV: <span className="text-rose-600 dark:text-rose-400">*</span>
                             </label>
-                            <span className="text-[10px] text-slate-400">3 ספרות בגב</span>
+                            <span className="text-[10px] text-ink-subtle">3 ספרות בגב</span>
                           </div>
                           <div className="relative">
                             <input
@@ -1308,34 +1304,33 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
                                 handleBlur("cvv", cvv);
                               }}
                               placeholder="•••"
-                              className={`w-full pl-9 pr-3.5 py-2.5 rounded-xl border text-white text-xs font-mono tracking-widest focus:outline-none transition text-center ${
+                              className={`w-full min-h-[44px] ps-9 pe-3.5 py-2.5 rounded-xl bg-surface border text-ink text-xs font-mono tabular-nums tracking-widest placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-brand/30 transition text-center ${
                                 touched.cvv && errors.cvv
-                                  ? "border-rose-500/80 bg-rose-950/20"
+                                  ? "border-rose-500/80 bg-rose-500/5"
                                   : touched.cvv && !errors.cvv
                                   ? "border-emerald-500/60"
-                                  : "border-white/15"
+                                  : "border-hairline-strong"
                               }`}
                               dir="ltr"
                             />
-                            <div className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                            <div className="absolute end-3 top-1/2 -translate-y-1/2 pointer-events-none">
                               {touched.cvv && errors.cvv ? (
-                                <AlertCircle className="w-4 h-4 text-rose-400" />
+                                <AlertCircle className="w-4 h-4 text-rose-500" />
                               ) : touched.cvv && !errors.cvv ? (
-                                <Check className="w-4 h-4 text-emerald-400" />
+                                <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                               ) : null}
                             </div>
                           </div>
                           {touched.cvv && errors.cvv && (
-                            <p className="text-[10px] text-rose-400">{errors.cvv}</p>
+                            <p className="text-[10px] text-rose-600 dark:text-rose-400">{errors.cvv}</p>
                           )}
                         </div>
                       </div>
 
-                      {/* Israeli ID & Installments in 2 columns */}
+                      {/* Israeli ID & Installments */}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        {/* Israeli ID */}
                         <div className="space-y-1">
-                          <label className="block text-[11px] text-slate-300 font-semibold">
+                          <label className="block text-[11px] text-ink-muted font-semibold">
                             ת.ז. בעל הכרטיס (אופציונלי):
                           </label>
                           <input
@@ -1346,29 +1341,28 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
                             onChange={handleIdChange}
                             onBlur={() => handleBlur("idNumber", idNumber)}
                             placeholder="012345678"
-                            className="w-full px-3.5 py-2.5 rounded-xl border border-white/15 text-white text-xs font-mono focus:outline-none transition"
+                            className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-surface border border-hairline-strong text-ink text-xs font-mono tabular-nums placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-brand/30 transition"
                             dir="ltr"
                           />
                           {touched.idNumber && errors.idNumber && (
-                            <p className="text-[10px] text-rose-400">{errors.idNumber}</p>
+                            <p className="text-[10px] text-rose-600 dark:text-rose-400">{errors.idNumber}</p>
                           )}
                         </div>
 
-                        {/* Installments */}
                         <div className="space-y-1">
-                          <label className="block text-[11px] text-slate-300 font-semibold">
+                          <label className="block text-[11px] text-ink-muted font-semibold">
                             פריסה לתשלומים:
                           </label>
                           <select
                             value={installments}
                             onChange={(e) => setInstallments(Number(e.target.value))}
-                            className="w-full px-3 py-2.5 rounded-xl border border-white/15 text-white text-xs focus:outline-none transition cursor-pointer"
+                            className="w-full min-h-[44px] px-3 py-2.5 rounded-xl bg-surface border border-hairline-strong text-ink text-xs focus:outline-none focus:ring-2 focus:ring-brand/30 transition cursor-pointer"
                           >
-                            <option value={1} className="bg-slate-900">1 תשלום (ללא ריבית)</option>
-                            <option value={2} className="bg-slate-900">2 תשלומים ({formatRaw(Math.round(totalInSelectedCurrency / 2))}/חודש)</option>
-                            <option value={3} className="bg-slate-900">3 תשלומים שווים ללא ריבית ({formatRaw(Math.round(totalInSelectedCurrency / 3))}/חודש)</option>
-                            <option value={6} className="bg-slate-900">6 תשלומים ({formatRaw(Math.round(totalInSelectedCurrency / 6))}/חודש)</option>
-                            <option value={12} className="bg-slate-900">12 תשלומים ({formatRaw(Math.round(totalInSelectedCurrency / 12))}/חודש)</option>
+                            <option value={1} className="bg-surface text-ink">1 תשלום (ללא ריבית)</option>
+                            <option value={2} className="bg-surface text-ink">2 תשלומים ({formatRaw(Math.round(totalInSelectedCurrency / 2))}/חודש)</option>
+                            <option value={3} className="bg-surface text-ink">3 תשלומים שווים ללא ריבית ({formatRaw(Math.round(totalInSelectedCurrency / 3))}/חודש)</option>
+                            <option value={6} className="bg-surface text-ink">6 תשלומים ({formatRaw(Math.round(totalInSelectedCurrency / 6))}/חודש)</option>
+                            <option value={12} className="bg-surface text-ink">12 תשלומים ({formatRaw(Math.round(totalInSelectedCurrency / 12))}/חודש)</option>
                           </select>
                         </div>
                       </div>
@@ -1378,21 +1372,23 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
                     <button
                       type="submit"
                       disabled={isProcessing}
-                      className="w-full py-4 rounded-2xl btn-mint text-slate-950 font-black text-sm flex items-center justify-center gap-2.5 shadow-2xl hover:scale-[1.01] active:scale-[0.99] transition disabled:opacity-50 mt-4"
+                      className="editorial-btn-primary w-full min-h-[52px] py-4 rounded-2xl font-bold text-sm flex items-center justify-center gap-2.5 active:scale-[0.99] transition disabled:opacity-50 mt-4"
                     >
                       {isProcessing ? (
                         <>
-                          <div className="w-5 h-5 border-2 border-slate-950/30 border-t-slate-950 rounded-full animate-spin" />
+                          <div className="w-5 h-5 border-2 border-current/30 border-t-current rounded-full animate-spin" />
                           <span>מבצע סליקה מאובטחת והפקת כרטיסים...</span>
                         </>
                       ) : (
                         <>
-                          <Lock className="w-4 h-4 text-slate-950" />
+                          <Lock className="w-4 h-4 shrink-0" />
                           <span>
                             אישור סופי והנפקת כרטיסים בסך{" "}
-                            {installments > 1
-                              ? `${installments} תשלומים של ${formatRaw(installmentAmount)} (${formatRaw(totalInSelectedCurrency, true)})`
-                              : formatRaw(totalInSelectedCurrency, true)}
+                            <span dir="ltr" className="tabular-nums">
+                              {installments > 1
+                                ? `${installments} × ${formatRaw(installmentAmount)} (${formatRaw(totalInSelectedCurrency, true)})`
+                                : formatRaw(totalInSelectedCurrency, true)}
+                            </span>
                           </span>
                         </>
                       )}
@@ -1403,15 +1399,15 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
                 {/* ================= APPLE PAY TAB ================= */}
                 {paymentMethod === "apple_pay" && (
                   <div className="space-y-4 pt-2 text-center animate-fade-in">
-                    <div className="p-6 rounded-2xl bg-white/[0.04] border border-white/10 space-y-3">
-                      <div className="w-14 h-14 rounded-full bg-white/10 flex items-center justify-center mx-auto text-2xl">
+                    <div className="p-6 rounded-2xl bg-elevated border border-hairline space-y-3">
+                      <div className="w-14 h-14 rounded-full bg-surface border border-hairline flex items-center justify-center mx-auto text-2xl text-ink">
                         
                       </div>
-                      <h3 className="text-base font-bold text-white">תשלום מאובטח עם Apple Pay</h3>
-                      <p className="text-xs text-slate-300 max-w-sm mx-auto leading-relaxed">
+                      <h3 className="text-base font-bold text-ink">תשלום מאובטח עם Apple Pay</h3>
+                      <p className="text-xs text-ink-muted max-w-sm mx-auto leading-relaxed">
                         אימות ביומטרי בלחיצה אחת ב-Touch ID / Face ID. השובר והכרטיסים יישלחו מיד לכתובת הדואר שלך.
                       </p>
-                      <div className="text-xl font-heading font-black text-mint-400 pt-1">
+                      <div dir="ltr" className="tabular-nums text-xl font-black text-brand pt-1">
                         {formatRaw(totalInSelectedCurrency, true)}
                       </div>
                     </div>
@@ -1420,10 +1416,10 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
                       type="button"
                       onClick={handlePay}
                       disabled={isProcessing}
-                      className="w-full py-4 rounded-2xl bg-white text-black font-bold text-sm flex items-center justify-center gap-2 shadow-2xl hover:bg-slate-200 transition disabled:opacity-50"
+                      className="w-full min-h-[52px] py-4 rounded-2xl bg-[#1C1917] text-white dark:bg-white dark:text-[#0B0F17] font-bold text-sm flex items-center justify-center gap-2 shadow-lg hover:opacity-90 transition disabled:opacity-50"
                     >
                       {isProcessing ? (
-                        <div className="w-5 h-5 border-2 border-black/30 border-t-black rounded-full animate-spin" />
+                        <div className="w-5 h-5 border-2 border-current/30 border-t-current rounded-full animate-spin" />
                       ) : (
                         <>
                           <span className="text-base"></span>
@@ -1437,15 +1433,15 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
                 {/* ================= GOOGLE PAY TAB ================= */}
                 {paymentMethod === "google_pay" && (
                   <div className="space-y-4 pt-2 text-center animate-fade-in">
-                    <div className="p-6 rounded-2xl bg-white/[0.04] border border-white/10 space-y-3">
-                      <div className="w-14 h-14 rounded-full bg-white text-slate-900 flex items-center justify-center mx-auto font-black text-lg shadow">
+                    <div className="p-6 rounded-2xl bg-elevated border border-hairline space-y-3">
+                      <div className="w-14 h-14 rounded-full bg-surface border border-hairline text-ink flex items-center justify-center mx-auto font-black text-lg shadow-sm">
                         <span dir="ltr">GPay</span>
                       </div>
-                      <h3 className="text-base font-bold text-white">חיוב ישיר מ-Google Wallet</h3>
-                      <p className="text-xs text-slate-300 max-w-sm mx-auto leading-relaxed">
+                      <h3 className="text-base font-bold text-ink">חיוב ישיר מ-Google Wallet</h3>
+                      <p className="text-xs text-ink-muted max-w-sm mx-auto leading-relaxed">
                         תשלום מהיר ומאובטח באמצעות כרטיסי האשראי המוגדרים בחשבון ה-Google שלך.
                       </p>
-                      <div className="text-xl font-heading font-black text-mint-400 pt-1">
+                      <div dir="ltr" className="tabular-nums text-xl font-black text-brand pt-1">
                         {formatRaw(totalInSelectedCurrency, true)}
                       </div>
                     </div>
@@ -1454,10 +1450,10 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
                       type="button"
                       onClick={handlePay}
                       disabled={isProcessing}
-                      className="w-full py-4 rounded-2xl bg-slate-900 text-white border border-white/20 hover:border-white/40 font-bold text-sm flex items-center justify-center gap-2 shadow-2xl hover:bg-slate-800 transition disabled:opacity-50"
+                      className="w-full min-h-[52px] py-4 rounded-2xl bg-surface text-ink border border-hairline-strong hover:bg-elevated font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition disabled:opacity-50"
                     >
                       {isProcessing ? (
-                        <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                        <div className="w-5 h-5 border-2 border-ink/30 border-t-ink rounded-full animate-spin" />
                       ) : (
                         <span dir="ltr">Pay with Google Pay</span>
                       )}
@@ -1468,22 +1464,22 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
                 {/* ================= BIT TAB ================= */}
                 {paymentMethod === "bit" && (
                   <div className="space-y-4 pt-2 text-center animate-fade-in">
-                    <div className="p-6 rounded-2xl bg-cyan-950/20 border border-cyan-500/20 space-y-3">
-                      <div className="w-14 h-14 rounded-full bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center mx-auto text-cyan-300">
+                    <div className="p-6 rounded-2xl bg-cyan-500/10 border border-cyan-500/25 space-y-3">
+                      <div className="w-14 h-14 rounded-full bg-cyan-500/15 border border-cyan-500/35 flex items-center justify-center mx-auto text-cyan-700 dark:text-cyan-300">
                         <Zap className="w-7 h-7 fill-current" />
                       </div>
-                      <h3 className="text-base font-bold text-white">תשלום מהיר באפליקציית ביט (bit)</h3>
-                      <p className="text-xs text-slate-300 max-w-sm mx-auto leading-relaxed">
+                      <h3 className="text-base font-bold text-ink">תשלום מהיר באפליקציית ביט (bit)</h3>
+                      <p className="text-xs text-ink-muted max-w-sm mx-auto leading-relaxed">
                         הזן מספר טלפון נייד לקבלת בקשת אישור תשלום מיידית באפליקציית bit.
                       </p>
-                      <div className="text-xl font-heading font-black text-cyan-400 pt-1">
+                      <div dir="ltr" className="tabular-nums text-xl font-black text-cyan-700 dark:text-cyan-300 pt-1">
                         {formatRaw(totalInSelectedCurrency, true)}
                       </div>
                     </div>
 
-                    <div className="max-w-xs mx-auto text-right space-y-1">
-                      <label className="block text-[11px] text-slate-300 font-semibold">
-                        מספר נייד הרשום ב-bit: <span className="text-rose-400">*</span>
+                    <div className="max-w-xs mx-auto text-start space-y-1">
+                      <label className="block text-[11px] text-ink-muted font-semibold">
+                        מספר נייד הרשום ב-bit: <span className="text-rose-600 dark:text-rose-400">*</span>
                       </label>
                       <div className="relative">
                         <input
@@ -1494,15 +1490,15 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
                           onChange={handleBitPhoneChange}
                           onBlur={() => handleBlur("bitPhone", bitPhone)}
                           placeholder="0501234567"
-                          className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-white/15 text-white text-xs font-mono focus:outline-none focus:border-cyan-400"
+                          className="w-full min-h-[44px] ps-9 pe-3.5 py-2.5 rounded-xl bg-surface border border-hairline-strong text-ink text-xs font-mono tabular-nums placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-cyan-500/30 focus:border-cyan-500"
                           dir="ltr"
                         />
-                        <div className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                          <Smartphone className="w-3.5 h-3.5 text-slate-500" />
+                        <div className="absolute end-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                          <Smartphone className="w-3.5 h-3.5 text-ink-subtle" />
                         </div>
                       </div>
                       {touched.bitPhone && errors.bitPhone && (
-                        <p className="text-[10px] text-rose-400">{errors.bitPhone}</p>
+                        <p className="text-[10px] text-rose-600 dark:text-rose-400">{errors.bitPhone}</p>
                       )}
                     </div>
 
@@ -1510,7 +1506,7 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
                       type="button"
                       onClick={handlePay}
                       disabled={isProcessing}
-                      className="w-full py-4 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-xl shadow-cyan-500/20 hover:brightness-110 transition disabled:opacity-50"
+                      className="w-full min-h-[52px] py-4 rounded-2xl bg-gradient-to-r from-cyan-600 to-blue-600 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg hover:brightness-110 transition disabled:opacity-50"
                     >
                       {isProcessing ? (
                         <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />

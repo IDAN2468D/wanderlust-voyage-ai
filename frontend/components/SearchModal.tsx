@@ -48,52 +48,59 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => 
     router.push(`/?destination=${encodeURIComponent(dest)}`);
   };
 
-  const filteredSearches = POPULAR_SEARCHES.filter((s) =>
-    s.label.toLowerCase().includes(query.toLowerCase()) ||
-    s.category.toLowerCase().includes(query.toLowerCase())
+  const filteredSearches = POPULAR_SEARCHES.filter(
+    (s) =>
+      s.label.toLowerCase().includes(query.toLowerCase()) ||
+      s.category.toLowerCase().includes(query.toLowerCase())
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-12 sm:pt-24 px-3 sm:px-4 bg-black/75 backdrop-blur-md animate-fade-in" dir="rtl">
-      <div className="w-full max-w-xl wanderlust-glass rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-white/20 shadow-2xl relative text-right max-h-[88dvh] overflow-y-auto">
-        <button
-          type="button"
-          onClick={onClose}
-          className="absolute top-4 left-4 sm:top-5 sm:left-5 p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 transition"
-          aria-label="סגור חיפוש"
-        >
-          <X className="w-4 h-4" />
-        </button>
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-start justify-center sm:pt-24 sm:px-4 bg-black/50 dark:bg-black/75 backdrop-blur-md animate-fade-in"
+      dir="rtl"
+      role="dialog"
+      aria-modal="true"
+    >
+      <div className="w-full max-w-xl bg-surface text-ink rounded-t-3xl sm:rounded-3xl p-4 sm:p-6 pb-safe border border-hairline-strong shadow-2xl relative text-start max-h-[85dvh] sm:max-h-[90vh] overflow-y-auto">
+        <div className="w-10 h-1 rounded-full bg-hairline-strong mx-auto mb-3 sm:hidden" />
 
-        <div className="flex items-center gap-3 pb-4 border-b border-white/10 mt-1">
-          <Search className="w-5 h-5 text-mint-400 shrink-0" />
+        <div className="flex items-center gap-3 pb-3 border-b border-hairline">
+          <Search className="w-5 h-5 text-brand shrink-0" />
           <input
             type="text"
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="חפש עיר, מדינה, חוויה או סגנון טיול..."
-            className="w-full bg-transparent text-white text-base font-semibold focus:outline-none placeholder-slate-400"
+            className="w-full min-h-[44px] bg-transparent text-ink text-base font-semibold focus:outline-none placeholder:text-ink-subtle"
           />
+          <button
+            type="button"
+            onClick={onClose}
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full bg-elevated hover:bg-brand-soft text-ink-muted hover:text-brand border border-hairline transition shrink-0"
+            aria-label="סגור חיפוש"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
 
         <div className="mt-3">
           <button
             type="button"
             onClick={() => setElasticOpen(true)}
-            className="w-full p-2.5 rounded-2xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-cyan-200 text-xs font-bold flex items-center justify-between transition"
+            className="w-full min-h-[44px] px-3.5 py-2.5 rounded-2xl bg-brand-soft hover:opacity-90 border border-brand/25 text-brand text-xs font-bold flex items-center justify-between gap-2 transition"
           >
-            <span className="flex items-center gap-2">
-              <Database className="w-4 h-4 text-cyan-300" />
-              חיפוש חופשות מתקדם לפי תקציב, קרבה לאטרקציות וכשרות
+            <span className="flex items-center gap-2 text-start">
+              <Database className="w-4 h-4 shrink-0" />
+              <span>חיפוש חופשות מתקדם לפי תקציב, קרבה לאטרקציות וכשרות</span>
             </span>
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-4 h-4 shrink-0" />
           </button>
         </div>
 
         <div className="mt-4 space-y-3">
-          <div className="text-xs font-semibold text-slate-400 flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-mint-400" />
+          <div className="text-xs font-semibold text-ink-muted flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5 text-brand" />
             <span>יעדים פופולריים והצעות חיפוש</span>
           </div>
 
@@ -104,24 +111,24 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => 
                   key={idx}
                   type="button"
                   onClick={() => handleSelect(item.label)}
-                  className="w-full p-3 rounded-2xl bg-white/5 hover:bg-white/10 flex items-center justify-between transition group text-right"
+                  className="w-full min-h-[52px] p-3 rounded-2xl bg-elevated/70 hover:bg-brand-soft border border-transparent hover:border-brand/20 flex items-center justify-between transition group text-start"
                 >
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 rounded-xl bg-mint-500/10 text-mint-400 group-hover:bg-mint-500/20 transition">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="p-2 rounded-xl bg-brand-soft text-brand transition shrink-0">
                       <MapPin className="w-4 h-4" />
                     </div>
-                    <div>
-                      <div className="font-bold text-sm text-white group-hover:text-mint-300 transition">
+                    <div className="min-w-0">
+                      <div className="font-bold text-sm text-ink group-hover:text-brand transition truncate">
                         {item.label}
                       </div>
-                      <div className="text-[11px] text-slate-400">{item.category}</div>
+                      <div className="text-[11px] text-ink-subtle truncate">{item.category}</div>
                     </div>
                   </div>
-                  <ArrowLeft className="w-4 h-4 text-slate-400 group-hover:text-mint-400 group-hover:-translate-x-1 transition" />
+                  <ArrowLeft className="w-4 h-4 text-ink-subtle group-hover:text-brand group-hover:-translate-x-1 transition shrink-0" />
                 </button>
               ))
             ) : (
-              <div className="py-6 text-center text-slate-400 text-xs">
+              <div className="py-6 text-center text-ink-subtle text-xs">
                 לא נמצאו תוצאות עבור &quot;{query}&quot;
               </div>
             )}

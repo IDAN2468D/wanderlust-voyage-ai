@@ -2,7 +2,19 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Mountain, Search, Globe, ArrowLeft, Menu, X, Check, User as UserIcon, LogOut, Camera, Command } from "lucide-react";
+import {
+  Mountain,
+  Search,
+  Globe,
+  ArrowLeft,
+  ArrowRight,
+  Menu,
+  Check,
+  User as UserIcon,
+  LogOut,
+  Camera,
+  Command,
+} from "lucide-react";
 import { SearchModal } from "@/components/SearchModal";
 import { ReceiptMenuScannerModal } from "@/components/track-h/ReceiptMenuScannerModal";
 import { ElasticVacationSearchModal } from "@/components/track-h/ElasticVacationSearchModal";
@@ -11,6 +23,8 @@ import { ReservationImportModal } from "@/components/track-h/ReservationImportMo
 import { CommandPaletteModal } from "@/components/ui-v5/CommandPaletteModal";
 import { CommandAction } from "@/lib/ui-v5/commandActions";
 import { MobileBottomNav } from "@/components/MobileBottomNav";
+import ThemeToggle from "@/components/ui-v6/ThemeToggle";
+import MobileBottomSheet from "@/components/ui-v6/MobileBottomSheet";
 import { useCurrency, CURRENCIES, CurrencyCode } from "@/context/CurrencyContext";
 import { useAuth } from "@/context/AuthContext";
 import { useLocale } from "@/context/LocaleContext";
@@ -33,8 +47,8 @@ export const Navbar: React.FC = () => {
   const { currency, setCurrency, currencyConfig } = useCurrency();
   const { user, isAuthenticated, logout } = useAuth();
   const { locale, dir, toggleLocale, t } = useLocale();
+  const PlanArrow = locale === "en" ? ArrowRight : ArrowLeft;
 
-  // Listen for dock CustomEvent to open Vision Scanner (SSR-safe)
   useEffect(() => {
     const onOpenScanner = () => setIsVisionScannerOpen(true);
     window.addEventListener("wanderlust:open-vision-scanner", onOpenScanner);
@@ -61,315 +75,289 @@ export const Navbar: React.FC = () => {
     else if (action.target === "search") setIsSearchOpen(true);
   };
 
-  // Close dropdowns on click outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (
-        currencyDropdownRef.current &&
-        !currencyDropdownRef.current.contains(event.target as Node)
-      ) {
+      if (currencyDropdownRef.current && !currencyDropdownRef.current.contains(event.target as Node)) {
         setIsCurrencyOpen(false);
       }
-      if (
-        userMenuRef.current &&
-        !userMenuRef.current.contains(event.target as Node)
-      ) {
+      if (userMenuRef.current && !userMenuRef.current.contains(event.target as Node)) {
         setIsUserMenuOpen(false);
       }
     };
     if (isCurrencyOpen || isUserMenuOpen) {
       document.addEventListener("mousedown", handleClickOutside);
     }
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [isCurrencyOpen, isUserMenuOpen]);
 
-  const NAV_LINKS = [
+  const PRIMARY_LINKS = [
+    { label: t("גלה", "Discover"), href: "/discover" },
+    { label: t("טיסות", "Flights"), href: "/flights" },
+    { label: t("הטיולים שלי", "My Trips"), href: "/trips" },
+    { label: t("חוויות", "Experiences"), href: "/experiences" },
+  ];
+
+  const ALL_NAV_LINKS = [
     { label: t("דף הבית", "Home"), href: "/" },
-    { label: t("גילוי ודילים ✨", "Discover & Deals ✨"), href: "/discover" },
-    { label: t("טיסות חגים TLV ✈️", "TLV Holidays ✈️"), href: "/flights" },
+    { label: t("גילוי ודילים", "Discover & Deals"), href: "/discover" },
+    { label: t("טיסות חגים TLV", "TLV Holidays"), href: "/flights" },
     { label: t("יעדים", "Destinations"), href: "/destinations" },
     { label: t("חוויות", "Experiences"), href: "/experiences" },
-    { label: t("מסלולים", "Trips"), href: "/trips" },
+    { label: t("הטיולים שלי", "My Trips"), href: "/trips" },
+    { label: t("בלוג ומגזין", "Journal"), href: "/blog" },
     { label: t("אודות", "About"), href: "/about" },
-    { label: t("בלוג", "Blog"), href: "/blog" },
   ];
 
   const currencyList = Object.values(CURRENCIES);
+  const avatarFallback = (user?.full_name || user?.email || "W").trim().charAt(0).toUpperCase() || "W";
+
+  const handleAvatarError = (e: React.SyntheticEvent<HTMLImageElement>) => {
+    const target = e.currentTarget;
+    if (!target.dataset.triedFallback && user) {
+      target.dataset.triedFallback = "true";
+      target.src = `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(user.email || user.full_name || "wanderlust")}`;
+    }
+  };
+
+  const handlePlanScroll = () => {
+    setIsMobileMenuOpen(false);
+    if (pathname === "/") {
+      document.getElementById("planner-form")?.scrollIntoView({ behavior: "smooth" });
+    } else {
+      router.push("/#planner-form");
+    }
+  };
 
   return (
     <>
-      <div className="sticky top-0 z-30 w-full px-2 sm:px-4 pt-2 sm:pt-3 pointer-events-none" dir={dir}>
-      <header className="glass-capsule pointer-events-auto relative w-full max-w-[1850px] mx-auto px-3 sm:px-5 lg:px-7 py-2.5 sm:py-3 rounded-2xl border border-white/10 bg-[#060b14]/82">
-        <div className="w-full flex items-center justify-between gap-2 sm:gap-4 min-w-0">
-          {/* Logo (Right side in RTL) */}
-          <a href="/" className="flex items-center gap-2 sm:gap-3 group shrink-0 min-w-0">
-            <div className="p-2 rounded-xl bg-gradient-to-br from-mint-400/20 to-white/5 backdrop-blur-md border border-white/20 text-mint-400 group-hover:scale-105 transition-transform shadow-inner">
-              <Mountain className="w-4 h-4 sm:w-6 sm:h-6" />
+      <header
+        dir={dir}
+        className="editorial-glass sticky top-0 z-30 w-full border-b border-hairline"
+      >
+        <div className="w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-10 h-14 lg:h-[72px] flex items-center justify-between gap-2 sm:gap-4 min-w-0">
+          {/* Brand Wordmark */}
+          <a href="/" className="flex items-center gap-2.5 group shrink-0 min-w-0">
+            <div className="w-9 h-9 lg:w-10 lg:h-10 rounded-xl bg-brand-soft border border-brand/20 text-brand flex items-center justify-center group-hover:scale-105 transition-transform shrink-0">
+              <Mountain className="w-4 h-4 lg:w-5 lg:h-5" />
             </div>
             <div className="min-w-0">
-              <span className="font-heading font-black text-xs xs:text-sm sm:text-xl tracking-[0.06em] sm:tracking-[0.15em] text-white block truncate">
-                WANDERLUST VOYAGES
+              <span className="font-serif font-bold text-sm sm:text-base lg:text-lg tracking-[0.04em] text-ink block leading-none truncate">
+                Wanderlust
               </span>
-              <span className="text-[7px] sm:text-[9px] tracking-[0.16em] sm:tracking-[0.25em] text-slate-300/90 font-medium block truncate">
-                TAILORED GLOBAL TRAVEL
+              <span className="hidden sm:block text-[9px] tracking-[0.18em] text-ink-subtle font-medium mt-1 truncate">
+                EDITORIAL TRAVEL AI
               </span>
             </div>
           </a>
 
-          {/* Desktop Navigation Links (Center) */}
-          <nav className="hidden lg:flex items-center gap-4 xl:gap-7 text-[13px] xl:text-sm font-medium text-slate-200 min-w-0">
-            {NAV_LINKS.map((link) => {
-              const isActive = pathname === link.href;
-              return (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  className={`transition py-1 relative whitespace-nowrap ${
-                    isActive ? "text-mint-400 font-bold" : "text-slate-300 hover:text-white"
-                  }`}
-                >
-                  {link.label}
-                  {isActive && (
-                    <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-mint-400 rounded-full" />
-                  )}
-                </a>
-              );
-            })}
-          </nav>
+          {/* Desktop Centered Search Pill + Primary Links */}
+          <div className="hidden lg:flex items-center gap-4 xl:gap-6 min-w-0 flex-1 justify-center">
+            <nav className="flex items-center gap-4 xl:gap-6 text-sm font-medium shrink-0">
+              {PRIMARY_LINKS.map((link) => {
+                const isActive = pathname === link.href || pathname.startsWith(`${link.href}/`);
+                return (
+                  <a
+                    key={link.href}
+                    href={link.href}
+                    className={`relative py-2 whitespace-nowrap transition-colors ${
+                      isActive
+                        ? "text-brand font-bold"
+                        : "text-ink-muted hover:text-ink"
+                    }`}
+                  >
+                    {link.label}
+                    {isActive && (
+                      <span className="absolute bottom-0 inset-x-0 h-0.5 bg-brand rounded-full" />
+                    )}
+                  </a>
+                );
+              })}
+            </nav>
 
-          {/* Left Controls (Search, Locale, Currency, Plan Button) */}
-          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
-            {/* BiDi Locale Toggle (HE | EN) */}
-            <button
-              type="button"
-              onClick={toggleLocale}
-              title={t("החלף שפה (עברית / English)", "Switch Language (HE / EN)")}
-              aria-label="Toggle Locale"
-              className="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/20 border border-white/15 text-[11px] font-bold text-slate-200 transition"
-            >
-              <Globe className="w-3.5 h-3.5 text-mint-400" />
-              <span className={locale === "he" ? "text-mint-300" : "text-slate-400"}>HE</span>
-              <span className="text-slate-600">|</span>
-              <span className={locale === "en" ? "text-mint-300" : "text-slate-400"}>EN</span>
-            </button>
-
-            {/* Compact Mobile Currency Pill */}
-            <button
-              type="button"
-              onClick={() => setIsMobileMenuOpen((prev) => !prev)}
-              className="sm:hidden flex items-center gap-1 px-2.5 py-2 rounded-full bg-white/[0.07] border border-white/15 text-[11px] font-bold text-slate-200"
-              aria-label="מטבע נוכחי"
-            >
-              <span>{currencyConfig.flag}</span>
-              <span>{currencyConfig.symbol}</span>
-            </button>
-
-            {/* Unified ⌘K Command Palette Trigger Pill */}
             <button
               type="button"
               onClick={() => setIsCommandOpen(true)}
-              title={t("פלטת פקודות AI (⌘K)", "AI Command Palette (⌘K)")}
-              aria-label={t("פלטת פקודות AI", "AI Command Palette")}
-              className="h-9 sm:h-10 px-2.5 sm:px-3 rounded-full bg-white/[0.07] hover:bg-white/15 text-slate-200 border border-white/15 transition-[transform,opacity] transform-gpu active:scale-95 flex items-center gap-1.5 text-xs font-semibold shrink-0"
+              aria-label={t("פתח חיפוש ופקודות AI", "Open search and AI commands")}
+              className="flex items-center justify-between gap-3 h-11 px-4 rounded-full bg-surface hover:bg-elevated border border-hairline hover:border-hairline-strong shadow-[var(--shadow-card)] text-xs text-ink-muted transition-all cursor-pointer min-w-[180px] xl:min-w-[270px]"
             >
-              <Command className="w-3.5 h-3.5 text-mint-400 shrink-0" />
-              <span className="hidden 2xl:inline whitespace-nowrap">{t("פקודות", "Commands")}</span>
-              <kbd dir="ltr" className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-md bg-white/10 border border-white/15 text-[10px] font-mono text-slate-200 leading-none">
+              <span className="flex items-center gap-2 min-w-0">
+                <Search className="w-3.5 h-3.5 text-brand shrink-0" />
+                <span className="truncate font-medium text-ink hidden xl:inline">
+                  {t("יעד · תאריכים · תקציב", "Destination · Dates · Budget")}
+                </span>
+                <span className="truncate font-medium text-ink xl:hidden">
+                  {t("חיפוש ופקודות...", "Search & AI...")}
+                </span>
+              </span>
+              <kbd
+                dir="ltr"
+                className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-elevated border border-hairline text-[10px] font-mono text-ink-muted tabular-nums leading-none shrink-0"
+              >
                 ⌘K
               </kbd>
             </button>
+          </div>
 
-            {/* Vision Menu & Receipt Scanner Button (Agent #36) */}
+          {/* Desktop Utility Cluster */}
+          <div className="hidden lg:flex items-center gap-2 shrink-0">
+            <ThemeToggle />
+
+            {/* Vision Scanner Quick Action */}
             <button
               type="button"
               onClick={() => setIsVisionScannerOpen(true)}
               title={t("סורק תפריטים וקבלות AI", "AI Menu & Receipt Scanner")}
               aria-label={t("סורק תפריטים וקבלות AI", "AI Menu & Receipt Scanner")}
-              className="h-10 px-2.5 sm:px-3.5 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 backdrop-blur-md border border-emerald-400/30 transition flex items-center justify-center gap-1.5 text-xs font-bold shadow-sm"
+              className="w-[38px] h-[38px] rounded-full bg-elevated hover:bg-surface border border-hairline hover:border-hairline-strong text-brand flex items-center justify-center transition-colors cursor-pointer"
             >
-              <Camera className="w-4 h-4 text-emerald-300 shrink-0" />
-              <span className="hidden xl:inline whitespace-nowrap">{t("סורק תפריט/קבלה", "Scan Menu/Receipt")}</span>
+              <Camera className="w-4 h-4" />
             </button>
 
-            {/* Search Button */}
-            <button
-              type="button"
-              onClick={() => setIsSearchOpen(true)}
-              title={t("חיפוש יעדים", "Search Destinations")}
-              aria-label={t("חיפוש יעדים", "Search Destinations")}
-              className="w-10 h-10 sm:w-auto sm:h-auto sm:p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 backdrop-blur-md border border-white/10 transition flex items-center justify-center"
-            >
-              <Search className="w-4 h-4" />
-            </button>
-
-            {/* Currency Selector Dropdown (Desktop) */}
-            <div className="relative hidden sm:block" ref={currencyDropdownRef}>
+            {/* Currency & Locale Pill */}
+            <div className="relative" ref={currencyDropdownRef}>
               <button
                 type="button"
-                onClick={() => setIsCurrencyOpen(!isCurrencyOpen)}
-                className="flex items-center gap-2 text-xs font-semibold text-slate-200 bg-white/10 hover:bg-white/20 px-3 py-2 rounded-full border border-white/10 backdrop-blur-md transition shadow-sm"
-                aria-label="בחר מטבע תשלום"
+                onClick={() => setIsCurrencyOpen((prev) => !prev)}
+                aria-label={t("בחירת מטבע ושפה", "Select currency and language")}
+                className="h-[38px] px-3 rounded-full bg-elevated hover:bg-surface border border-hairline hover:border-hairline-strong flex items-center gap-1.5 text-xs font-semibold text-ink transition-colors cursor-pointer"
               >
-                <span className="text-sm leading-none">{currencyConfig.flag}</span>
-                <span className="font-medium text-white">{currencyConfig.label}</span>
-                <span className="text-[10px] text-slate-400">▾</span>
+                <Globe className="w-3.5 h-3.5 text-brand shrink-0" />
+                <span dir="ltr" className="tabular-nums uppercase">{locale}</span>
+                <span className="text-ink-subtle">·</span>
+                <span dir="ltr" className="tabular-nums">{currencyConfig.symbol}</span>
               </button>
 
               {isCurrencyOpen && (
-                <div className="absolute left-0 mt-2 w-44 rounded-2xl wanderlust-glass border border-white/15 p-1.5 shadow-2xl space-y-1 z-50 animate-fade-in bg-[#0c121e]/95 backdrop-blur-xl">
-                  <div className="px-2.5 py-1 text-[10px] font-semibold text-slate-400 border-b border-white/10 text-right">
-                    בחר מטבע תשלום
+                <div className="absolute end-0 mt-2 w-56 rounded-2xl bg-surface border border-hairline shadow-[var(--shadow-float)] p-2 space-y-2 z-50 text-start">
+                  <div className="px-2 pt-1">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-ink-subtle mb-1.5">
+                      {t("שפה", "Language")}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        toggleLocale();
+                        setIsCurrencyOpen(false);
+                      }}
+                      className="w-full min-h-[38px] px-3 rounded-xl bg-elevated hover:bg-brand-soft text-ink text-xs font-semibold flex items-center justify-between transition-colors cursor-pointer"
+                    >
+                      <span>{locale === "he" ? "עברית (RTL)" : "English (LTR)"}</span>
+                      <span dir="ltr" className="text-[11px] font-bold text-brand">
+                        {locale === "he" ? "→ EN" : "→ HE"}
+                      </span>
+                    </button>
                   </div>
-                  {currencyList.map((curr) => {
-                    const isSelected = currency === curr.code;
-                    return (
-                      <button
-                        key={curr.code}
-                        type="button"
-                        onClick={() => {
-                          setCurrency(curr.code as CurrencyCode);
-                          setIsCurrencyOpen(false);
-                        }}
-                        className={`w-full px-3 py-2 rounded-xl text-right text-xs font-medium transition flex items-center justify-between ${
-                          isSelected
-                            ? "bg-mint-500/20 text-mint-300 font-bold border border-mint-500/30"
-                            : "hover:bg-white/10 text-slate-200"
-                        }`}
-                      >
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm">{curr.flag}</span>
-                          <div className="text-right">
-                            <span className="block text-white text-xs">{curr.label}</span>
-                            <span className="block text-[10px] text-slate-400">{curr.hebrewName}</span>
+
+                  <div className="border-t border-hairline pt-2 px-1 space-y-1">
+                    <span className="block px-1.5 text-[10px] font-bold uppercase tracking-wider text-ink-subtle">
+                      {t("מטבע", "Currency")}
+                    </span>
+                    {currencyList.map((curr) => {
+                      const isSelected = currency === curr.code;
+                      return (
+                        <button
+                          key={curr.code}
+                          type="button"
+                          onClick={() => {
+                            setCurrency(curr.code as CurrencyCode);
+                            setIsCurrencyOpen(false);
+                          }}
+                          className={`w-full px-2.5 py-2 rounded-xl text-start text-xs font-medium transition-colors flex items-center justify-between cursor-pointer ${
+                            isSelected
+                              ? "bg-brand-soft text-brand font-bold"
+                              : "hover:bg-elevated text-ink"
+                          }`}
+                        >
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm leading-none">{curr.flag}</span>
+                            <div>
+                              <span dir="ltr" className="block text-xs tabular-nums">{curr.label}</span>
+                              <span className="block text-[10px] text-ink-muted">{curr.hebrewName}</span>
+                            </div>
                           </div>
-                        </div>
-                        {isSelected && <Check className="w-3.5 h-3.5 text-mint-400 shrink-0" />}
-                      </button>
-                    );
-                  })}
+                          {isSelected && <Check className="w-3.5 h-3.5 text-brand shrink-0" />}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
             </div>
 
-            {/* User Profile / Auth Button (Desktop) */}
-            <div className="relative hidden sm:block" ref={userMenuRef}>
+            {/* User Profile / Auth Menu */}
+            <div className="relative" ref={userMenuRef}>
               {isAuthenticated && user ? (
                 <>
                   <button
                     type="button"
-                    onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-                    className="flex items-center gap-2 text-xs font-semibold text-slate-200 bg-white/10 hover:bg-white/20 pl-3 pr-2 py-1.5 rounded-full border border-white/15 backdrop-blur-md transition shadow-sm group"
-                    title={user.full_name || user.email || "פרופיל משתמש"}
+                    onClick={() => setIsUserMenuOpen((prev) => !prev)}
+                    title={user.full_name || user.email || t("פרופיל משתמש", "User profile")}
+                    className="h-[38px] ps-1.5 pe-3 rounded-full bg-surface hover:bg-elevated border border-hairline hover:border-hairline-strong flex items-center gap-2 text-xs font-semibold text-ink transition-colors cursor-pointer"
                   >
                     {user.picture ? (
                       <img
                         src={user.picture}
                         alt={user.full_name || "User"}
-                        className="w-7 h-7 rounded-full object-cover border border-mint-400/60 shadow-sm"
+                        className="w-7 h-7 rounded-full object-cover border border-brand/40"
                         referrerPolicy="no-referrer"
-                        onError={(e) => {
-                          const target = e.currentTarget;
-                          if (!target.dataset.triedFallback) {
-                            target.dataset.triedFallback = "true";
-                            target.src = `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(user.email || user.full_name || "wanderlust")}`;
-                          }
-                        }}
+                        onError={handleAvatarError}
                       />
                     ) : (
-                      <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-teal-500 to-emerald-400 text-slate-950 font-bold text-xs flex items-center justify-center">
-                        {((user.full_name || user.email || "W").trim().charAt(0) || "W").toUpperCase()}
-                      </div>
+                      <span className="w-7 h-7 rounded-full bg-brand text-white dark:text-[#042F2E] font-bold text-xs flex items-center justify-center">
+                        {avatarFallback}
+                      </span>
                     )}
-                    <span className="font-medium text-white max-w-[100px] truncate text-right">
-                      {user.full_name?.trim() || (user.email ? user.email.split("@")[0] : "מטייל")}
+                    <span className="max-w-[92px] truncate hidden xl:inline">
+                      {user.full_name?.trim() || (user.email ? user.email.split("@")[0] : t("מטייל", "Traveler"))}
                     </span>
-                    <span className="text-[10px] text-slate-400">▾</span>
                   </button>
 
                   {isUserMenuOpen && (
-                    <div className="absolute left-0 mt-2 w-64 rounded-2xl wanderlust-glass border border-white/15 p-2 shadow-2xl space-y-1 z-50 animate-fade-in bg-[#0c121e]/95 backdrop-blur-xl text-right">
-                      <div className="px-3 py-2.5 border-b border-white/10 flex items-center gap-3">
+                    <div className="absolute end-0 mt-2 w-64 rounded-2xl bg-surface border border-hairline shadow-[var(--shadow-float)] p-2 space-y-1 z-50 text-start">
+                      <div className="px-3 py-2.5 border-b border-hairline flex items-center gap-3">
                         {user.picture ? (
                           <img
                             src={user.picture}
                             alt={user.full_name || "User"}
-                            className="w-11 h-11 rounded-full object-cover border-2 border-mint-400 shadow-md shrink-0"
+                            className="w-10 h-10 rounded-full object-cover border border-brand/40 shrink-0"
                             referrerPolicy="no-referrer"
-                            onError={(e) => {
-                              const target = e.currentTarget;
-                              if (!target.dataset.triedFallback) {
-                                target.dataset.triedFallback = "true";
-                                target.src = `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(user.email || user.full_name || "wanderlust")}`;
-                              }
-                            }}
+                            onError={handleAvatarError}
                           />
                         ) : (
-                          <div className="w-11 h-11 rounded-full bg-gradient-to-tr from-teal-500 to-emerald-400 text-slate-950 font-bold text-sm flex items-center justify-center shrink-0">
-                            {((user.full_name || user.email || "W").trim().charAt(0) || "W").toUpperCase()}
+                          <div className="w-10 h-10 rounded-full bg-brand text-white dark:text-[#042F2E] font-bold text-sm flex items-center justify-center shrink-0">
+                            {avatarFallback}
                           </div>
                         )}
-                        <div className="overflow-hidden flex-1 text-right">
-                          <span className="block text-white text-xs font-bold truncate">
-                            {user.full_name || "מטייל רשום"}
+                        <div className="overflow-hidden flex-1">
+                          <span className="block text-ink text-xs font-bold truncate">
+                            {user.full_name || t("מטייל רשום", "Registered Traveler")}
                           </span>
-                          <span className="block text-[11px] text-slate-400 truncate font-mono" dir="ltr">
+                          <span className="block text-[11px] text-ink-muted truncate font-mono" dir="ltr">
                             {user.email || ""}
-                          </span>
-                          <span className="inline-block mt-0.5 px-2 py-0.5 rounded-md bg-mint-500/15 border border-mint-500/30 text-[10px] text-mint-300 font-medium">
-                            {user.auth_provider === "google" ? "Google OAuth" : "Wanderlust User"}
                           </span>
                         </div>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsUserMenuOpen(false);
-                          router.push("/profile");
-                        }}
-                        className="w-full px-3 py-2 rounded-xl text-right text-xs font-semibold hover:bg-mint-500/15 text-mint-300 transition flex items-center justify-between"
-                      >
-                        <div className="flex items-center gap-2">
-                          <UserIcon className="w-3.5 h-3.5 text-mint-400" />
-                          <span>הפרופיל שלי והגדרות</span>
-                        </div>
-                        <span className="text-[10px] bg-mint-500/20 px-1.5 py-0.5 rounded text-mint-300">חדש</span>
+                      <button type="button" onClick={() => { setIsUserMenuOpen(false); router.push("/profile"); }} className="w-full px-3 py-2 rounded-xl text-start text-xs font-semibold hover:bg-brand-soft text-brand transition-colors flex items-center gap-2 cursor-pointer">
+                        <UserIcon className="w-3.5 h-3.5" />
+                        <span>{t("הפרופיל שלי והגדרות", "Profile & Settings")}</span>
+                      </button>
+                      <button type="button" onClick={() => { setIsUserMenuOpen(false); router.push("/profile?tab=bookings"); }} className="w-full px-3 py-2 rounded-xl text-start text-xs font-medium hover:bg-elevated text-ink transition-colors cursor-pointer">
+                        {t("ההזמנות והכרטיסים שלי", "Bookings & Tickets")}
+                      </button>
+                      <button type="button" onClick={() => { setIsUserMenuOpen(false); router.push("/trips"); }} className="w-full px-3 py-2 rounded-xl text-start text-xs font-medium hover:bg-elevated text-ink transition-colors cursor-pointer">
+                        {t("המסלולים השמורים שלי", "Saved Itineraries")}
                       </button>
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsUserMenuOpen(false);
-                          router.push("/profile?tab=bookings");
-                        }}
-                        className="w-full px-3 py-2 rounded-xl text-right text-xs font-medium hover:bg-white/10 text-slate-200 transition flex items-center justify-between"
-                      >
-                        <span>ההזמנות והכרטיסים שלי</span>
-                      </button>
+                      <div className="border-t border-hairline pt-1 flex flex-wrap gap-1 px-2 py-1">
+                        <a href="/destinations" className="text-[11px] text-ink-muted hover:text-brand px-1.5 py-1">{t("יעדים", "Destinations")}</a>
+                        <a href="/blog" className="text-[11px] text-ink-muted hover:text-brand px-1.5 py-1">{t("בלוג", "Journal")}</a>
+                        <a href="/about" className="text-[11px] text-ink-muted hover:text-brand px-1.5 py-1">{t("אודות", "About")}</a>
+                      </div>
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsUserMenuOpen(false);
-                          router.push("/trips");
-                        }}
-                        className="w-full px-3 py-2 rounded-xl text-right text-xs font-medium hover:bg-white/10 text-slate-200 transition flex items-center justify-between"
-                      >
-                        <span>המסלולים השמורים שלי</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsUserMenuOpen(false);
-                          logout();
-                        }}
-                        className="w-full px-3 py-2 rounded-xl text-right text-xs font-medium hover:bg-rose-500/20 text-rose-300 transition flex items-center justify-between border-t border-white/5 pt-2"
-                      >
-                        <span>התנתק מהמערכת</span>
-                        <LogOut className="w-3.5 h-3.5 text-rose-400" />
+                      <button type="button" onClick={() => { setIsUserMenuOpen(false); logout(); }} className="w-full px-3 py-2 rounded-xl text-start text-xs font-medium hover:bg-rose-500/10 text-rose-600 dark:text-rose-400 transition-colors flex items-center justify-between border-t border-hairline pt-2 cursor-pointer">
+                        <span>{t("התנתק מהמערכת", "Sign out")}</span>
+                        <LogOut className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   )}
@@ -377,181 +365,189 @@ export const Navbar: React.FC = () => {
               ) : (
                 <a
                   href="/login"
-                  className="flex items-center gap-1.5 text-xs font-semibold text-slate-200 bg-white/10 hover:bg-white/20 px-3 py-2 rounded-full border border-white/15 backdrop-blur-md transition"
+                  className="h-[38px] px-3.5 rounded-full bg-surface hover:bg-elevated border border-hairline hover:border-hairline-strong flex items-center gap-1.5 text-xs font-semibold text-ink transition-colors whitespace-nowrap"
                 >
-                  <UserIcon className="w-3.5 h-3.5 text-mint-400" />
-                  <span>התחברות</span>
+                  <UserIcon className="w-3.5 h-3.5 text-brand" />
+                  <span>{t("התחברות", "Sign in")}</span>
                 </a>
               )}
             </div>
+          </div>
 
-            {/* Plan Button */}
+          {/* Mobile Minimal Top Bar (56px: Logo + ⌘K + ThemeToggle + Avatar/Menu) */}
+          <div className="flex lg:hidden items-center gap-1 shrink-0">
             <button
               type="button"
-              onClick={() => {
-                if (pathname === "/") {
-                  const formEl = document.getElementById("planner-form");
-                  formEl?.scrollIntoView({ behavior: "smooth" });
-                } else {
-                  router.push("/#planner-form");
-                }
-              }}
-              className="btn-mint hidden sm:flex px-4 sm:px-5 py-2.5 rounded-full text-xs font-bold tracking-wide items-center gap-2"
+              onClick={() => setIsCommandOpen(true)}
+              aria-label={t("פלטת פקודות וחיפוש", "Search & Commands")}
+              className="w-11 h-11 rounded-full bg-elevated hover:bg-surface border border-hairline text-ink flex items-center justify-center transition-colors cursor-pointer"
             >
-              <span>תכנן טיול</span>
-              <ArrowLeft className="w-3.5 h-3.5" />
+              <Command className="w-4 h-4 text-brand" />
             </button>
 
-            {/* Mobile Menu Toggle */}
+            <ThemeToggle />
+
             <button
               type="button"
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-white lg:hidden flex items-center justify-center transition"
-              aria-label={isMobileMenuOpen ? "סגור תפריט" : "פתח תפריט"}
+              onClick={() => setIsMobileMenuOpen(true)}
+              aria-label={t("פתח תפריט", "Open menu")}
               aria-expanded={isMobileMenuOpen}
+              className="w-11 h-11 rounded-full bg-surface hover:bg-elevated border border-hairline text-ink flex items-center justify-center transition-colors cursor-pointer overflow-hidden"
             >
-              {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              {isAuthenticated && user?.picture ? (
+                <img
+                  src={user.picture}
+                  alt={user.full_name || "User"}
+                  className="w-full h-full object-cover"
+                  referrerPolicy="no-referrer"
+                  onError={handleAvatarError}
+                />
+              ) : (
+                <Menu className="w-5 h-5" />
+              )}
             </button>
           </div>
         </div>
+      </header>
 
-        {/* Mobile Navigation Drawer */}
-        {isMobileMenuOpen && (
-          <div className="lg:hidden mt-3 pt-4 border-t border-white/10 space-y-3.5 max-h-[calc(100dvh-88px)] overflow-y-auto pb-4 animate-fade-in">
-            {/* Mobile User Profile Section */}
-            {isAuthenticated && user ? (
-              <div className="p-3 rounded-2xl bg-white/[0.06] border border-white/15 flex items-center justify-between gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsMobileMenuOpen(false);
-                    router.push("/profile");
-                  }}
-                  className="flex items-center gap-2.5 flex-1 text-right min-w-0 min-h-[44px] rounded-xl hover:bg-white/5 px-1 transition"
-                  title="עבור לפרופיל שלי"
-                >
-                  {user.picture ? (
-                    <img
-                      src={user.picture}
-                      alt={user.full_name || "User"}
-                      className="w-9 h-9 rounded-full object-cover border border-mint-400 shrink-0"
-                      referrerPolicy="no-referrer"
-                      onError={(e) => {
-                        const target = e.currentTarget;
-                        if (!target.dataset.triedFallback) {
-                          target.dataset.triedFallback = "true";
-                          target.src = `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(user.email || user.full_name || "wanderlust")}`;
-                        }
-                      }}
-                    />
-                  ) : (
-                    <div className="w-9 h-9 rounded-full bg-teal-500 text-slate-950 font-bold text-xs flex items-center justify-center shrink-0">
-                      {((user.full_name || user.email || "W").trim().charAt(0) || "W").toUpperCase()}
-                    </div>
-                  )}
-                  <div className="min-w-0">
-                    <span className="block text-white text-xs font-bold truncate">
-                      {user.full_name || user.email || "מטייל רשום"}
-                    </span>
-                    <span className="block text-[10px] text-mint-300">
-                      {user.auth_provider === "google" ? "פרופיל Google • לחץ לצפייה" : "לפרופיל והזמנות שלי ←"}
-                    </span>
+      {/* Mobile Navigation Bottom Sheet */}
+      <MobileBottomSheet
+        open={isMobileMenuOpen}
+        onClose={() => setIsMobileMenuOpen(false)}
+        title={t("תפריט Wanderlust", "Wanderlust Menu")}
+        subtitle={t("ניווט, שפה, מטבע וכלי AI", "Navigation, language, currency & AI tools")}
+      >
+        <div className="space-y-4 text-start">
+          {/* User Profile Card */}
+          {isAuthenticated && user ? (
+            <div className="p-3 rounded-2xl bg-elevated border border-hairline flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => { setIsMobileMenuOpen(false); router.push("/profile"); }}
+                className="flex items-center gap-2.5 flex-1 text-start min-w-0 min-h-[44px] cursor-pointer"
+              >
+                {user.picture ? (
+                  <img src={user.picture} alt={user.full_name || "User"} className="w-10 h-10 rounded-full object-cover border border-brand/40 shrink-0" referrerPolicy="no-referrer" onError={handleAvatarError} />
+                ) : (
+                  <div className="w-10 h-10 rounded-full bg-brand text-white dark:text-[#042F2E] font-bold text-xs flex items-center justify-center shrink-0">
+                    {avatarFallback}
                   </div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsMobileMenuOpen(false);
-                    logout();
-                  }}
-                  className="px-3 py-2.5 rounded-xl bg-rose-500/15 text-rose-300 border border-rose-500/25 text-xs font-semibold flex items-center gap-1 shrink-0 min-h-[40px]"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  <span>התנתק</span>
-                </button>
-              </div>
-            ) : (
-              <div className="pt-1">
-                <a
-                  href="/login"
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className="w-full min-h-[46px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-white/10 text-white font-bold text-xs border border-white/15"
-                >
-                  <UserIcon className="w-4 h-4 text-mint-400" />
-                  <span>כניסה / הרשמה למערכת</span>
-                </a>
-              </div>
-            )}
+                )}
+                <div className="min-w-0">
+                  <span className="block text-ink text-sm font-bold truncate">{user.full_name || user.email || t("מטייל רשום", "Traveler")}</span>
+                  <span className="block text-xs text-brand font-medium">{t("צפה בפרופיל ובהזמנות", "View profile & bookings")}</span>
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => { setIsMobileMenuOpen(false); logout(); }}
+                className="min-h-[44px] px-3 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>{t("התנתק", "Sign out")}</span>
+              </button>
+            </div>
+          ) : (
+            <a
+              href="/login"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="w-full min-h-[48px] flex items-center justify-center gap-2 rounded-2xl bg-elevated hover:bg-brand-soft border border-hairline text-ink font-bold text-sm transition-colors"
+            >
+              <UserIcon className="w-4 h-4 text-brand" />
+              <span>{t("כניסה / הרשמה למערכת", "Sign in / Create account")}</span>
+            </a>
+          )}
 
-            {/* 2-Column Mobile Nav Tiles */}
-            <div className="grid grid-cols-2 gap-2">
-              {NAV_LINKS.map((link, idx) => (
+          {/* Quick AI Actions */}
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => { setIsMobileMenuOpen(false); setIsVisionScannerOpen(true); }}
+              className="min-h-[48px] px-3 rounded-2xl bg-brand-soft border border-brand/20 text-brand text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <Camera className="w-4 h-4 shrink-0" />
+              <span>{t("סורק תפריט/קבלה", "Scan Menu/Receipt")}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => { setIsMobileMenuOpen(false); setIsSearchOpen(true); }}
+              className="min-h-[48px] px-3 rounded-2xl bg-elevated border border-hairline text-ink text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <Search className="w-4 h-4 text-brand shrink-0" />
+              <span>{t("חיפוש יעדים", "Search Destinations")}</span>
+            </button>
+          </div>
+
+          {/* All Navigation Links */}
+          <div className="grid grid-cols-2 gap-2">
+            {ALL_NAV_LINKS.map((link) => {
+              const isActive = pathname === link.href;
+              return (
                 <a
                   key={link.href}
                   href={link.href}
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className={`min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition ${
-                    idx === 0 ? "col-span-2" : ""
-                  } ${
-                    pathname === link.href
-                      ? "bg-mint-500/20 text-mint-300 border border-mint-500/35 shadow-sm"
-                      : "bg-white/[0.04] text-slate-200 border border-white/10 hover:bg-white/10"
+                  className={`min-h-[46px] flex items-center justify-between px-3.5 rounded-xl text-xs font-bold border transition-colors ${
+                    isActive
+                      ? "bg-brand-soft text-brand border-brand/25"
+                      : "bg-surface text-ink border-hairline hover:bg-elevated"
                   }`}
                 >
                   <span>{link.label}</span>
-                  {pathname === link.href && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-mint-400" />
-                  )}
+                  {isActive && <span className="w-1.5 h-1.5 rounded-full bg-brand" />}
                 </a>
-              ))}
-            </div>
+              );
+            })}
+          </div>
 
-            {/* Mobile Currency Selector */}
-            <div className="pt-2.5 border-t border-white/10">
-              <span className="text-xs text-slate-400 block mb-2 font-medium">מטבע תשלום לתצוגה:</span>
-              <div className="grid grid-cols-3 gap-2">
-                {currencyList.map((curr) => {
-                  const isSelected = currency === curr.code;
-                  return (
-                    <button
-                      key={curr.code}
-                      type="button"
-                      onClick={() => setCurrency(curr.code as CurrencyCode)}
-                      className={`min-h-[44px] p-2 rounded-xl text-center border text-xs font-bold transition flex items-center justify-center gap-1.5 ${
-                        isSelected
-                          ? "bg-mint-500/20 text-mint-300 border-mint-500/40 shadow-sm"
-                          : "bg-white/5 text-slate-300 border-white/10 hover:bg-white/10"
-                      }`}
-                    >
-                      <span>{curr.flag}</span>
-                      <span>{curr.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+          {/* Language Toggle */}
+          <div className="pt-3 border-t border-hairline flex items-center justify-between gap-3">
+            <span className="text-xs font-semibold text-ink-muted">{t("שפה וכיוון תצוגה", "Language & Direction")}</span>
+            <button
+              type="button"
+              onClick={toggleLocale}
+              className="min-h-[44px] px-4 rounded-full bg-elevated border border-hairline text-xs font-bold text-ink flex items-center gap-2 cursor-pointer"
+            >
+              <Globe className="w-3.5 h-3.5 text-brand" />
+              <span dir="ltr">{locale === "he" ? "HE → EN" : "EN → HE"}</span>
+            </button>
+          </div>
 
-            <div className="pt-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setIsMobileMenuOpen(false);
-                  if (pathname === "/") {
-                    document.getElementById("planner-form")?.scrollIntoView({ behavior: "smooth" });
-                  } else {
-                    router.push("/#planner-form");
-                  }
-                }}
-                className="w-full btn-mint py-3.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-2 min-h-[46px]"
-              >
-                <span>תכנן את הטיול שלך עם AI</span>
-                <ArrowLeft className="w-3.5 h-3.5" />
-              </button>
+          {/* Currency Selector */}
+          <div className="pt-2 border-t border-hairline space-y-2">
+            <span className="text-xs font-semibold text-ink-muted block">{t("מטבע תשלום לתצוגה", "Display currency")}</span>
+            <div className="grid grid-cols-3 gap-2">
+              {currencyList.map((curr) => {
+                const isSelected = currency === curr.code;
+                return (
+                  <button
+                    key={curr.code}
+                    type="button"
+                    onClick={() => setCurrency(curr.code as CurrencyCode)}
+                    className={`min-h-[44px] p-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                      isSelected
+                        ? "bg-brand-soft text-brand border-brand/30"
+                        : "bg-surface text-ink border-hairline hover:bg-elevated"
+                    }`}
+                  >
+                    <span>{curr.flag}</span>
+                    <span dir="ltr" className="tabular-nums">{curr.label}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
-        )}
-      </header>
-      </div>
+
+          <button
+            type="button"
+            onClick={handlePlanScroll}
+            className="w-full editorial-btn-primary min-h-[48px] py-3 text-sm flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <span>{t("תכנן את הטיול שלך עם AI", "Plan your trip with AI")}</span>
+            <PlanArrow className="w-4 h-4" />
+          </button>
+        </div>
+      </MobileBottomSheet>
 
       {/* Unified ⌘K / Ctrl+K AI Agent Command Palette */}
       <CommandPaletteModal
@@ -597,7 +593,7 @@ export const Navbar: React.FC = () => {
         />
       )}
 
-      {/* Mobile Floating Bottom Navigation Bar */}
+      {/* Mobile Floating Bottom Editorial Dock */}
       <MobileBottomNav />
     </>
   );

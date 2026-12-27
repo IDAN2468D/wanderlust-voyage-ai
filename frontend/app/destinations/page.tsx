@@ -3,8 +3,7 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Navbar } from "@/components/Navbar";
-import { Footer } from "@/components/Footer";
+import EditorialPageShell from "@/components/ui-v6/EditorialPageShell";
 import {
   MapPin,
   Star,
@@ -13,6 +12,8 @@ import {
   Calendar,
   DollarSign,
   Compass,
+  Search,
+  X,
 } from "lucide-react";
 import { useCurrency } from "@/context/CurrencyContext";
 
@@ -111,6 +112,14 @@ const DESTINATIONS_DATA: DestinationItem[] = [
   },
 ];
 
+const CATEGORIES = [
+  { id: "all", label: "כל היעדים" },
+  { id: "tropical", label: "🏝️ איים טרופיים וחופים" },
+  { id: "europe", label: "🏛️ אירופה קלאסית" },
+  { id: "nature", label: "🏔️ הרים וטבע פראי" },
+  { id: "asia", label: "⛩️ אסיה והמזרח" },
+];
+
 export default function DestinationsPage() {
   const router = useRouter();
   const { formatPrice } = useCurrency();
@@ -132,79 +141,76 @@ export default function DestinationsPage() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-[#050811] text-white selection:bg-mint-400 selection:text-slate-950 font-sans" dir="rtl">
-      <Navbar />
-
-      {/* Header Banner */}
-      <section className="relative py-12 sm:py-20 px-4 sm:px-12 lg:px-16 overflow-hidden border-b border-white/10">
-        <div className="absolute inset-0 z-0 opacity-25">
+    <EditorialPageShell
+      maxWidthClass="max-w-7xl"
+      heroSlot={
+        <section
+          dir="rtl"
+          className="relative py-14 sm:py-20 lg:py-24 px-4 sm:px-6 lg:px-10 overflow-hidden border-b border-hairline"
+        >
           <Image
             src="/images/hero-bg.jpg"
             alt="Destinations background"
             fill
             unoptimized
+            priority
             className="object-cover object-center"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#050811]/80 via-[#050811] to-[#050811]" />
-        </div>
+          <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/50 to-black/75" />
 
-        <div className="relative z-10 max-w-7xl mx-auto text-center space-y-4">
-          <div className="inline-flex items-center gap-2 text-mint-400 text-xs font-bold uppercase tracking-[0.2em] bg-mint-500/10 px-4 py-1.5 rounded-full border border-mint-500/20">
-            <Compass className="w-4 h-4" />
-            <span>העולם בכף ידך</span>
-          </div>
+          <div className="relative z-10 max-w-4xl mx-auto text-center space-y-5">
+            <div className="inline-flex items-center gap-2 text-white text-xs font-semibold tracking-wider bg-white/15 backdrop-blur-md px-4 py-1.5 rounded-full border border-white/25">
+              <Compass className="w-4 h-4 shrink-0" />
+              <span>העולם בכף ידך</span>
+            </div>
 
-          <h1 className="font-serif text-3xl sm:text-5xl lg:text-6xl font-bold text-white tracking-tight">
-            יעדים נבחרים בעולם
-          </h1>
+            <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-semibold text-white tracking-tight leading-[1.1]">
+              יעדים נבחרים בעולם
+            </h1>
 
-          <p className="text-slate-300 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
-            מאיי טורקיז בודדים ועד פסגות אלפיניות מושלגות. בחר את היעד המושלם עבורך, וסוכני ה-AI שלנו ירכיבו תוכנית מפורטת המותאמת לתקציב ולהעדפות שלך.
-          </p>
+            <p className="text-white/90 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
+              מאיי טורקיז בודדים ועד פסגות אלפיניות מושלגות. בחר את היעד המושלם עבורך, וסוכני ה-AI שלנו ירכיבו תוכנית מפורטת המותאמת לתקציב ולהעדפות שלך.
+            </p>
 
-          {/* Search bar inside header */}
-          <div className="max-w-xl mx-auto pt-3 sm:pt-4">
-            <div className="wanderlust-glass rounded-2xl p-2 flex items-center gap-3 border border-white/15">
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="חפש לפי יעד, מדינה, או עניין (למשל: סקי, רומנטיקה, צלילה)..."
-                className="w-full bg-transparent px-3 py-2 text-sm text-white placeholder-slate-400 focus:outline-none text-right"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery("")}
-                  className="text-xs text-slate-400 hover:text-white px-2 shrink-0"
-                >
-                  נקה
-                </button>
-              )}
+            {/* Search bar inside hero */}
+            <div className="max-w-xl mx-auto pt-3">
+              <div className="bg-surface/95 backdrop-blur-md rounded-full p-1.5 ps-4 flex items-center gap-2 border border-hairline-strong shadow-lg">
+                <Search className="w-4 h-4 text-ink-subtle shrink-0" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="חפש לפי יעד, מדינה, או עניין (סקי, רומנטיקה, צלילה)..."
+                  className="w-full min-h-[44px] bg-transparent px-2 py-2 text-sm text-ink placeholder:text-ink-subtle focus:outline-none text-start"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    aria-label="נקה חיפוש"
+                    className="min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center text-ink-muted hover:text-ink hover:bg-elevated transition shrink-0"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
             </div>
           </div>
-        </div>
-      </section>
-
-      {/* Main Content Area */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-12 lg:px-16 py-8 sm:py-12 space-y-8 sm:space-y-10">
+        </section>
+      }
+    >
+      <div dir="rtl" className="space-y-8 sm:space-y-10 min-w-0">
         {/* Category Filters */}
         <div className="snap-strip no-scrollbar sm:flex sm:flex-wrap sm:overflow-visible items-center sm:justify-center gap-2.5 sm:gap-3 pb-1">
-          {[
-            { id: "all", label: "כל היעדים" },
-            { id: "tropical", label: "🏝️ איים טרופיים וחופים" },
-            { id: "europe", label: "🏛️ אירופה קלאסית" },
-            { id: "nature", label: "🏔️ הרים וטבע פראי" },
-            { id: "asia", label: "⛩️ אסיה והמזרח" },
-          ].map((cat) => (
+          {CATEGORIES.map((cat) => (
             <button
               key={cat.id}
               type="button"
               onClick={() => setActiveCategory(cat.id)}
-              className={`shrink-0 whitespace-nowrap px-4 sm:px-5 py-2.5 rounded-full text-xs font-bold transition-all ${
+              className={`shrink-0 whitespace-nowrap min-h-[44px] px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all ${
                 activeCategory === cat.id
-                  ? "btn-mint shadow-lg shadow-mint-500/20 sm:scale-105"
-                  : "bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10"
+                  ? "editorial-btn-primary shadow-sm"
+                  : "bg-surface hover:bg-elevated text-ink-muted border border-hairline"
               }`}
             >
               {cat.label}
@@ -213,125 +219,149 @@ export default function DestinationsPage() {
         </div>
 
         {/* Results Counter */}
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 border-b border-white/5 pb-4">
-          <span>נמצאו {filteredDestinations.length} יעדים מובילים</span>
-          <span className="flex items-center gap-1.5 text-mint-400 font-medium">
-            <Sparkles className="w-3.5 h-3.5" />
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-ink-muted border-b border-hairline pb-4">
+          <span>
+            נמצאו <strong className="text-ink tabular-nums">{filteredDestinations.length}</strong> יעדים מובילים
+          </span>
+          <span className="flex items-center gap-1.5 text-brand font-medium">
+            <Sparkles className="w-4 h-4 shrink-0" />
             מחושב ומותאם אישית ע&quot;י בינה מלאכותית
           </span>
         </div>
 
         {/* Destinations Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-          {filteredDestinations.map((dest) => (
-            <div
-              key={dest.id}
-              className="wanderlust-glass-card rounded-3xl overflow-hidden border border-white/15 group hover:border-mint-500/40 transition-all flex flex-col justify-between"
-            >
-              {/* Image Container */}
-              <div className="relative h-56 sm:h-64 w-full overflow-hidden">
-                <Image
-                  src={dest.image}
-                  alt={dest.name}
-                  fill
-                  unoptimized
-                  className="object-cover group-hover:scale-110 transition-transform duration-700"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#050811] via-black/25 to-transparent" />
+        {filteredDestinations.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+            {filteredDestinations.map((dest) => (
+              <article
+                key={dest.id}
+                className="editorial-card rounded-3xl overflow-hidden group transition-all duration-300 flex flex-col justify-between min-w-0"
+              >
+                {/* Image Container */}
+                <div className="relative h-60 sm:h-64 w-full overflow-hidden">
+                  <Image
+                    src={dest.image}
+                    alt={dest.name}
+                    fill
+                    unoptimized
+                    className="object-cover group-hover:scale-105 transition-transform duration-700"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
 
-                {/* Rating Badge */}
-                <div className="absolute top-4 left-4 bg-black/60 backdrop-blur-md px-3 py-1 rounded-full border border-white/15 flex items-center gap-1.5 text-xs font-bold text-white">
-                  <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
-                  <span>{dest.rating}</span>
-                  <span className="text-[10px] text-slate-300">({dest.reviewsCount})</span>
-                </div>
-
-                {/* Country Badge */}
-                <div className="absolute bottom-4 right-4 flex items-center gap-1.5 text-white">
-                  <MapPin className="w-4 h-4 text-mint-400" />
-                  <span className="text-sm font-semibold">{dest.country}</span>
-                </div>
-              </div>
-
-              {/* Card Body */}
-              <div className="p-5 sm:p-6 space-y-4 flex-1 flex flex-col justify-between">
-                <div className="space-y-3">
-                  <h3 className="font-serif text-xl sm:text-2xl font-bold text-white group-hover:text-mint-300 transition-colors">
-                    {dest.name}
-                  </h3>
-                  <p className="text-xs text-slate-300 leading-relaxed">
-                    {dest.description}
-                  </p>
-
-                  {/* Metadata Chips */}
-                  <div className="grid grid-cols-2 gap-2 pt-2 text-[11px]">
-                    <div className="bg-white/5 p-2 rounded-xl border border-white/10 flex items-center gap-1.5 text-slate-300">
-                      <DollarSign className="w-3.5 h-3.5 text-mint-400 shrink-0" />
-                      <span>החל מ-<strong>{formatPrice(dest.priceFrom)}</strong></span>
-                    </div>
-                    <div className="bg-white/5 p-2 rounded-xl border border-white/10 flex items-center gap-1.5 text-slate-300">
-                      <Calendar className="w-3.5 h-3.5 text-mint-400 shrink-0" />
-                      <span className="truncate">{dest.bestSeason}</span>
-                    </div>
-                  </div>
-
-                  {/* Tags */}
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {dest.tags.map((tag, idx) => (
-                      <span
-                        key={idx}
-                        className="text-[10px] px-2.5 py-1 rounded-lg bg-white/5 text-slate-300 border border-white/5"
-                      >
-                        #{tag}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Plan Trip CTA */}
-                <div className="pt-5 border-t border-white/10">
-                  <button
-                    type="button"
-                    onClick={() => handlePlanWithAI(dest.name, dest.country)}
-                    className="w-full btn-mint py-3 rounded-2xl text-xs font-bold flex items-center justify-center gap-2 group/btn shadow-md"
+                  {/* Rating Badge */}
+                  <div
+                    dir="ltr"
+                    className="absolute top-4 end-4 bg-black/60 backdrop-blur-md px-3 py-1 rounded-full border border-white/20 flex items-center gap-1.5 text-xs font-semibold text-white tabular-nums"
                   >
-                    <span>תכנן טיול ליעד זה עם AI</span>
-                    <ArrowLeft className="w-4 h-4 group-hover/btn:-translate-x-1 transition-transform" />
-                  </button>
+                    <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400 shrink-0" />
+                    <span>{dest.rating}</span>
+                    <span className="text-[11px] text-white/75">({dest.reviewsCount})</span>
+                  </div>
+
+                  {/* Country Badge */}
+                  <div className="absolute bottom-4 start-4 flex items-center gap-1.5 text-white">
+                    <MapPin className="w-4 h-4 text-emerald-300 shrink-0" />
+                    <span className="text-sm font-semibold">{dest.country}</span>
+                  </div>
                 </div>
-              </div>
-            </div>
-          ))}
-        </div>
+
+                {/* Card Body */}
+                <div className="p-5 sm:p-6 space-y-4 flex-1 flex flex-col justify-between">
+                  <div className="space-y-3">
+                    <h2 className="font-serif text-2xl font-semibold text-ink group-hover:text-brand transition-colors">
+                      {dest.name}
+                    </h2>
+                    <p className="text-sm text-ink-muted leading-relaxed">
+                      {dest.description}
+                    </p>
+
+                    {/* Metadata Chips */}
+                    <div className="grid grid-cols-2 gap-2.5 pt-2 text-xs">
+                      <div className="bg-elevated p-2.5 rounded-xl border border-hairline flex items-center gap-1.5 text-ink-muted min-w-0">
+                        <DollarSign className="w-3.5 h-3.5 text-brand shrink-0" />
+                        <span className="truncate">
+                          החל מ-
+                          <strong dir="ltr" className="text-ink tabular-nums ms-1">
+                            {formatPrice(dest.priceFrom)}
+                          </strong>
+                        </span>
+                      </div>
+                      <div className="bg-elevated p-2.5 rounded-xl border border-hairline flex items-center gap-1.5 text-ink-muted min-w-0">
+                        <Calendar className="w-3.5 h-3.5 text-brand shrink-0" />
+                        <span className="truncate">{dest.bestSeason}</span>
+                      </div>
+                    </div>
+
+                    {/* Tags */}
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {dest.tags.map((tag, idx) => (
+                        <span
+                          key={idx}
+                          className="editorial-pill text-[11px] px-2.5 py-1 rounded-full bg-elevated text-ink-muted border border-hairline"
+                        >
+                          #{tag}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Plan Trip CTA */}
+                  <div className="pt-5 border-t border-hairline">
+                    <button
+                      type="button"
+                      onClick={() => handlePlanWithAI(dest.name, dest.country)}
+                      className="editorial-btn-primary w-full min-h-[44px] py-3 px-4 rounded-2xl text-sm font-semibold flex items-center justify-center gap-2 group/btn"
+                    >
+                      <span>תכנן טיול ליעד זה עם AI</span>
+                      <ArrowLeft className="w-4 h-4 group-hover/btn:-translate-x-1 transition-transform shrink-0" />
+                    </button>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <div className="editorial-card rounded-3xl p-10 text-center space-y-4">
+            <p className="text-ink-muted text-sm">לא נמצאו יעדים התואמים לחיפוש שלך.</p>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveCategory("all");
+                setSearchQuery("");
+              }}
+              className="editorial-btn-primary min-h-[44px] px-6 py-2.5 rounded-full text-sm font-semibold"
+            >
+              הצג את כל היעדים
+            </button>
+          </div>
+        )}
 
         {/* Custom Destination Banner */}
-        <section className="wanderlust-glass rounded-3xl p-6 sm:p-12 border border-white/20 text-center relative overflow-hidden my-8 sm:my-12">
-          <div className="absolute inset-0 bg-gradient-to-r from-mint-500/10 via-transparent to-indigo-500/10 pointer-events-none" />
+        <section className="editorial-card rounded-3xl p-7 sm:p-12 text-center relative overflow-hidden my-6 sm:my-10">
+          <div className="absolute inset-0 bg-gradient-to-l from-brand-soft via-transparent to-brand-soft/60 pointer-events-none" />
           <div className="relative z-10 max-w-2xl mx-auto space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-mint-400/20 text-mint-400 flex items-center justify-center mx-auto">
+            <div className="w-12 h-12 rounded-2xl bg-brand-soft text-brand border border-brand/20 flex items-center justify-center mx-auto">
               <Sparkles className="w-6 h-6" />
             </div>
-            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-white">
+            <h2 className="font-serif text-2xl sm:text-4xl font-semibold text-ink">
               לא מצאת את היעד שחלמת עליו?
             </h2>
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            <p className="text-sm text-ink-muted leading-relaxed">
               סוכני ה-AI שלנו מסוגלים לחקור, לתכנן ולמצוא טיסות ומלונות עבור כל עיר, כפר או שמורת טבע בכל רחבי הגלובוס.
             </p>
             <div className="pt-2">
               <button
                 type="button"
                 onClick={() => router.push("/#planner-form")}
-                className="btn-mint w-full sm:w-auto px-8 py-3.5 rounded-full text-xs font-bold inline-flex items-center justify-center gap-2 shadow-xl"
+                className="editorial-btn-primary w-full sm:w-auto min-h-[48px] px-8 py-3.5 rounded-full text-sm font-semibold inline-flex items-center justify-center gap-2"
               >
                 <span>הזן יעד אישי במערכת</span>
-                <ArrowLeft className="w-4 h-4" />
+                <ArrowLeft className="w-4 h-4 shrink-0" />
               </button>
             </div>
           </div>
         </section>
-      </main>
-
-      <Footer />
-    </div>
+      </div>
+    </EditorialPageShell>
   );
 }

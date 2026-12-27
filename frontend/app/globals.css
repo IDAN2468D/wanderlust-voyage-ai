@@ -1,3 +1,4 @@
+@import "../styles/tokens-v6.css";
 @import "../styles/tokens-v5.css";
 
 @tailwind base;
@@ -5,16 +6,16 @@
 @tailwind utilities;
 
 :root {
-  --background: #050811;
-  --foreground: #f8fafc;
+  --background: var(--bg-canvas);
+  --foreground: var(--text-primary);
   --font-sans: "Heebo Variable", system-ui, sans-serif;
   --font-serif: "Frank Ruhl Libre Variable", Georgia, serif;
 }
 
 html,
 body {
-  color: var(--foreground);
-  background: var(--background);
+  color: var(--text-primary);
+  background-color: var(--bg-canvas);
   min-height: 100dvh;
   overflow-x: hidden;
   max-width: 100vw;
@@ -70,63 +71,75 @@ a,
 
 .no-scrollbar,
 .scrollbar-none {
-  -ms-overflow-style: none !important; /* IE and Edge */
-  scrollbar-width: none !important; /* Firefox */
+  -ms-overflow-style: none !important;
+  scrollbar-width: none !important;
 }
 
-/* Glassmorphism Liquid Glass 4.0 Pro */
+/* Adaptive Glass Surfaces (Light Editorial default + Dark Editorial .dark) */
 .wanderlust-glass {
-  background: linear-gradient(
-    180deg,
-    rgba(19, 29, 43, 0.84) 0%,
-    rgba(11, 17, 26, 0.88) 100%
-  );
-  backdrop-filter: blur(24px) saturate(140%);
-  -webkit-backdrop-filter: blur(24px) saturate(140%);
-  border: 1px solid rgba(255, 255, 255, 0.13);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    0 24px 55px -16px rgba(0, 0, 0, 0.78);
+  background-color: var(--bg-glass);
+  color: var(--text-primary);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-float);
 }
 
 .wanderlust-glass-card {
-  background: linear-gradient(
-    180deg,
-    rgba(22, 33, 46, 0.72) 0%,
-    rgba(13, 20, 30, 0.78) 100%
-  );
-  backdrop-filter: blur(18px) saturate(130%);
-  -webkit-backdrop-filter: blur(18px) saturate(130%);
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 14px 36px -14px rgba(0, 0, 0, 0.65);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-card);
 }
 
-/* Mint Action Button */
+.dark .wanderlust-glass-card {
+  background: linear-gradient(
+    180deg,
+    rgba(27, 36, 51, 0.86) 0%,
+    rgba(19, 26, 38, 0.92) 100%
+  );
+  backdrop-filter: blur(16px) saturate(130%);
+  -webkit-backdrop-filter: blur(16px) saturate(130%);
+}
+
+/* Primary Action Button (Deep Teal in Light Editorial, Luminous Mint in Dark) */
 .btn-mint {
+  background-color: var(--accent-primary);
+  color: var(--accent-primary-contrast);
+  font-weight: 700;
+  box-shadow: 0 8px 20px -8px rgba(15, 118, 110, 0.45);
+  transition: background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.btn-mint:hover {
+  background-color: var(--accent-primary-hover);
+  box-shadow: 0 12px 26px -8px rgba(15, 118, 110, 0.5);
+  transform: translateY(-1px);
+}
+
+.dark .btn-mint {
   background: linear-gradient(135deg, #5eead4 0%, #2dd4bf 48%, #14b8a6 100%);
   color: #032624;
   font-weight: 800;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.4),
-    0 10px 26px -6px rgba(45, 212, 191, 0.42);
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    0 10px 26px -6px rgba(45, 212, 191, 0.4);
 }
 
-.btn-mint:hover {
+.dark .btn-mint:hover {
   background: linear-gradient(135deg, #99f6e4 0%, #5eead4 50%, #2dd4bf 100%);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.5),
-    0 15px 32px -6px rgba(45, 212, 191, 0.55);
-  transform: translateY(-2px);
+    0 14px 30px -6px rgba(45, 212, 191, 0.52);
 }
 
 .btn-mint:active {
   transform: scale(0.98);
 }
 
-/* Universal Luxury Input Styling across the entire platform */
+/* Universal Editorial Input Styling (Light default + Dark mode) */
 input[type="text"],
 input[type="email"],
 input[type="password"],
@@ -135,11 +148,22 @@ input[type="tel"],
 input[type="date"],
 select,
 textarea {
-  background-color: rgba(10, 16, 26, 0.75);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #f8fafc;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+  transition: border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   border-radius: 0.85rem;
+}
+
+input[type="text"]::placeholder,
+input[type="email"]::placeholder,
+input[type="password"]::placeholder,
+input[type="number"]::placeholder,
+input[type="tel"]::placeholder,
+textarea::placeholder {
+  color: var(--text-tertiary);
 }
 
 input[type="text"]:hover,
@@ -150,8 +174,7 @@ input[type="tel"]:hover,
 input[type="date"]:hover,
 select:hover,
 textarea:hover {
-  border-color: rgba(255, 255, 255, 0.28);
-  background-color: rgba(14, 23, 36, 0.88);
+  border-color: var(--accent-primary);
 }
 
 input[type="text"]:focus,
@@ -163,30 +186,59 @@ input[type="date"]:focus,
 select:focus,
 textarea:focus {
   outline: none;
-  border-color: #2dd4bf !important;
-  background-color: rgba(15, 26, 42, 0.95);
-  box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.25), 0 8px 24px -4px rgba(0, 0, 0, 0.5) !important;
+  border-color: var(--accent-primary) !important;
+  background-color: var(--bg-surface);
+  box-shadow: 0 0 0 3px var(--accent-primary-soft) !important;
 }
 
-/* Custom Inverted Datepicker Icon for Dark Luxury Theme */
+/* Keep transparent inline inputs (e.g. Command Palette / Search Pill) clean */
+input.editorial-input-bare,
+input.bg-transparent {
+  background-color: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+input.editorial-input-bare:focus,
+input.bg-transparent:focus {
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Datepicker indicator for Light Editorial (default) and Dark mode */
 input[type="date"]::-webkit-calendar-picker-indicator {
-  filter: invert(0.85) sepia(60%) saturate(300%) hue-rotate(120deg);
   cursor: pointer;
-  opacity: 0.85;
+  opacity: 0.72;
   transition: transform 0.2s, opacity 0.2s;
 }
+
 input[type="date"]::-webkit-calendar-picker-indicator:hover {
   opacity: 1;
-  transform: scale(1.15);
+  transform: scale(1.1);
 }
 
-/* Chrome/Safari Autofill Dark Mode Fix */
+.dark input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.85) sepia(45%) saturate(260%) hue-rotate(120deg);
+  opacity: 0.85;
+}
+
+/* Autofill Fix (Light Editorial default + Dark mode) */
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
 input:-webkit-autofill:active {
-  -webkit-box-shadow: 0 0 0 1000px #0b1420 inset !important;
-  -webkit-text-fill-color: #f8fafc !important;
+  -webkit-box-shadow: 0 0 0 1000px #FFFFFF inset !important;
+  -webkit-text-fill-color: #1C1917 !important;
+  border-color: rgba(15, 118, 110, 0.45) !important;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+.dark input:-webkit-autofill,
+.dark input:-webkit-autofill:hover,
+.dark input:-webkit-autofill:focus,
+.dark input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px #131A26 inset !important;
+  -webkit-text-fill-color: #F8FAFC !important;
   border-color: rgba(45, 212, 191, 0.5) !important;
   transition: background-color 5000s ease-in-out 0s;
 }
@@ -198,10 +250,10 @@ input[type="number"]::-webkit-outer-spin-button {
   cursor: pointer;
 }
 
-/* Luxury Input Container Component Utility */
+/* Input Wrapper */
 .input-luxury-wrapper {
   position: relative;
-  transition: all 0.25s ease;
+  transition: transform 0.2s ease;
 }
 
 .input-luxury-wrapper:focus-within {
@@ -214,41 +266,25 @@ input[type="number"]::-webkit-outer-spin-button {
 }
 
 .dest-card-zoom:hover img {
-  transform: scale(1.08);
+  transform: scale(1.06);
 }
 
-/* Google Flow Liquid Aurora Animation Effects */
+/* Ambient Aurora Animation Effects */
 @keyframes flow-drift-1 {
-  0%, 100% {
-    transform: translate(0px, 0px) scale(1);
-  }
-  33% {
-    transform: translate(60px, -40px) scale(1.12);
-  }
-  66% {
-    transform: translate(-40px, 50px) scale(0.92);
-  }
+  0%, 100% { transform: translate(0px, 0px) scale(1); }
+  33% { transform: translate(60px, -40px) scale(1.12); }
+  66% { transform: translate(-40px, 50px) scale(0.92); }
 }
 
 @keyframes flow-drift-2 {
-  0%, 100% {
-    transform: translate(0px, 0px) scale(1);
-  }
-  33% {
-    transform: translate(-50px, 60px) scale(1.08);
-  }
-  66% {
-    transform: translate(40px, -30px) scale(0.95);
-  }
+  0%, 100% { transform: translate(0px, 0px) scale(1); }
+  33% { transform: translate(-50px, 60px) scale(1.08); }
+  66% { transform: translate(40px, -30px) scale(0.95); }
 }
 
 @keyframes flow-drift-3 {
-  0%, 100% {
-    transform: translate(0px, 0px) scale(1);
-  }
-  50% {
-    transform: translate(50px, 30px) scale(1.15);
-  }
+  0%, 100% { transform: translate(0px, 0px) scale(1); }
+  50% { transform: translate(50px, 30px) scale(1.15); }
 }
 
 .animate-flow-1 {

@@ -13,8 +13,23 @@ const config: Config = {
         sans: ["var(--font-sans)", "system-ui", "sans-serif"],
         serif: ["var(--font-serif)", "Georgia", "serif"],
         display: ["var(--font-serif)", "Georgia", "serif"],
+        heading: ["var(--font-serif)", "Georgia", "serif"],
       },
       colors: {
+        canvas: "var(--bg-canvas)",
+        surface: "var(--bg-surface)",
+        elevated: "var(--bg-elevated)",
+        ink: "var(--text-primary)",
+        "ink-muted": "var(--text-secondary)",
+        "ink-subtle": "var(--text-tertiary)",
+        hairline: "var(--border-hairline)",
+        "hairline-strong": "var(--border-strong)",
+        brand: {
+          DEFAULT: "var(--accent-primary)",
+          hover: "var(--accent-primary-hover)",
+          soft: "var(--accent-primary-soft)",
+        },
+        luxury: "var(--accent-luxury)",
         mint: {
           50: "#f0fdfa",
           100: "#ccfbf1",
