@@ -1,37 +1,62 @@
-/* Liquid Glass 5.0 — Spatial Bento & Editorial Obsidian Design Tokens */
+/* Liquid Glass 5.0 — Spatial Bento & Editorial Dual-Theme Design Tokens */
 
 :root {
-  --surface-obsidian: #04070e;
-  --surface-obsidian-soft: #090e1a;
-  --surface-bento: #0b1220;
-  --surface-bento-elevated: #0f172a;
-  --surface-bento-hover: #162032;
+  --surface-obsidian: #FAF8F5;
+  --surface-obsidian-soft: #F3EFE9;
+  --surface-bento: #FFFFFF;
+  --surface-bento-elevated: #F8F5F0;
+  --surface-bento-hover: #F3EFE9;
+
+  --glass-specular: rgba(28, 25, 23, 0.09);
+  --glass-specular-strong: rgba(28, 25, 23, 0.16);
+  --glass-sheen: rgba(255, 255, 255, 0.7);
+
+  --accent-mint: #0F766E;
+  --accent-mint-bright: #115E59;
+  --accent-champagne: #B45309;
+  --accent-champagne-soft: #D97706;
+
+  --status-ok: #059669;
+  --status-warn: #D97706;
+  --status-critical: #E11D48;
+
+  --ease-spatial: cubic-bezier(0.16, 1, 0.3, 1);
+  --shadow-bento: 0 1px 2px rgba(28, 25, 23, 0.04), 0 8px 24px -12px rgba(28, 25, 23, 0.08);
+  --shadow-capsule: 0 12px 32px -8px rgba(28, 25, 23, 0.14), 0 2px 6px rgba(28, 25, 23, 0.05);
+}
+
+.dark {
+  --surface-obsidian: #0B0F17;
+  --surface-obsidian-soft: #0F1520;
+  --surface-bento: #131A26;
+  --surface-bento-elevated: #1B2433;
+  --surface-bento-hover: #212C3E;
 
   --glass-specular: rgba(255, 255, 255, 0.1);
   --glass-specular-strong: rgba(255, 255, 255, 0.16);
   --glass-sheen: rgba(255, 255, 255, 0.08);
 
-  --accent-mint: #2dd4bf;
-  --accent-mint-bright: #5eead4;
-  --accent-champagne: #eab308;
-  --accent-champagne-soft: #f5d08a;
+  --accent-mint: #2DD4BF;
+  --accent-mint-bright: #5EEAD4;
+  --accent-champagne: #E5B869;
+  --accent-champagne-soft: #F5D08A;
 
-  --status-ok: #10b981;
-  --status-warn: #f59e0b;
-  --status-critical: #f43f5e;
+  --status-ok: #10B981;
+  --status-warn: #F59E0B;
+  --status-critical: #F43F5E;
 
-  --ease-spatial: cubic-bezier(0.16, 1, 0.3, 1);
   --shadow-bento: inset 0 1px 0 var(--glass-sheen), 0 16px 40px -18px rgba(0, 0, 0, 0.72);
   --shadow-capsule: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 24px 56px -16px rgba(0, 0, 0, 0.8);
 }
 
-/* Dense Bento Surface: solid obsidian gradient, zero backdrop-filter for 60-120fps */
+/* Dense Bento Surface: adaptive Light/Dark surface, zero backdrop-filter for 60-120fps */
 .bento-tile {
-  background: linear-gradient(165deg, var(--surface-bento-elevated) 0%, var(--surface-bento) 100%);
+  background: linear-gradient(165deg, var(--surface-bento) 0%, var(--surface-bento-elevated) 100%);
+  color: var(--text-primary);
   border: 1px solid var(--glass-specular);
   box-shadow: var(--shadow-bento);
   transform: translate3d(0, 0, 0);
-  transition: transform 0.28s var(--ease-spatial), opacity 0.28s var(--ease-spatial);
+  transition: transform 0.28s var(--ease-spatial), opacity 0.28s var(--ease-spatial), border-color 0.24s var(--ease-spatial);
 }
 
 .bento-tile:hover {
@@ -46,22 +71,22 @@
 
 /* Selective Frosted Glass Capsule: Navbar, Command Palette, Mobile Dock & Modals */
 .glass-capsule {
-  background: linear-gradient(180deg, rgba(15, 23, 42, 0.82) 0%, rgba(9, 14, 26, 0.88) 100%);
-  backdrop-filter: blur(20px) saturate(140%);
-  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  background-color: var(--bg-glass);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
   border: 1px solid var(--glass-specular);
   box-shadow: var(--shadow-capsule);
   transform: translate3d(0, 0, 0);
   transition: transform 0.24s var(--ease-spatial), opacity 0.24s var(--ease-spatial);
 }
 
-/* Warm Champagne Luxury Primary CTA (WCAG AA+ dark obsidian text) */
+/* Warm Champagne Luxury Primary CTA */
 .btn-champagne {
   background: linear-gradient(135deg, #fde68a 0%, #f5d08a 40%, #eab308 100%);
   color: #1c1202;
   font-weight: 800;
   border: 1px solid rgba(254, 243, 199, 0.45);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 10px 26px -6px rgba(234, 179, 8, 0.38);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 10px 26px -6px rgba(234, 179, 8, 0.32);
   transform: translate3d(0, 0, 0);
   transition: transform 0.24s var(--ease-spatial), opacity 0.24s var(--ease-spatial);
 }
@@ -89,11 +114,17 @@
 /* Subtle GPU-composited radial ambient glow (non-interactive) */
 .ambient-aurora {
   background:
-    radial-gradient(ellipse 55% 45% at 18% 12%, rgba(45, 212, 191, 0.13) 0%, transparent 70%),
-    radial-gradient(ellipse 48% 42% at 82% 18%, rgba(234, 179, 8, 0.08) 0%, transparent 68%),
-    radial-gradient(ellipse 60% 45% at 50% 85%, rgba(15, 23, 42, 0.55) 0%, transparent 72%);
+    radial-gradient(ellipse 55% 45% at 18% 12%, rgba(15, 118, 110, 0.07) 0%, transparent 70%),
+    radial-gradient(ellipse 48% 42% at 82% 18%, rgba(180, 83, 9, 0.05) 0%, transparent 68%);
   pointer-events: none;
   transform: translate3d(0, 0, 0);
+}
+
+.dark .ambient-aurora {
+  background:
+    radial-gradient(ellipse 55% 45% at 18% 12%, rgba(45, 212, 191, 0.12) 0%, transparent 70%),
+    radial-gradient(ellipse 48% 42% at 82% 18%, rgba(229, 184, 105, 0.08) 0%, transparent 68%),
+    radial-gradient(ellipse 60% 45% at 50% 85%, rgba(15, 23, 42, 0.55) 0%, transparent 72%);
 }
 
 /* BiDi-isolated tabular numerals for prices, DD/MM/YYYY dates & shortcuts */
@@ -103,7 +134,7 @@
   direction: ltr;
 }
 
-/* Accessibility: disable v5 & flow drift motion when reduced motion is preferred */
+/* Accessibility: disable motion when reduced motion is preferred */
 @media (prefers-reduced-motion: reduce) {
   .bento-tile,
   .glass-capsule,

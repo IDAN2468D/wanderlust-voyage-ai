@@ -2,12 +2,9 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
-  Play,
   ArrowLeft,
-  ChevronLeft,
-  ChevronRight,
   Star,
   ShieldCheck,
   Headphones,
@@ -17,19 +14,11 @@ import {
   Sparkles,
   MapPin,
   Compass,
-  Clock,
-  Check,
   Users,
-  Layers,
-  Activity,
-  ArrowUpRight,
   Cpu,
-  Luggage,
   Umbrella,
   Calendar,
-  Heart,
   TrendingUp,
-  CheckCircle2,
   Zap,
   Navigation,
   Utensils,
@@ -45,8 +34,8 @@ import { HeroCommandStage } from "@/components/ui-v5/HeroCommandStage";
 import { AgentStreamLogs, StreamLogItem } from "@/components/AgentStreamLogs";
 import { TripResultView } from "@/components/TripResultView";
 import { getApiBaseUrl } from "@/utils/apiConfig";
+import { useCurrency } from "@/context/CurrencyContext";
 
-// Curated destinations with rich metadata, category tags and moments
 interface DestinationItem {
   id: string;
   name: string;
@@ -156,151 +145,22 @@ const FEATURED_DESTINATIONS: DestinationItem[] = [
   },
 ];
 
-// Quick Hero Inspiration Chips
-const QUICK_INSPIRATIONS = [
-  { label: "🌸 טוקיו ביפן", destination: "טוקיו, יפן", duration: 10 },
-  { label: "🏖️ חופשת באלי", destination: "באלי, אינדונזיה", duration: 8 },
-  { label: "🏛️ רומא וטוסקנה", destination: "רומא, איטליה", duration: 5 },
-  { label: "🎿 האלפים השוויצריים", destination: "האלפים השוויצריים, שוויץ", duration: 6 },
-  { label: "🏝️ וילה במלדיביים", destination: "האיים המלדיביים", duration: 7 },
-  { label: "🇬🇷 סנטוריני הרומנטית", destination: "סנטוריני, יוון", duration: 5 },
-];
-
-// Autonomous Multi-Agent Team Specs
 const AGENTS_TEAM = [
-  {
-    id: "orchestrator",
-    name: "Travel Orchestrator",
-    role: "מתאם ראשי",
-    desc: "מנתח את העדפות המטייל, מסנכרן את כל 32 מומחי הטיולים ומחבר ליומן ולמסמכים.",
-    icon: Compass,
-    color: "from-amber-400 to-amber-600",
-    badgeColor: "bg-amber-400/10 text-amber-300 border-amber-400/20",
-    metrics: "סנכרון תוכנית-על",
-  },
-  {
-    id: "flights",
-    name: "Flight Search Engine",
-    role: "סוכן טיסות ונתב\"ג",
-    desc: "סורק לוחות טיסות מנתב\"ג, בודק מועדי כניסת חג ושבת ומחשב כבודה מלאה ללא הפתעות.",
-    icon: Plane,
-    color: "from-blue-400 to-cyan-500",
-    badgeColor: "bg-cyan-400/10 text-cyan-300 border-cyan-400/20",
-    metrics: "השוואה ישירה וקונקשנים",
-  },
-  {
-    id: "hotels",
-    name: "Places & Hotel Curator",
-    role: "סוכן לינה וקולינריה",
-    desc: "מאתר מלונות בוטיק וריזורטים עם דירוג 8.8+, לצד מסעדות שף וחוויות קולינריה אותנטיות.",
-    icon: MapPin,
-    color: "from-emerald-400 to-teal-500",
-    badgeColor: "bg-emerald-400/10 text-emerald-300 border-emerald-400/20",
-    metrics: "אימות מיקומים וקרבה",
-  },
-  {
-    id: "budget",
-    name: "Budget & Currency Optimizer",
-    role: "סוכן תקציב ופיננסים",
-    desc: "מחשב שערי המרה רציפים (₪/$/€), מקצה 10% בלת\"ם אוטומטי ומונע חריגות תקציב.",
-    icon: TrendingUp,
-    color: "from-purple-400 to-pink-500",
-    badgeColor: "bg-purple-400/10 text-purple-300 border-purple-400/20",
-    metrics: "ניהול רב-מטבעי מדויק",
-  },
-  {
-    id: "weather",
-    name: "Weather & Packing Optimizer",
-    role: "סוכן אקלים ומזוודה",
-    desc: "בודק טמפרטורות יום/לילה, עומסי חום או גשם ומפיק צ'ק ליסט מותאם למזוודה.",
-    icon: Umbrella,
-    color: "from-sky-400 to-blue-600",
-    badgeColor: "bg-sky-400/10 text-sky-300 border-sky-400/20",
-    metrics: "חיזוי עונתי מותאם",
-  },
-  {
-    id: "culture",
-    name: "Culture & Events Specialist",
-    role: "סוכן תרבות ואירועים",
-    desc: "מוצא פסטיבלים עונתיים, נקודות תצפית לשקיעה ואוצרות תרבות הרחק ממלכודות התיירים.",
-    icon: Sparkles,
-    color: "from-orange-400 to-amber-500",
-    badgeColor: "bg-orange-400/10 text-orange-300 border-orange-400/20",
-    metrics: "חוויות מקומיות נסתרות",
-  },
-  {
-    id: "safety",
-    name: "Safety & Health Advisor",
-    role: "סוכן בטיחות ורפואה",
-    desc: "מוודא דרישות אשרת כניסה (ויזה), תוקף דרכון, אזהרות מסע עדכניות ומספרי חירום מקומיים.",
-    icon: ShieldCheck,
-    color: "from-mint-400 to-emerald-600",
-    badgeColor: "bg-mint-400/10 text-mint-300 border-mint-400/20",
-    metrics: "הגנה ובדיקת דרישות",
-  },
-  {
-    id: "transit",
-    name: "Transit & Navigation Specialist",
-    role: "סוכן ניווט ותחבורה",
-    desc: "מתכנן חיבורי שדות תעופה, קווי מטרו, כרטיסי עיר יומיים (Pass) וציון נגישות רגלית.",
-    icon: Navigation,
-    color: "from-sky-400 to-blue-500",
-    badgeColor: "bg-sky-400/10 text-sky-300 border-sky-400/20",
-    metrics: "מטרו והתניידות אופטימלית",
-  },
-  {
-    id: "culinary",
-    name: "Gourmet & Kosher Concierge",
-    role: "סוכן קולינריה וכשרות",
-    desc: "ממפה מנות דגל, מסעדות שף, מוקדי כשרות וחב\"ד, וספיק-איזי מחתרתיים לשעות הלילה.",
-    icon: Utensils,
-    color: "from-amber-400 to-yellow-500",
-    badgeColor: "bg-amber-400/10 text-amber-300 border-amber-400/20",
-    metrics: "כשרות וחוויות שף",
-  },
-  {
-    id: "shopping",
-    name: "Shopping & VAT Refund Guide",
-    role: "סוכן שופינג ו-Tax-Free",
-    desc: "מחשב פטור ממע\"מ (VAT Refund), ספי מינימום לחשבונית, אאוטלטים ושדרות יוקרה.",
-    icon: ShoppingBag,
-    color: "from-pink-400 to-rose-500",
-    badgeColor: "bg-pink-400/10 text-pink-300 border-pink-400/20",
-    metrics: "חיסכון של 10-15% במע\"מ",
-  },
-  {
-    id: "calendar",
-    name: "Calendar & iCal Sync Specialist",
-    role: "סוכן סנכרון יומנים",
-    desc: "מייצר קובץ iCal (.ics) תקני וסנכרון בלחיצה ל-Google Calendar עם התראות שעה לפני.",
-    icon: CalendarCheck,
-    color: "from-indigo-400 to-cyan-500",
-    badgeColor: "bg-indigo-400/10 text-indigo-300 border-indigo-400/20",
-    metrics: "סנכרון ישיר לטלפון",
-  },
-  {
-    id: "sentinel",
-    name: "Live Ground Sentinel",
-    role: "סוכן מודיעין שטח והתרעות",
-    desc: "מנטר שביתות תעופה, תקלות תחבורה, אזהרות כייסים והונאות שכיחות ומוקדי חירום.",
-    icon: Radio,
-    color: "from-red-400 to-orange-500",
-    badgeColor: "bg-red-400/10 text-red-300 border-red-400/20",
-    metrics: "הגנת שטח רציפה",
-  },
-  {
-    id: "whatsapp",
-    name: "WhatsApp Daily Trip Butler",
-    role: "סוכן קונסיירז' לוואטסאפ",
-    desc: "מפיק תדריכים יומיים מלוטשים בבוקר, צהריים וערב עם כפתור שיתוף מיידי לוואטסאפ.",
-    icon: MessageSquare,
-    color: "from-emerald-400 to-teal-500",
-    badgeColor: "bg-emerald-400/10 text-emerald-300 border-emerald-400/20",
-    metrics: "שיתוף יומי בלחיצה",
-  },
+  { id: "orchestrator", name: "Travel Orchestrator", role: "מתאם ראשי", desc: 'מנתח את העדפות המטייל, מסנכרן את כל 36+ מומחי הטיולים ומחבר ליומן ולמסמכים.', icon: Compass, iconBg: "bg-amber-500/15 text-luxury", badgeCls: "bg-amber-500/12 text-amber-800 dark:text-amber-300 border-amber-500/25", metrics: "סנכרון תוכנית-על" },
+  { id: "flights", name: "Flight Search Engine", role: 'סוכן טיסות ונתב"ג', desc: 'סורק לוחות טיסות מנתב"ג, בודק מועדי כניסת חג ושבת ומחשב כבודה מלאה ללא הפתעות.', icon: Plane, iconBg: "bg-cyan-500/15 text-cyan-700 dark:text-cyan-300", badgeCls: "bg-cyan-500/12 text-cyan-800 dark:text-cyan-300 border-cyan-500/25", metrics: "השוואה ישירה וקונקשנים" },
+  { id: "hotels", name: "Places & Hotel Curator", role: "סוכן לינה וקולינריה", desc: "מאתר מלונות בוטיק וריזורטים עם דירוג 8.8+, לצד מסעדות שף וחוויות קולינריה אותנטיות.", icon: MapPin, iconBg: "bg-brand-soft text-brand", badgeCls: "bg-brand-soft text-brand border-brand/25", metrics: "אימות מיקומים וקרבה" },
+  { id: "budget", name: "Budget & Currency Optimizer", role: "סוכן תקציב ופיננסים", desc: 'מחשב שערי המרה רציפים (₪/$/€), מקצה 10% בלת"ם אוטומטי ומונע חריגות תקציב.', icon: TrendingUp, iconBg: "bg-purple-500/15 text-purple-700 dark:text-purple-300", badgeCls: "bg-purple-500/12 text-purple-800 dark:text-purple-300 border-purple-500/25", metrics: "ניהול רב-מטבעי מדויק" },
+  { id: "weather", name: "Weather & Packing Optimizer", role: "סוכן אקלים ומזוודה", desc: "בודק טמפרטורות יום/לילה, עומסי חום או גשם ומפיק צ'ק ליסט מותאם למזוודה.", icon: Umbrella, iconBg: "bg-sky-500/15 text-sky-700 dark:text-sky-300", badgeCls: "bg-sky-500/12 text-sky-800 dark:text-sky-300 border-sky-500/25", metrics: "חיזוי עונתי מותאם" },
+  { id: "culture", name: "Culture & Events Specialist", role: "סוכן תרבות ואירועים", desc: "מוצא פסטיבלים עונתיים, נקודות תצפית לשקיעה ואוצרות תרבות הרחק ממלכודות התיירים.", icon: Sparkles, iconBg: "bg-orange-500/15 text-orange-700 dark:text-orange-300", badgeCls: "bg-orange-500/12 text-orange-800 dark:text-orange-300 border-orange-500/25", metrics: "חוויות מקומיות נסתרות" },
+  { id: "safety", name: "Safety & Health Advisor", role: "סוכן בטיחות ורפואה", desc: "מוודא דרישות אשרת כניסה (ויזה), תוקף דרכון, אזהרות מסע עדכניות ומספרי חירום מקומיים.", icon: ShieldCheck, iconBg: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300", badgeCls: "bg-emerald-500/12 text-emerald-800 dark:text-emerald-300 border-emerald-500/25", metrics: "הגנה ובדיקת דרישות" },
+  { id: "transit", name: "Transit & Navigation Specialist", role: "סוכן ניווט ותחבורה", desc: "מתכנן חיבורי שדות תעופה, קווי מטרו, כרטיסי עיר יומיים (Pass) וציון נגישות רגלית.", icon: Navigation, iconBg: "bg-sky-500/15 text-sky-700 dark:text-sky-300", badgeCls: "bg-sky-500/12 text-sky-800 dark:text-sky-300 border-sky-500/25", metrics: "מטרו והתניידות אופטימלית" },
+  { id: "culinary", name: "Gourmet & Kosher Concierge", role: "סוכן קולינריה וכשרות", desc: 'ממפה מנות דגל, מסעדות שף, מוקדי כשרות וחב"ד, וספיק-איזי מחתרתיים לשעות הלילה.', icon: Utensils, iconBg: "bg-amber-500/15 text-luxury", badgeCls: "bg-amber-500/12 text-amber-800 dark:text-amber-300 border-amber-500/25", metrics: "כשרות וחוויות שף" },
+  { id: "shopping", name: "Shopping & VAT Refund Guide", role: "סוכן שופינג ו-Tax-Free", desc: 'מחשב פטור ממע"מ (VAT Refund), ספי מינימום לחשבונית, אאוטלטים ושדרות יוקרה.', icon: ShoppingBag, iconBg: "bg-rose-500/15 text-rose-700 dark:text-rose-300", badgeCls: "bg-rose-500/12 text-rose-800 dark:text-rose-300 border-rose-500/25", metrics: 'חיסכון של 10-15% במע"מ' },
+  { id: "calendar", name: "Calendar & iCal Sync Specialist", role: "סוכן סנכרון יומנים", desc: "מייצר קובץ iCal (.ics) תקני וסנכרון בלחיצה ל-Google Calendar עם התראות שעה לפני.", icon: CalendarCheck, iconBg: "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300", badgeCls: "bg-indigo-500/12 text-indigo-800 dark:text-indigo-300 border-indigo-500/25", metrics: "סנכרון ישיר לטלפון" },
+  { id: "sentinel", name: "Live Ground Sentinel", role: "סוכן מודיעין שטח והתרעות", desc: "מנטר שביתות תעופה, תקלות תחבורה, אזהרות כייסים והונאות שכיחות ומוקדי חירום.", icon: Radio, iconBg: "bg-red-500/15 text-red-700 dark:text-red-300", badgeCls: "bg-red-500/12 text-red-800 dark:text-red-300 border-red-500/25", metrics: "הגנת שטח רציפה" },
+  { id: "whatsapp", name: "WhatsApp Daily Trip Butler", role: "סוכן קונסיירז' לוואטסאפ", desc: "מפיק תדריכים יומיים מלוטשים בבוקר, צהריים וערב עם כפתור שיתוף מיידי לוואטסאפ.", icon: MessageSquare, iconBg: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300", badgeCls: "bg-emerald-500/12 text-emerald-800 dark:text-emerald-300 border-emerald-500/25", metrics: "שיתוף יומי בלחיצה" },
 ];
 
-// Verified Traveler Testimonials
 const TESTIMONIALS = [
   {
     name: "רוני ואלון שפירא",
@@ -323,13 +183,13 @@ const TESTIMONIALS = [
     from: "ירושלים",
     dest: "סנטוריני וכרתים • 7 ימים",
     avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=200&auto=format&fit=crop",
-    quote: "השילוב של פריסה לתשלומים ללא ריבית והעובדה שכל הטיסות מנתב\"ג נבדקו כולל כבודה אמיתית נתן לנו שקט נפשי מלא. מומלץ בחום לכל מי שמתכנן חופשה!",
+    quote: 'השילוב של פריסה לתשלומים ללא ריבית והעובדה שכל הטיסות מנתב"ג נבדקו כולל כבודה אמיתית נתן לנו שקט נפשי מלא. מומלץ בחום לכל מי שמתכנן חופשה!',
     stars: 5,
   },
 ];
 
 export default function Home() {
-  const router = useRouter();
+  const { formatPrice } = useCurrency();
   const [isStreaming, setIsStreaming] = useState(false);
   const [activeAgent, setActiveAgent] = useState<string | null>(null);
   const [logs, setLogs] = useState<StreamLogItem[]>([]);
@@ -346,7 +206,6 @@ export default function Home() {
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [activeAgentCard, setActiveAgentCard] = useState<number>(0);
 
-  // Specialist Agents Extra Data
   const [weatherMetrics, setWeatherMetrics] = useState<any>(null);
   const [packingChecklist, setPackingChecklist] = useState<any[]>([]);
   const [safetyInfo, setSafetyInfo] = useState<any>(null);
@@ -379,37 +238,27 @@ export default function Home() {
   const agentSectionRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLDivElement>(null);
 
-  // Fetch Live Ops & FX Pulse on mount
   useEffect(() => {
     const apiBase = getApiBaseUrl();
     fetch(`${apiBase}/api/v1/ops/live-pulse`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (data) setLivePulse(data);
-      })
+      .then((data) => { if (data) setLivePulse(data); })
       .catch(() => {});
   }, []);
 
-  // Check URL search parameters on mount
   useEffect(() => {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       const destParam = params.get("destination");
       const durationParam = params.get("duration");
-
-      if (destParam) {
-        setCurrentDestination(destParam);
-      }
+      if (destParam) setCurrentDestination(destParam);
       if (durationParam) {
         const d = parseInt(durationParam, 10);
         if (!isNaN(d) && d > 0) setCurrentDuration(d);
       }
-
       if (window.location.hash === "#planner-form") {
         setIsClassicFormOpen(true);
-        setTimeout(() => {
-          formRef.current?.scrollIntoView({ behavior: "smooth" });
-        }, 300);
+        setTimeout(() => formRef.current?.scrollIntoView({ behavior: "smooth" }), 300);
       }
     }
   }, []);
@@ -418,9 +267,7 @@ export default function Home() {
     setCurrentDestination(dest);
     setCurrentDuration(duration);
     setIsClassicFormOpen(true);
-    setTimeout(() => {
-      formRef.current?.scrollIntoView({ behavior: "smooth" });
-    }, 80);
+    setTimeout(() => formRef.current?.scrollIntoView({ behavior: "smooth" }), 80);
   };
 
   const filteredDestinations =
@@ -467,14 +314,10 @@ export default function Home() {
     setCurrentDuration(formData.durationDays);
     setCurrentTravelers(formData.travelers || 2);
 
-    // Scroll to agent telemetry section
-    setTimeout(() => {
-      agentSectionRef.current?.scrollIntoView({ behavior: "smooth" });
-    }, 150);
+    setTimeout(() => agentSectionRef.current?.scrollIntoView({ behavior: "smooth" }), 150);
 
     const apiBase = getApiBaseUrl();
     const streamUrl = `${apiBase}/api/v1/trips/plan/stream`;
-
     const requestPayload = {
       origin: formData.origin,
       destination: formData.destination,
@@ -491,37 +334,17 @@ export default function Home() {
     };
 
     let authToken: string | null = null;
-    try {
-      authToken = localStorage.getItem("wanderlust_auth_token");
-    } catch {}
+    try { authToken = localStorage.getItem("wanderlust_auth_token"); } catch {}
 
-    const streamHeaders: Record<string, string> = {
-      "Content-Type": "application/json",
-      Accept: "text/event-stream",
-    };
-    if (authToken) {
-      streamHeaders.Authorization = `Bearer ${authToken}`;
-    }
+    const streamHeaders: Record<string, string> = { "Content-Type": "application/json", Accept: "text/event-stream" };
+    if (authToken) streamHeaders.Authorization = `Bearer ${authToken}`;
 
     try {
-      let response = await fetch(streamUrl, {
-        method: "POST",
-        headers: streamHeaders,
-        body: JSON.stringify(requestPayload),
-      });
-
-      // Fallback
+      let response = await fetch(streamUrl, { method: "POST", headers: streamHeaders, body: JSON.stringify(requestPayload) });
       if (!response.ok && response.status === 404) {
-        response = await fetch(`${apiBase}/api/v1/plan-trip/stream`, {
-          method: "POST",
-          headers: streamHeaders,
-          body: JSON.stringify(requestPayload),
-        });
+        response = await fetch(`${apiBase}/api/v1/plan-trip/stream`, { method: "POST", headers: streamHeaders, body: JSON.stringify(requestPayload) });
       }
-
-      if (!response.ok || !response.body) {
-        throw new Error(`שרת ה-API החזיר שגיאה: ${response.status}`);
-      }
+      if (!response.ok || !response.body) throw new Error(`שרת ה-API החזיר שגיאה: ${response.status}`);
 
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
@@ -530,57 +353,28 @@ export default function Home() {
       while (true) {
         const { value, done } = await reader.read();
         if (done) break;
-
         buffer += decoder.decode(value, { stream: true });
         const lines = buffer.split("\n\n");
         buffer = lines.pop() || "";
 
         for (const block of lines) {
           if (!block.trim()) continue;
-
           let eventType = "message";
           let eventDataRaw = "";
-
           for (const line of block.split("\n")) {
-            if (line.startsWith("event:")) {
-              eventType = line.replace("event:", "").trim();
-            } else if (line.startsWith("data:")) {
-              eventDataRaw = line.replace("data:", "").trim();
-            }
+            if (line.startsWith("event:")) eventType = line.replace("event:", "").trim();
+            else if (line.startsWith("data:")) eventDataRaw = line.replace("data:", "").trim();
           }
-
           if (!eventDataRaw) continue;
 
           try {
             const data = JSON.parse(eventDataRaw);
             const nowTime = new Date().toLocaleTimeString("he-IL");
-
             if (eventType === "step") {
               setActiveAgent(data.agent || null);
-              setLogs((prev) => [
-                ...prev,
-                {
-                  id: Math.random().toString(),
-                  type: "step",
-                  agent: data.agent,
-                  stage: data.stage,
-                  title: data.title,
-                  message: data.message,
-                  timestamp: nowTime,
-                },
-              ]);
+              setLogs((prev) => [...prev, { id: Math.random().toString(), type: "step", agent: data.agent, stage: data.stage, title: data.title, message: data.message, timestamp: nowTime }]);
             } else if (eventType === "tool_call") {
-              setLogs((prev) => [
-                ...prev,
-                {
-                  id: Math.random().toString(),
-                  type: "tool_call",
-                  agent: data.agent,
-                  tool: data.tool,
-                  summary: data.summary,
-                  timestamp: nowTime,
-                },
-              ]);
+              setLogs((prev) => [...prev, { id: Math.random().toString(), type: "tool_call", agent: data.agent, tool: data.tool, summary: data.summary, timestamp: nowTime }]);
             } else if (eventType === "chunk") {
               setMarkdownPlan((prev) => prev + (data.text || ""));
             } else if (eventType === "done") {
@@ -622,26 +416,14 @@ export default function Home() {
                   type: "done",
                   agent: "travel_orchestrator",
                   stage: "COMPLETE",
-                  title: "התוכנית הושלמה בהצלחה ע\"י צוות 32 מומחי הנסיעות",
-                  message: `הטיסות, המלונות, הכשרות, מזג האוויר והתקציב נבדקו וסוכמו. סטטוס תקציב: ${
-                    data.budget_status === "APPROVED" ? "מאושר (כולל 10% בלת\"ם)" : "חריגה"
-                  }`,
+                  title: 'התוכנית הושלמה בהצלחה ע"י צוות 36+ מומחי הנסיעות',
+                  message: `הטיסות, המלונות, הכשרות, מזג האוויר והתקציב נבדקו וסוכמו. סטטוס תקציב: ${data.budget_status === "APPROVED" ? 'מאושר (כולל 10% בלת"ם)' : "חריגה"}`,
                   timestamp: nowTime,
                 },
               ]);
-
-              // Store last planned trip for post-registration email auto-dispatch
               try {
-                localStorage.setItem(
-                  "wanderlust_last_planned_trip",
-                  JSON.stringify({
-                    destination: formData.destination,
-                    duration_days: formData.durationDays,
-                    total_estimated_usd: data.total_estimated || 2400,
-                    markdown_plan: data.markdown_plan || "",
-                  })
-                );
-              } catch (e) {}
+                localStorage.setItem("wanderlust_last_planned_trip", JSON.stringify({ destination: formData.destination, duration_days: formData.durationDays, total_estimated_usd: data.total_estimated || 2400, markdown_plan: data.markdown_plan || "" }));
+              } catch {}
             }
           } catch (err) {
             console.error("שגיאה בפענוח בלוק SSE:", err);
@@ -652,21 +434,10 @@ export default function Home() {
       console.warn("שגיאה בהזרמת SSE, מנסה מסלול ישיר:", error);
       try {
         const syncHeaders: Record<string, string> = { "Content-Type": "application/json" };
-        if (authToken) {
-          syncHeaders.Authorization = `Bearer ${authToken}`;
-        }
-        const syncUrl = `${apiBase}/api/v1/trips/plan`;
-        let res = await fetch(syncUrl, {
-          method: "POST",
-          headers: syncHeaders,
-          body: JSON.stringify(requestPayload),
-        });
+        if (authToken) syncHeaders.Authorization = `Bearer ${authToken}`;
+        let res = await fetch(`${apiBase}/api/v1/trips/plan`, { method: "POST", headers: syncHeaders, body: JSON.stringify(requestPayload) });
         if (!res.ok && res.status === 404) {
-          res = await fetch(`${apiBase}/api/v1/plan-trip`, {
-            method: "POST",
-            headers: syncHeaders,
-            body: JSON.stringify(requestPayload),
-          });
+          res = await fetch(`${apiBase}/api/v1/plan-trip`, { method: "POST", headers: syncHeaders, body: JSON.stringify(requestPayload) });
         }
         if (res.ok) {
           const syncData = await res.json();
@@ -701,29 +472,14 @@ export default function Home() {
           setGroupBreakdown(syncData.group_breakdown || null);
           setTravelerMemory(syncData.traveler_memory || null);
           setCriticAudit(syncData.critic_audit || null);
-
           try {
-            localStorage.setItem(
-              "wanderlust_last_planned_trip",
-              JSON.stringify({
-                destination: formData.destination,
-                duration_days: formData.durationDays,
-                total_estimated_usd: syncData.total_estimated || 2400,
-                markdown_plan: syncData.markdown_plan || "",
-              })
-            );
-          } catch (e) {}
+            localStorage.setItem("wanderlust_last_planned_trip", JSON.stringify({ destination: formData.destination, duration_days: formData.durationDays, total_estimated_usd: syncData.total_estimated || 2400, markdown_plan: syncData.markdown_plan || "" }));
+          } catch {}
         }
-      } catch (fallbackErr) {
+      } catch {
         setLogs((prev) => [
           ...prev,
-          {
-            id: Math.random().toString(),
-            type: "error",
-            title: "שגיאת תקשורת",
-            message: `לא ניתן להתחבר לשרת בכתובת ${apiBase}. ודא ששרת ה-Backend פעיל.`,
-            timestamp: new Date().toLocaleTimeString("he-IL"),
-          },
+          { id: Math.random().toString(), type: "error", title: "שגיאת תקשורת", message: `לא ניתן להתחבר לשרת בכתובת ${apiBase}. ודא ששרת ה-Backend פעיל.`, timestamp: new Date().toLocaleTimeString("he-IL") },
         ]);
       }
     } finally {
@@ -733,262 +489,202 @@ export default function Home() {
   };
 
   return (
-    <main className="min-h-screen bg-[#050811] text-white selection:bg-mint-400 selection:text-slate-950 font-sans relative overflow-x-hidden" dir="rtl">
-      {/* Background Liquid Glass Ambient Glow Orbs */}
-      <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
-        <div className="absolute top-1/4 -right-40 w-[550px] h-[550px] rounded-full bg-cyan-600/10 blur-[130px] animate-flow-1" />
-        <div className="absolute top-2/3 -left-40 w-[600px] h-[600px] rounded-full bg-mint-500/10 blur-[140px] animate-flow-2" />
-        <div className="absolute bottom-10 right-1/3 w-[450px] h-[450px] rounded-full bg-amber-500/08 blur-[120px] animate-flow-3" />
-      </div>
-
-      {/* Global Shared Header Navbar */}
+    <main className="min-h-screen bg-canvas text-ink selection:bg-brand selection:text-white font-sans relative overflow-x-hidden" dir="rtl">
       <Navbar />
 
-      {/* ========================================================
-          LIVE AIRPORT & TELEMETRY TICKER BAR (Liquid Glass 4.0 Pro)
-      ======================================================== */}
-      <div className="relative z-20 border-y border-white/10 bg-black/40 backdrop-blur-xl py-2 px-4 sm:px-8 lg:px-12 xl:px-14 text-[11px] select-none">
-        <div
-          className="w-full max-w-[1850px] mx-auto flex items-center justify-between gap-6 whitespace-nowrap overflow-x-auto no-scrollbar scrollbar-none"
-          style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
-        >
+      {/* Live Airport & FX Telemetry Strip */}
+      <div className="relative z-20 border-y border-hairline bg-surface/90 backdrop-blur-md py-2 px-4 sm:px-6 lg:px-10 text-[11px] select-none">
+        <div className="w-full max-w-7xl mx-auto flex items-center justify-between gap-6 whitespace-nowrap overflow-x-auto no-scrollbar">
           <button
             type="button"
             onClick={() => setIsLivePulseOpen((prev) => !prev)}
-            className="flex items-center gap-2 font-bold text-mint-400 shrink-0 hover:text-mint-300 transition"
+            className="flex items-center gap-2 font-bold text-brand shrink-0 hover:underline transition cursor-pointer"
           >
             <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-mint-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-mint-500" />
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand opacity-70" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-brand" />
             </span>
-            <span>טלמטריה חיה נתב&quot;ג (TLV Hub)</span>
-            <span className="text-[9px] px-1.5 py-0.5 rounded bg-mint-500/15 border border-mint-400/30">LIVE FX &amp; OPS ▾</span>
+            <span>טלמטריה חיה נתב&quot;ג (TLV)</span>
+            <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-brand-soft border border-brand/25">LIVE FX ▾</span>
           </button>
 
-          <div
-            className="flex items-center gap-6 text-slate-300 font-mono py-0.5 no-scrollbar scrollbar-none overflow-x-auto"
-            style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
-          >
+          <div className="flex items-center gap-5 text-ink-muted py-0.5 overflow-x-auto no-scrollbar">
             <span className="flex items-center gap-1.5 shrink-0">
-              <Plane className="w-3 h-3 text-cyan-400" />
-              <span>TLV {livePulse?.tlv_status?.terminal_3_load || "עומס רגיל"} • תור ביטחון ~{livePulse?.tlv_status?.security_wait_minutes ?? 22} דק&apos;</span>
+              <Plane className="w-3 h-3 text-brand" />
+              <span>TLV {livePulse?.tlv_status?.terminal_3_load || "עומס רגיל"} · תור ביטחון ~<span dir="ltr" className="tabular-nums">{livePulse?.tlv_status?.security_wait_minutes ?? 22}</span> דק&apos;</span>
             </span>
-            <span className="text-white/20 shrink-0">|</span>
+            <span className="text-hairline-strong shrink-0">|</span>
+            <span className="shrink-0">🏛️ FCO רומא: <span dir="ltr" className="tabular-nums">21°C</span></span>
+            <span className="text-hairline-strong shrink-0">|</span>
+            <span className="shrink-0">🏝️ JTR סנטוריני: <span dir="ltr" className="tabular-nums">23°C</span></span>
+            <span className="text-hairline-strong shrink-0">|</span>
             <span className="flex items-center gap-1.5 shrink-0">
-              <span>🏛️ FCO רומא: 21°C • עומס נמוך</span>
-            </span>
-            <span className="text-white/20 shrink-0">|</span>
-            <span className="flex items-center gap-1.5 shrink-0">
-              <span>🏝️ JTR סנטוריני: 23°C • שקיעה ב-19:42</span>
-            </span>
-            <span className="text-white/20 shrink-0">|</span>
-            <span className="flex items-center gap-1.5 shrink-0">
-              <TrendingUp className="w-3 h-3 text-emerald-400" />
-              <span>
-                שער יציג: 1 USD = ₪{(livePulse?.fx?.USD_ILS ?? 3.7).toFixed(2)} • 1 EUR = ₪{(livePulse?.fx?.EUR_ILS ?? 4.02).toFixed(2)}
+              <TrendingUp className="w-3 h-3 text-brand" />
+              <span dir="ltr" className="tabular-nums font-medium text-ink">
+                1 USD = ₪{(livePulse?.fx?.USD_ILS ?? 3.7).toFixed(2)} · 1 EUR = ₪{(livePulse?.fx?.EUR_ILS ?? 4.02).toFixed(2)}
               </span>
             </span>
-            <span className="text-white/20 shrink-0">|</span>
-            <span className="text-amber-400 flex items-center gap-1 shrink-0">
+            <span className="text-hairline-strong shrink-0">|</span>
+            <span className="text-luxury font-semibold flex items-center gap-1 shrink-0">
               <Zap className="w-3 h-3" />
-              <span>{livePulse?.agents_registered ?? 32} מומחי נסיעות פעילים כעת במקביל</span>
+              <span dir="ltr" className="tabular-nums">{livePulse?.agents_registered ?? 36}</span> מומחים פעילים
             </span>
           </div>
         </div>
 
         {isLivePulseOpen && (
-          <div className="max-w-3xl mx-auto mt-2 p-3.5 rounded-2xl wanderlust-glass border border-mint-400/30 bg-[#08101c]/95 shadow-2xl text-right space-y-2 z-50">
-            <div className="flex items-center justify-between border-b border-white/10 pb-2">
-              <span className="font-bold text-xs text-mint-300">נתונים חיים לטיסות נתב&quot;ג ושערי מט&quot;ח</span>
+          <div className="max-w-3xl mx-auto mt-2.5 p-4 rounded-2xl border border-hairline-strong bg-surface shadow-[var(--shadow-float)] text-start space-y-2.5 z-50">
+            <div className="flex items-center justify-between border-b border-hairline pb-2">
+              <span className="font-bold text-xs text-brand">נתונים חיים לטיסות נתב&quot;ג ושערי מט&quot;ח</span>
               <button
                 type="button"
                 onClick={() => setIsLivePulseOpen(false)}
-                className="text-[11px] text-slate-400 hover:text-white px-2 py-0.5 rounded bg-white/5"
+                className="text-[11px] text-ink-muted hover:text-ink px-2.5 py-1 rounded-lg bg-elevated cursor-pointer"
               >
                 סגור ✕
               </button>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
-              <div className="p-2 rounded-xl bg-white/[0.04] border border-white/10">
-                <div className="text-slate-400">USD ➔ ILS</div>
-                <div className="font-mono font-bold text-white text-sm">₪{(livePulse?.fx?.USD_ILS ?? 3.7).toFixed(3)}</div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-[11px]">
+              <div className="p-2.5 rounded-xl bg-elevated border border-hairline">
+                <div className="text-ink-subtle">USD ➔ ILS</div>
+                <div dir="ltr" className="font-bold text-ink text-sm tabular-nums">₪{(livePulse?.fx?.USD_ILS ?? 3.7).toFixed(3)}</div>
               </div>
-              <div className="p-2 rounded-xl bg-white/[0.04] border border-white/10">
-                <div className="text-slate-400">EUR ➔ ILS</div>
-                <div className="font-mono font-bold text-white text-sm">₪{(livePulse?.fx?.EUR_ILS ?? 4.02).toFixed(3)}</div>
+              <div className="p-2.5 rounded-xl bg-elevated border border-hairline">
+                <div className="text-ink-subtle">EUR ➔ ILS</div>
+                <div dir="ltr" className="font-bold text-ink text-sm tabular-nums">₪{(livePulse?.fx?.EUR_ILS ?? 4.02).toFixed(3)}</div>
               </div>
-              <div className="p-2 rounded-xl bg-white/[0.04] border border-white/10">
-                <div className="text-slate-400">TLV טרמינל 3</div>
-                <div className="font-bold text-cyan-300">{livePulse?.tlv_status?.terminal_3_load || "רגיל"}</div>
+              <div className="p-2.5 rounded-xl bg-elevated border border-hairline">
+                <div className="text-ink-subtle">TLV טרמינל 3</div>
+                <div className="font-bold text-brand">{livePulse?.tlv_status?.terminal_3_load || "רגיל"}</div>
               </div>
-              <div className="p-2 rounded-xl bg-white/[0.04] border border-white/10">
-                <div className="text-slate-400">מומחי תכנון זמינים</div>
-                <div className="font-mono font-bold text-mint-300">{livePulse?.agents_registered ?? 32} / 32</div>
+              <div className="p-2.5 rounded-xl bg-elevated border border-hairline">
+                <div className="text-ink-subtle">מומחי תכנון זמינים</div>
+                <div dir="ltr" className="font-bold text-brand tabular-nums">{livePulse?.agents_registered ?? 36} / 36+</div>
               </div>
             </div>
           </div>
         )}
       </div>
 
-      {/* ========================================================
-          HERO WRAPPER WITH FULL BLEED LUXURY BACKGROUND IMAGE
-      ======================================================== */}
-      <div className="relative min-h-[100dvh] lg:min-h-[980px] w-full overflow-hidden flex flex-col justify-between">
-        {/* Background Image with Vignette & Specular Gradient */}
-        <div className="absolute inset-0 z-0">
+      {/* EDITORIAL PHOTOGRAPHY HERO */}
+      <section className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-10 pt-4 sm:pt-6">
+        <div className="relative min-h-[560px] sm:min-h-[620px] lg:min-h-[660px] w-full rounded-3xl lg:rounded-[36px] overflow-hidden shadow-[var(--shadow-float)] border border-hairline flex flex-col justify-center">
           <Image
             src="/images/hero-bg.jpg"
-            alt="Wanderlust Coastline"
+            alt="Wanderlust Luxury Coastline"
             fill
             priority
             unoptimized
-            className="object-cover object-center scale-105 transition-transform duration-1000 ease-out"
+            className="object-cover object-center"
           />
-          {/* Multi-layer Cinematic Vignettes */}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#050811] via-[#050811]/65 to-black/75" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#050811]/90 via-[#050811]/45 to-[#050811]/85" />
+          {/* Scrim solely for crisp white typography over photography */}
+          <div className="absolute inset-0 bg-gradient-to-t from-[#1C1917]/80 via-[#1C1917]/45 to-[#1C1917]/40" />
+
+          <div className="relative z-10 w-full px-4 sm:px-8 lg:px-12 py-10 md:py-14">
+            <HeroCommandStage
+              onSubmit={handleTripSubmit}
+              isStreaming={isStreaming}
+              onOpenVideo={() => setIsVideoModalOpen(true)}
+              onOpenClassicForm={() => setIsClassicFormOpen(true)}
+              initialDestination={currentDestination}
+            />
+          </div>
         </div>
+      </section>
 
-        {/* HERO MAIN CONTENT - Liquid Glass 5.0 Conversational Omnibar Stage */}
-        <div className="relative z-10 max-w-7xl mx-auto px-3.5 sm:px-8 lg:px-12 pt-5 sm:pt-8 pb-8 sm:pb-12 w-full">
-          <HeroCommandStage
-            onSubmit={handleTripSubmit}
-            isStreaming={isStreaming}
-            onOpenVideo={() => setIsVideoModalOpen(true)}
-            onOpenClassicForm={() => setIsClassicFormOpen(true)}
-            initialDestination={currentDestination}
-          />
+      {/* EXPANDABLE CLASSIC PLANNER FORM */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 pt-6 pb-4" id="planner-form" ref={formRef}>
+        {isClassicFormOpen ? (
+          <div className="space-y-3">
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setIsClassicFormOpen(false)}
+                className="min-h-[40px] px-4 rounded-full bg-surface hover:bg-elevated border border-hairline text-xs font-semibold text-ink-muted hover:text-ink transition cursor-pointer"
+              >
+                הסתר טופס מתקדם ✕
+              </button>
+            </div>
+            <TripForm onSubmit={handleTripSubmit} isLoading={isStreaming} selectedDestination={currentDestination} />
+          </div>
+        ) : (
+          <div className="flex justify-center">
+            <button
+              type="button"
+              onClick={() => setIsClassicFormOpen(true)}
+              className="min-h-[46px] px-6 py-2.5 rounded-full bg-surface hover:bg-elevated border border-hairline-strong shadow-[var(--shadow-card)] text-xs sm:text-sm font-semibold text-ink flex items-center gap-2 transition active:scale-95 cursor-pointer"
+            >
+              <Sparkles className="w-4 h-4 text-brand" />
+              <span>פתח את לוח התכנון המלא (טיסות, מלונות, עניין ושבת)</span>
+              <ArrowLeft className="w-4 h-4 text-ink-muted" />
+            </button>
+          </div>
+        )}
+      </section>
 
-          {/* Full Width Trip Planning Glass Console (Expandable classic console preserving #planner-form) */}
-          <div className="w-full max-w-7xl mx-auto" id="planner-form" ref={formRef}>
-            {isClassicFormOpen ? (
-              <div className="relative">
-                <div className="absolute -inset-1 sm:-inset-1.5 bg-gradient-to-r from-mint-500/20 via-cyan-500/15 to-purple-500/20 rounded-[32px] blur-2xl opacity-60 pointer-events-none" />
-                <div className="relative space-y-2.5">
-                  <div className="flex justify-end">
-                    <button
-                      type="button"
-                      onClick={() => setIsClassicFormOpen(false)}
-                      className="px-3 py-1 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[11px] font-semibold text-slate-300 hover:text-white transition"
-                    >
-                      הסתר טופס מתקדם ✕
-                    </button>
+      {/* SOCIAL PROOF & GUARANTEES */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-8 md:py-10 space-y-6">
+        <div className="bg-surface rounded-3xl p-4 sm:p-6 border border-hairline shadow-[var(--shadow-card)]">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 text-start">
+            {([
+              { icon: ShieldCheck, title: "הבטחת מחיר מלאה", sub: "כולל כבודה מראש וללא עמלות", cls: "bg-brand-soft text-brand" },
+              { icon: Headphones, title: "מענה ועדכונים 24/7", sub: "סוכני AI זמינים לכל שינוי", cls: "bg-cyan-500/12 text-cyan-700 dark:text-cyan-300" },
+              { icon: CalendarCheck, title: "סנכרון Google Workspace", sub: "יומן Calendar, מייל ומסמכים", cls: "bg-amber-500/12 text-luxury" },
+              { icon: Lock, title: "סליקה בתקן PCI-DSS", sub: "פריסה לתשלומים, Apple Pay ו-bit", cls: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300" },
+            ]).map((g) => {
+              const Icon = g.icon;
+              return (
+                <div key={g.title} className="flex flex-col sm:flex-row items-start sm:items-center gap-3 p-3 rounded-2xl bg-elevated/55 border border-hairline">
+                  <div className={`p-2.5 rounded-xl shrink-0 ${g.cls}`}>
+                    <Icon className="w-5 h-5" />
                   </div>
-                  <TripForm
-                    onSubmit={handleTripSubmit}
-                    isLoading={isStreaming}
-                    selectedDestination={currentDestination}
-                  />
+                  <div>
+                    <div className="font-bold text-xs sm:text-sm text-ink">{g.title}</div>
+                    <div className="text-[11px] text-ink-muted leading-snug mt-0.5">{g.sub}</div>
+                  </div>
                 </div>
-              </div>
-            ) : (
-              <div className="flex justify-center">
-                <button
-                  type="button"
-                  onClick={() => setIsClassicFormOpen(true)}
-                  className="bento-tile px-5 py-2.5 rounded-full text-xs font-semibold text-slate-300 hover:text-white flex items-center gap-2 transition-transform transform-gpu active:scale-95"
-                >
-                  <Sparkles className="w-3.5 h-3.5 text-mint-400" />
-                  <span>פתח את לוח התכנון המלא (טיסות, מלונות, עניין ושבת)</span>
-                  <ArrowLeft className="w-3.5 h-3.5 text-slate-400" />
-                </button>
-              </div>
-            )}
+              );
+            })}
           </div>
         </div>
 
-        {/* Social Proof & Guarantees Strip */}
-        <div className="relative z-10 w-full px-3.5 sm:px-10 lg:px-16 pb-8 pt-2 sm:pt-4">
-          <div className="max-w-7xl mx-auto space-y-4">
-            {/* Guarantees Grid */}
-            <div className="wanderlust-glass rounded-2xl p-3.5 sm:p-5 border border-white/15 shadow-2xl">
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 text-right">
-                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 p-2.5 rounded-xl bg-white/[0.03] border border-white/5">
-                  <div className="p-2 sm:p-2.5 rounded-xl bg-mint-500/15 text-mint-400 border border-mint-500/20 shrink-0">
-                    <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5" />
-                  </div>
-                  <div>
-                    <div className="font-bold text-xs text-white">הבטחת מחיר מלאה</div>
-                    <div className="text-[10px] text-slate-400 leading-snug">כולל כבודה מראש וללא עמלות</div>
-                  </div>
-                </div>
-
-                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 p-2.5 rounded-xl bg-white/[0.03] border border-white/5">
-                  <div className="p-2 sm:p-2.5 rounded-xl bg-cyan-500/15 text-cyan-400 border border-cyan-500/20 shrink-0">
-                    <Headphones className="w-4 h-4 sm:w-5 sm:h-5" />
-                  </div>
-                  <div>
-                    <div className="font-bold text-xs text-white">מענה ועדכונים 24/7</div>
-                    <div className="text-[10px] text-slate-400 leading-snug">סוכני AI זמינים לכל שינוי</div>
-                  </div>
-                </div>
-
-                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 p-2.5 rounded-xl bg-white/[0.03] border border-white/5">
-                  <div className="p-2 sm:p-2.5 rounded-xl bg-purple-500/15 text-purple-400 border border-purple-500/20 shrink-0">
-                    <CalendarCheck className="w-4 h-4 sm:w-5 sm:h-5" />
-                  </div>
-                  <div>
-                    <div className="font-bold text-xs text-white">סנכרון Google Workspace</div>
-                    <div className="text-[10px] text-slate-400 leading-snug">יומן Calendar, מייל ומסמכים</div>
-                  </div>
-                </div>
-
-                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 p-2.5 rounded-xl bg-white/[0.03] border border-white/5">
-                  <div className="p-2 sm:p-2.5 rounded-xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/20 shrink-0">
-                    <Lock className="w-4 h-4 sm:w-5 sm:h-5" />
-                  </div>
-                  <div>
-                    <div className="font-bold text-xs text-white">סליקה בתקן PCI-DSS</div>
-                    <div className="text-[10px] text-slate-400 leading-snug">פריסה לתשלומים, Apple Pay ו-bit</div>
-                  </div>
-                </div>
+        <div className="pt-2 grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+          <div>
+            <div dir="ltr" className="font-serif text-2xl sm:text-3xl font-bold text-ink tabular-nums">500+</div>
+            <div className="text-xs text-ink-muted mt-0.5">יעדים ברחבי תבל</div>
+          </div>
+          <div>
+            <div dir="ltr" className="font-serif text-2xl sm:text-3xl font-bold text-ink tabular-nums">12,450+</div>
+            <div className="text-xs text-ink-muted mt-0.5">מסלולי טיול שנבנו</div>
+          </div>
+          <div>
+            <div className="font-serif text-2xl sm:text-3xl font-bold text-ink">36+ מומחים</div>
+            <div className="text-xs text-ink-muted mt-0.5">סוכני AI אוטונומיים בסנכרון</div>
+          </div>
+          <div className="flex flex-col items-center">
+            <div className="flex items-center gap-1.5">
+              <span dir="ltr" className="font-serif text-2xl sm:text-3xl font-bold text-ink tabular-nums">4.96</span>
+              <div className="flex text-luxury">
+                {[...Array(5)].map((_, i) => <Star key={i} className="w-3.5 h-3.5 fill-current" />)}
               </div>
             </div>
-
-            {/* Key Metrics Counter Strip */}
-            <div className="pt-3 border-t border-white/10 grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
-              <div>
-                <div className="font-serif text-xl sm:text-3xl font-black text-white tracking-tight">500+</div>
-                <div className="text-[11px] sm:text-xs text-slate-400 mt-0.5">יעדים ברחבי תבל</div>
-              </div>
-              <div>
-                <div className="font-serif text-xl sm:text-3xl font-black text-white tracking-tight">12,450+</div>
-                <div className="text-[11px] sm:text-xs text-slate-400 mt-0.5">מסלולי טיול שנבנו</div>
-              </div>
-              <div>
-                <div className="font-serif text-xl sm:text-3xl font-black text-white tracking-tight">15 מומחים</div>
-                <div className="text-[11px] sm:text-xs text-slate-400 mt-0.5">סוכני AI אוטונומיים בסנכרון</div>
-              </div>
-              <div className="flex flex-col items-center">
-                <div className="flex items-center gap-1.5">
-                  <span className="font-serif text-xl sm:text-3xl font-black text-white tracking-tight">4.96</span>
-                  <div className="flex text-amber-400">
-                    {[...Array(5)].map((_, i) => (
-                      <Star key={i} className="w-3 h-3 sm:w-3.5 sm:h-3.5 fill-amber-400" />
-                    ))}
-                  </div>
-                </div>
-                <div className="text-[11px] sm:text-xs text-slate-400 mt-0.5">דירוג שביעות רצון ממוצע</div>
-              </div>
-            </div>
+            <div className="text-xs text-ink-muted mt-0.5">דירוג שביעות רצון ממוצע</div>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* ========================================================
-          MULTI-AGENT EXECUTION & TELEMETRY STREAM SECTION (If Active)
-      ======================================================== */}
+      {/* MULTI-AGENT STREAM SECTION (When Active) */}
       {(isStreaming || logs.length > 0 || markdownPlan) && (
-        <section ref={agentSectionRef} className="max-w-7xl mx-auto px-3.5 sm:px-10 lg:px-16 py-10 sm:py-14 space-y-8 sm:space-y-10 relative z-20">
+        <section ref={agentSectionRef} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-10 md:py-14 space-y-8 relative z-20">
           <div className="text-center max-w-2xl mx-auto space-y-2">
-            <span className="text-xs px-3 py-1 rounded-full bg-mint-500/15 text-mint-300 border border-mint-500/30 font-bold uppercase tracking-wider">
+            <span className="inline-block text-xs px-3.5 py-1 rounded-full bg-brand-soft text-brand border border-brand/25 font-bold tracking-wider">
               תכנון המסע בזמן אמת
             </span>
-            <h2 className="text-2xl sm:text-3xl font-serif font-bold text-white">
-              צוות 32 מומחי הנסיעות מרכיב את החופשה שלך
+            <h2 className="text-2xl sm:text-4xl font-serif font-bold text-ink">
+              צוות 36+ מומחי הנסיעות מרכיב את החופשה שלך
             </h2>
-            <p className="text-xs text-slate-400">
-              בדיקת טיסות מנתב״ג, בחירת מלונות מומלצים, חישובי תקציב ומט״ח, התאמות כשרות והכנת לו״ז יומי מלא.
+            <p className="text-xs sm:text-sm text-ink-muted">
+              בדיקת טיסות מנתב&quot;ג, בחירת מלונות מומלצים, חישובי תקציב ומט&quot;ח, התאמות כשרות והכנת לו&quot;ז יומי מלא.
             </p>
           </div>
 
@@ -1036,25 +732,22 @@ export default function Home() {
         </section>
       )}
 
-      {/* ========================================================
-          EXPLORE DESTINATIONS SECTION (MotionSites "Scenic Travel" & "Travel Explorer" Style)
-      ======================================================== */}
-      <section id="destinations" className="max-w-7xl mx-auto px-4 sm:px-10 lg:px-16 py-12 sm:py-16 space-y-8 relative z-10">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-white/10 pb-6">
-          <div className="space-y-2 text-right">
-            <div className="flex items-center gap-2 text-xs font-bold text-mint-400 uppercase tracking-wider">
+      {/* EXPLORE DESTINATIONS LOOKBOOK */}
+      <section id="destinations" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-10 md:py-16 space-y-8">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-hairline pb-6">
+          <div className="space-y-2 text-start">
+            <div className="flex items-center gap-2 text-xs font-bold text-brand uppercase tracking-wider">
               <Compass className="w-3.5 h-3.5" />
               <span>אוסף מסעות עולמי</span>
             </div>
-            <h2 className="text-2xl sm:text-4xl font-serif font-bold text-white tracking-tight">
+            <h2 className="text-3xl sm:text-4xl font-serif font-bold text-ink tracking-tight">
               יעדים מובילים ומסלולים מבוקשים
             </h2>
-            <p className="text-xs sm:text-sm text-slate-400 max-w-xl">
-              בחר יעד מתוך האוסף הנבחר. לחיצה על כרטיס תטען אוטומטית את היעד למחשבון התכנון.
+            <p className="text-sm text-ink-muted max-w-xl">
+              בחר יעד מתוך האוסף הנבחר. לחיצה על כרטיס תטען אוטומטית את היעד ללוח התכנון.
             </p>
           </div>
 
-          {/* Category Filter Tabs */}
           <div className="snap-strip no-scrollbar items-center gap-2 pb-1">
             {[
               { id: "all", label: "כל היעדים" },
@@ -1067,10 +760,10 @@ export default function Home() {
                 key={tab.id}
                 type="button"
                 onClick={() => setSelectedCategory(tab.id)}
-                className={`px-3.5 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all min-h-[40px] ${
+                className={`px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-all min-h-[44px] cursor-pointer ${
                   selectedCategory === tab.id
-                    ? "bg-mint-500/25 text-mint-300 border border-mint-400 shadow-md shadow-mint-500/10"
-                    : "bg-white/5 text-slate-400 border border-white/10 hover:bg-white/10 hover:text-white"
+                    ? "bg-ink text-canvas shadow-sm"
+                    : "bg-surface text-ink-muted border border-hairline hover:border-hairline-strong hover:text-ink"
                 }`}
               >
                 {tab.label}
@@ -1079,76 +772,65 @@ export default function Home() {
           </div>
         </div>
 
-        {/* 6 Destination Cards Grid with Liquid Glass treatment */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredDestinations.map((dest) => (
             <div
               key={dest.id}
               onClick={() => handleSelectQuickInspiration(`${dest.name}, ${dest.country}`, dest.durationDays)}
-              className="group wanderlust-glass-card rounded-3xl overflow-hidden border border-white/15 hover:border-mint-400/60 shadow-xl transition-all duration-300 hover:-translate-y-1.5 cursor-pointer flex flex-col justify-between"
+              className="group bg-surface rounded-3xl overflow-hidden border border-hairline hover:border-hairline-strong shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-float)] transition-all duration-300 hover:-translate-y-1 cursor-pointer flex flex-col justify-between"
             >
-              {/* Image Container */}
-              <div className="relative h-52 sm:h-60 w-full overflow-hidden">
+              <div className="relative h-56 sm:h-64 w-full overflow-hidden">
                 <Image
                   src={dest.image}
                   alt={dest.name}
                   fill
                   unoptimized
                   sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                  className="object-cover group-hover:scale-108 transition-transform duration-700 ease-out"
+                  className="object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0a101b] via-[#0a101b]/30 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent" />
 
-                {/* Top Badges */}
-                <div className="absolute top-3.5 right-3.5 left-3.5 flex items-center justify-between gap-2">
-                  <span className="px-3 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-[11px] font-bold text-white flex items-center gap-1.5 shadow-md">
-                    <Sparkles className="w-3 h-3 text-mint-400" />
+                <div className="absolute top-3.5 start-3.5 end-3.5 flex items-center justify-between gap-2">
+                  <span className="px-3 py-1 rounded-full bg-white/90 text-[#1C1917] backdrop-blur-md text-[11px] font-bold flex items-center gap-1.5 shadow-sm">
+                    <Sparkles className="w-3 h-3 text-[#0F766E]" />
                     <span>{dest.moments} רגעי מפתח</span>
                   </span>
-
-                  <span className="px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-[11px] font-bold text-white flex items-center gap-1 shadow-md">
-                    <Star className="w-3 h-3 text-amber-400 fill-amber-400" />
-                    <span>{dest.rating}</span>
-                    <span className="text-slate-400 text-[9px]">({dest.reviewsCount})</span>
+                  <span className="px-2.5 py-1 rounded-full bg-white/90 text-[#1C1917] backdrop-blur-md text-[11px] font-bold flex items-center gap-1 shadow-sm">
+                    <Star className="w-3 h-3 text-amber-600 fill-amber-500" />
+                    <span dir="ltr" className="tabular-nums">{dest.rating}</span>
                   </span>
                 </div>
 
-                {/* Bottom of Image: Flight time from TLV */}
-                <div className="absolute bottom-3 right-3.5 left-3.5 flex items-center justify-between gap-2 text-[11px] text-slate-300">
-                  <span className="bg-black/60 px-2.5 py-0.5 rounded-md backdrop-blur-sm border border-white/10 flex items-center gap-1 font-mono truncate">
-                    <Plane className="w-3 h-3 text-cyan-400 shrink-0" />
-                    <span className="truncate">מנתב״ג: {dest.flightHoursFromTlv}</span>
+                <div className="absolute bottom-3 start-3.5 end-3.5 flex items-center justify-between gap-2 text-[11px] text-white">
+                  <span className="bg-black/45 px-2.5 py-1 rounded-full backdrop-blur-sm flex items-center gap-1 truncate">
+                    <Plane className="w-3 h-3 shrink-0" />
+                    <span className="truncate">מנתב&quot;ג: {dest.flightHoursFromTlv}</span>
                   </span>
-                  <span className="bg-mint-500/20 text-mint-300 font-bold px-2 py-0.5 rounded-md border border-mint-500/30 text-[10px] shrink-0">
-                    {dest.durationDays} ימים מומלצים
+                  <span className="bg-black/45 backdrop-blur-sm font-semibold px-2.5 py-1 rounded-full text-[10px] shrink-0">
+                    {dest.durationDays} ימים
                   </span>
                 </div>
               </div>
 
-              {/* Card Body */}
-              <div className="p-4 sm:p-5 space-y-3.5 text-right flex-1 flex flex-col justify-between">
+              <div className="p-5 sm:p-6 space-y-4 text-start flex-1 flex flex-col justify-between">
                 <div>
                   <div className="flex items-baseline justify-between gap-2">
-                    <h3 className="text-xl font-bold text-white font-serif group-hover:text-mint-300 transition-colors">
+                    <h3 className="text-2xl font-bold text-ink font-serif group-hover:text-brand transition-colors">
                       {dest.name}
                     </h3>
-                    <span className="text-xs text-slate-400 shrink-0">{dest.country}</span>
+                    <span className="text-xs font-medium text-ink-subtle shrink-0">{dest.country}</span>
                   </div>
-                  <p className="text-xs text-slate-300 leading-relaxed mt-1.5">
-                    {dest.tagline}
-                  </p>
+                  <p className="text-xs sm:text-sm text-ink-muted leading-relaxed mt-1.5">{dest.tagline}</p>
                 </div>
 
-                {/* Price and Action button */}
-                <div className="pt-3 border-t border-white/10 flex items-center justify-between">
+                <div className="pt-3.5 border-t border-hairline flex items-center justify-between">
                   <div>
-                    <span className="text-[10px] text-slate-400 block">עלות משוערת למסלול:</span>
-                    <span className="font-heading font-black text-white text-base">
-                      ${dest.estCostUsd.toLocaleString()}
+                    <span className="text-[11px] text-ink-subtle block">עלות משוערת למסלול</span>
+                    <span dir="ltr" className="font-bold text-ink text-lg tabular-nums">
+                      {formatPrice(dest.estCostUsd)}
                     </span>
                   </div>
-
-                  <div className="px-4 py-2 rounded-xl bg-mint-500/15 border border-mint-500/30 text-mint-300 text-xs font-bold group-hover:bg-mint-400 group-hover:text-slate-950 transition-all flex items-center gap-1.5 shadow-sm">
+                  <div className="min-h-[42px] px-4 py-2 rounded-full bg-brand-soft text-brand text-xs font-bold group-hover:bg-brand group-hover:text-white dark:group-hover:text-slate-950 transition-all flex items-center gap-1.5">
                     <span>בחר ותכנן</span>
                     <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
                   </div>
@@ -1159,171 +841,155 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ========================================================
-          MULTI-AGENT ORCHESTRATION COCKPIT (How the AI Agents Work)
-      ======================================================== */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-10 lg:px-16 py-12 sm:py-16 space-y-8 sm:space-y-10 relative z-10">
-        <div className="text-center max-w-2xl mx-auto space-y-2">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-400/20 text-cyan-300 text-xs font-bold">
-            <Cpu className="w-3.5 h-3.5" />
-            <span>מומחים לכל שלב בטיול</span>
-          </div>
-          <h2 className="text-2xl sm:text-4xl font-serif font-bold text-white">
-            צוות של 32 מומחי טיולים לשירותך
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-400">
-            במקום המלצה כללית אחת, כל היבט של החופשה נבדק ע&quot;י מומחה ייעודי — טיסות, לינה, כשרות, מזג אוויר ותקציב — כדי למנוע הפתעות בדרך.
-          </p>
-        </div>
-
-        {/* Agents Cards Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {AGENTS_TEAM.map((agent, idx) => {
-            const Icon = agent.icon;
-            return (
-              <div
-                key={agent.id}
-                onMouseEnter={() => setActiveAgentCard(idx)}
-                className={`p-5 rounded-2xl border transition-all duration-300 flex flex-col justify-between text-right space-y-3 ${
-                  activeAgentCard === idx
-                    ? "wanderlust-glass border-mint-400/60 shadow-xl shadow-mint-500/10 sm:scale-[1.02]"
-                    : "bg-white/[0.03] border-white/10 hover:border-white/20"
-                }`}
-              >
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className={`p-2.5 rounded-xl bg-gradient-to-br ${agent.color} text-slate-950 font-bold shadow-md`}>
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    <span className={`text-[10px] px-2.5 py-0.5 rounded-full border font-bold ${agent.badgeColor}`}>
-                      {agent.metrics}
-                    </span>
-                  </div>
-
-                  <div>
-                    <h4 className="font-bold text-white text-sm font-serif">{agent.name}</h4>
-                    <span className="text-[11px] text-mint-400 font-semibold">{agent.role}</span>
-                  </div>
-
-                  <p className="text-xs text-slate-300 leading-relaxed">{agent.desc}</p>
-                </div>
-
-                <div className="pt-2 border-t border-white/5 flex items-center justify-between text-[10px] text-slate-400">
-                  <span className="flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                    מוכן לשירותך
-                  </span>
-                  <span className="text-slate-400">מעודכן בזמן אמת</span>
-                </div>
-              </div>
-            );
-          })}
-
-          {/* 8th Card: Google Workspace Integration Hub */}
-          <div className="p-5 rounded-2xl border border-dashed border-mint-400/40 bg-gradient-to-br from-mint-500/10 to-transparent flex flex-col justify-between text-right space-y-3">
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="p-2.5 rounded-xl bg-mint-400 text-slate-950 font-bold shadow-md">
-                  <Calendar className="w-5 h-5" />
-                </div>
-                <span className="text-[10px] px-2.5 py-0.5 rounded-full border border-mint-400/30 bg-mint-400/15 text-mint-300 font-bold">
-                  Google Workspace
-                </span>
-              </div>
-
-              <div>
-                <h4 className="font-bold text-white text-sm font-serif">סנכרון מלא לפלטפורמה שלך</h4>
-                <span className="text-[11px] text-mint-400 font-semibold">Calendar • Docs • Resend</span>
-              </div>
-
-              <p className="text-xs text-slate-300 leading-relaxed">
-                קבל את כל לוחות הזמנים ישירות ליומן Google שלך, מסמך תכנון משותף ושובר כרטיסים רשמי במייל.
-              </p>
+      {/* MULTI-AGENT ORCHESTRATION COCKPIT */}
+      <section className="bg-elevated/50 border-y border-hairline py-10 md:py-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 space-y-10">
+          <div className="text-center max-w-2xl mx-auto space-y-2.5">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-surface border border-hairline text-brand text-xs font-bold">
+              <Cpu className="w-3.5 h-3.5" />
+              <span>מומחים לכל שלב בטיול</span>
             </div>
+            <h2 className="text-3xl sm:text-4xl font-serif font-bold text-ink">
+              צוות של 36+ מומחי טיולים לשירותך
+            </h2>
+            <p className="text-sm text-ink-muted">
+              במקום המלצה כללית אחת, כל היבט של החופשה נבדק ע&quot;י מומחה ייעודי — טיסות, לינה, כשרות, מזג אוויר ותקציב — כדי למנוע הפתעות בדרך.
+            </p>
+          </div>
 
-            <div className="pt-2 border-t border-white/5 flex items-center justify-between text-[10px] text-mint-300 font-bold">
-              <span>סנכרון בלחיצת כפתור</span>
-              <ArrowLeft className="w-3.5 h-3.5" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {AGENTS_TEAM.map((agent, idx) => {
+              const Icon = agent.icon;
+              return (
+                <div
+                  key={agent.id}
+                  onMouseEnter={() => setActiveAgentCard(idx)}
+                  className={`p-5 rounded-2xl border transition-all duration-300 flex flex-col justify-between text-start space-y-3 bg-surface ${
+                    activeAgentCard === idx
+                      ? "border-brand/50 shadow-[var(--shadow-float)] sm:-translate-y-0.5"
+                      : "border-hairline shadow-[var(--shadow-card)] hover:border-hairline-strong"
+                  }`}
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className={`p-2.5 rounded-xl ${agent.iconBg}`}>
+                        <Icon className="w-5 h-5" />
+                      </div>
+                      <span className={`text-[10px] px-2.5 py-0.5 rounded-full border font-bold ${agent.badgeCls}`}>
+                        {agent.metrics}
+                      </span>
+                    </div>
+                    <div>
+                      <h4 className="font-bold text-ink text-sm font-serif">{agent.name}</h4>
+                      <span className="text-[11px] text-brand font-semibold">{agent.role}</span>
+                    </div>
+                    <p className="text-xs text-ink-muted leading-relaxed">{agent.desc}</p>
+                  </div>
+
+                  <div className="pt-2.5 border-t border-hairline flex items-center justify-between text-[10px] text-ink-subtle">
+                    <span className="flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-brand" />
+                      מוכן לשירותך
+                    </span>
+                    <span>מעודכן בזמן אמת</span>
+                  </div>
+                </div>
+              );
+            })}
+
+            <div className="p-5 rounded-2xl border border-dashed border-brand/45 bg-brand-soft/60 flex flex-col justify-between text-start space-y-3">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="p-2.5 rounded-xl bg-brand text-white dark:text-slate-950">
+                    <Calendar className="w-5 h-5" />
+                  </div>
+                  <span className="text-[10px] px-2.5 py-0.5 rounded-full border border-brand/30 bg-surface text-brand font-bold">
+                    Google Workspace
+                  </span>
+                </div>
+                <div>
+                  <h4 className="font-bold text-ink text-sm font-serif">סנכרון מלא לפלטפורמה שלך</h4>
+                  <span className="text-[11px] text-brand font-semibold">Calendar · Docs · Resend</span>
+                </div>
+                <p className="text-xs text-ink-muted leading-relaxed">
+                  קבל את כל לוחות הזמנים ישירות ליומן Google שלך, מסמך תכנון משותף ושובר כרטיסים רשמי במייל.
+                </p>
+              </div>
+              <div className="pt-2.5 border-t border-brand/20 flex items-center justify-between text-[11px] text-brand font-bold">
+                <span>סנכרון בלחיצת כפתור</span>
+                <ArrowLeft className="w-3.5 h-3.5" />
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ========================================================
-          TLV HOLIDAY FLIGHT BOARD SPOTLIGHT BANNER
-      ======================================================== */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-10 lg:px-16 py-6 sm:py-8 relative z-10">
-        <div className="p-6 sm:p-10 rounded-3xl bg-gradient-to-r from-cyan-950/40 via-[#0a121e]/80 to-teal-950/40 border border-cyan-500/30 backdrop-blur-2xl shadow-2xl relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-          <div className="space-y-3 max-w-2xl text-right">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-400/20 text-cyan-300 text-xs font-bold">
+      {/* TLV HOLIDAY FLIGHT BOARD SPOTLIGHT */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-10 md:py-12">
+        <div className="p-6 sm:p-10 rounded-3xl bg-gradient-to-l from-brand-soft via-surface to-amber-500/5 dark:to-amber-500/10 border border-hairline-strong shadow-[var(--shadow-card)] flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+          <div className="space-y-3 max-w-2xl text-start">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface border border-hairline text-brand text-xs font-bold">
               <Sparkles className="w-3.5 h-3.5" />
               <span>בלעדי: סוכן טיסות חגים מנתב&quot;ג</span>
             </div>
-            <h3 className="text-xl sm:text-3xl font-extrabold text-white tracking-tight">
+            <h3 className="text-2xl sm:text-3xl font-serif font-bold text-ink tracking-tight">
               מתכננים חופשה בפסח, שבועות, קיץ או סוכות?
             </h3>
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            <p className="text-sm text-ink-muted leading-relaxed">
               סוכן נתב&quot;ג החכם משווה את כל הטיסות מכל חברות התעופה הישראליות והזרות, בודק מועדי כניסת שבת וחג שבהם אל על וישראייר אינן טסות, מנרמל את עלויות הכבודה המלאות ובונה לוח המראות חי.
             </p>
           </div>
 
-          <a
+          <Link
             href="/flights"
-            className="w-full md:w-auto shrink-0 px-6 sm:px-7 py-3.5 sm:py-4 rounded-2xl bg-cyan-400 hover:bg-cyan-300 text-black font-extrabold text-sm tracking-wide shadow-lg shadow-cyan-500/20 hover:scale-[1.02] active:scale-[0.98] transition flex items-center justify-center gap-3 cursor-pointer"
+            className="editorial-btn-primary w-full md:w-auto shrink-0 min-h-[50px] px-7 rounded-full font-bold text-sm flex items-center justify-center gap-2.5"
           >
             <Plane className="w-4 h-4" />
-            <span>פתח את לוח המראות החגים ✈️</span>
-          </a>
+            <span>פתח את לוח המראות החגים</span>
+          </Link>
         </div>
       </section>
 
-      {/* ========================================================
-          TRAVELER REVIEWS & SOCIAL PROOF
-      ======================================================== */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-10 lg:px-16 py-12 sm:py-16 space-y-8 sm:space-y-10 relative z-10">
-        <div className="text-center max-w-2xl mx-auto space-y-2">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-mint-500/10 border border-mint-400/20 text-mint-300 text-xs font-bold">
+      {/* TRAVELER REVIEWS */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-10 md:py-16 space-y-10">
+        <div className="text-center max-w-2xl mx-auto space-y-2.5">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-brand-soft text-brand text-xs font-bold">
             <Users className="w-3.5 h-3.5" />
             <span>חוויות מטיילים</span>
           </div>
-          <h2 className="text-3xl sm:text-4xl font-serif font-bold text-white">
+          <h2 className="text-3xl sm:text-4xl font-serif font-bold text-ink">
             מה אומרים המטיילים שלנו?
           </h2>
-          <p className="text-xs sm:text-sm text-slate-400">
-            מעל 12,000 מסלולים שנבנו ע״י סוכני ה-AI ועזרו למטיילים ישראלים לחסוך זמן וכסף.
+          <p className="text-sm text-ink-muted">
+            מעל 12,000 מסלולים שנבנו ע&quot;י סוכני ה-AI ועזרו למטיילים ישראלים לחסוך זמן וכסף.
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {TESTIMONIALS.map((t, idx) => (
+          {TESTIMONIALS.map((review, idx) => (
             <div
               key={idx}
-              className="wanderlust-glass rounded-3xl p-6 border border-white/10 flex flex-col justify-between space-y-4 text-right shadow-xl hover:border-white/20 transition"
+              className="bg-surface rounded-3xl p-6 border border-hairline shadow-[var(--shadow-card)] flex flex-col justify-between space-y-5 text-start"
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1 text-amber-400">
-                    {[...Array(t.stars)].map((_, i) => (
-                      <Star key={i} className="w-3.5 h-3.5 fill-amber-400" />
-                    ))}
+                  <div className="flex items-center gap-0.5 text-luxury">
+                    {[...Array(review.stars)].map((_, i) => <Star key={i} className="w-3.5 h-3.5 fill-current" />)}
                   </div>
-                  <span className="text-[10px] font-bold text-mint-400 bg-mint-500/10 px-2 py-0.5 rounded-full border border-mint-500/20">
+                  <span className="text-[10px] font-bold text-brand bg-brand-soft px-2.5 py-0.5 rounded-full">
                     מטייל מאומת
                   </span>
                 </div>
-
-                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed italic">
-                  "{t.quote}"
-                </p>
+                <p className="text-sm text-ink-muted leading-relaxed italic">&ldquo;{review.quote}&rdquo;</p>
               </div>
 
-              <div className="pt-3 border-t border-white/10 flex items-center gap-3">
-                <div className="relative w-10 h-10 rounded-full overflow-hidden border border-white/20">
-                  <Image src={t.avatar} alt={t.name} fill unoptimized className="object-cover" />
+              <div className="pt-4 border-t border-hairline flex items-center gap-3">
+                <div className="relative w-11 h-11 rounded-full overflow-hidden border border-hairline shrink-0">
+                  <Image src={review.avatar} alt={review.name} fill unoptimized className="object-cover" />
                 </div>
                 <div className="leading-tight">
-                  <div className="font-bold text-xs text-white">{t.name}</div>
-                  <div className="text-[10px] text-slate-400">{t.from} • {t.dest}</div>
+                  <div className="font-bold text-sm text-ink">{review.name}</div>
+                  <div className="text-xs text-ink-subtle">{review.from} · {review.dest}</div>
                 </div>
               </div>
             </div>
@@ -1331,16 +997,12 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Interactive Video Demonstration Modal */}
       <VideoModal
         isOpen={isVideoModalOpen}
         onClose={() => setIsVideoModalOpen(false)}
-        onStartPlanning={() => {
-          formRef.current?.scrollIntoView({ behavior: "smooth" });
-        }}
+        onStartPlanning={() => formRef.current?.scrollIntoView({ behavior: "smooth" })}
       />
 
-      {/* Global Shared Footer */}
       <Footer />
     </main>
   );

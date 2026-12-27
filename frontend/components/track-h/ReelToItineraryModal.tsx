@@ -103,31 +103,32 @@ export const ReelToItineraryModal: React.FC<Props> = ({ isOpen, onClose, onImpor
   const activeDay = data?.days?.[0];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-xl" dir={dir}>
-      <div className="wanderlust-glass w-full max-w-3xl rounded-3xl border border-white/20 p-4 sm:p-6 shadow-2xl max-h-[92vh] overflow-y-auto space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-teal-500/20 text-teal-300 border border-teal-400/30"><Film className="w-5 h-5" /></div>
-            <div>
-              <h3 className="font-bold text-white text-base sm:text-lg">{t("מרילס למסלול הליכה חכם (2-Opt)", "Reel-to-Itinerary Route Optimizer")}</h3>
-              <p className="text-xs text-slate-400">{t("הדבק קישור TikTok / Instagram Reel / YouTube Short", "Paste a TikTok, Instagram Reel, or YouTube Short URL")}</p>
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-5 bg-black/55 dark:bg-black/80 backdrop-blur-md" dir={dir} role="dialog" aria-modal="true">
+      <div className="bg-surface text-ink w-full max-w-3xl rounded-t-3xl sm:rounded-3xl border border-hairline-strong p-4 sm:p-6 pb-safe shadow-2xl max-h-[88dvh] sm:max-h-[90vh] overflow-y-auto space-y-4">
+        <div className="w-10 h-1 rounded-full bg-hairline-strong mx-auto sm:hidden" />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="p-2 rounded-xl bg-brand-soft text-brand border border-brand/25 shrink-0"><Film className="w-5 h-5" /></div>
+            <div className="min-w-0">
+              <h3 className="font-bold text-ink text-base sm:text-lg">{t("מרילס למסלול הליכה חכם (2-Opt)", "Reel-to-Itinerary Route Optimizer")}</h3>
+              <p className="text-xs text-ink-muted">{t("הדבק קישור TikTok / Instagram Reel / YouTube Short", "Paste a TikTok, Instagram Reel, or YouTube Short URL")}</p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             {(["ILS", "USD", "EUR"] as CurrencyCode[]).map((c) => (
-              <button key={c} type="button" onClick={() => setCurrency(c)} className={`px-2 py-1 rounded-lg text-[11px] font-bold transition ${currency === c ? "bg-teal-400 text-slate-950" : "bg-white/10 text-slate-200 hover:bg-white/20"}`}>{c}</button>
+              <button key={c} type="button" onClick={() => setCurrency(c)} dir="ltr" className={`min-h-[36px] px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${currency === c ? "bg-brand text-white dark:text-slate-950" : "bg-elevated text-ink-muted border border-hairline hover:bg-brand-soft"}`}>{c}</button>
             ))}
-            <button type="button" onClick={onClose} className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-slate-300"><X className="w-4 h-4" /></button>
+            <button type="button" onClick={onClose} aria-label={t("סגור", "Close")} className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full bg-elevated hover:bg-brand-soft text-ink-muted hover:text-brand border border-hairline"><X className="w-4 h-4" /></button>
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-          <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://www.instagram.com/reel/..." className="md:col-span-2 px-3 py-2 rounded-xl bg-white/5 border border-white/15 text-xs text-white" />
-          <button type="button" onClick={runExtract} disabled={loading} className="btn-mint px-4 py-2 rounded-xl text-xs font-extrabold text-slate-950 flex items-center justify-center gap-1.5">
+          <input type="url" dir="ltr" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://www.instagram.com/reel/..." className="md:col-span-2 min-h-[44px] px-3 py-2 rounded-xl bg-elevated border border-hairline-strong text-xs text-ink placeholder:text-ink-subtle text-start focus:outline-none focus:border-brand" />
+          <button type="button" onClick={runExtract} disabled={loading} className="min-h-[44px] px-4 py-2 rounded-xl bg-brand hover:bg-brand-hover text-white dark:text-slate-950 text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
             <Sparkles className="w-3.5 h-3.5" />{loading ? t("מעבד מסלול...", "Optimizing...") : t("בנה מסלול ממופה", "Extract Route")}
           </button>
-          <input type="text" value={hotelAddress} onChange={(e) => setHotelAddress(e.target.value)} placeholder={t("כתובת מלון להתחלה (אופציונלי)", "Starting hotel address (optional)")} className="md:col-span-2 px-3 py-2 rounded-xl bg-white/5 border border-white/15 text-xs text-white" />
-          <input type="text" value={captionHint} onChange={(e) => setCaptionHint(e.target.value)} placeholder={t("רמז עיר / כיתוב (למשל: רומא)", "City / caption hint (e.g. Rome)")} className="px-3 py-2 rounded-xl bg-white/5 border border-white/15 text-xs text-white" />
+          <input type="text" value={hotelAddress} onChange={(e) => setHotelAddress(e.target.value)} placeholder={t("כתובת מלון להתחלה (אופציונלי)", "Starting hotel address (optional)")} className="md:col-span-2 min-h-[44px] px-3 py-2 rounded-xl bg-elevated border border-hairline-strong text-xs text-ink placeholder:text-ink-subtle focus:outline-none focus:border-brand" />
+          <input type="text" value={captionHint} onChange={(e) => setCaptionHint(e.target.value)} placeholder={t("רמז עיר / כיתוב (למשל: רומא)", "City / caption hint (e.g. Rome)")} className="min-h-[44px] px-3 py-2 rounded-xl bg-elevated border border-hairline-strong text-xs text-ink placeholder:text-ink-subtle focus:outline-none focus:border-brand" />
         </div>
 
         {(loading || activeStages.length > 0) && (
@@ -135,8 +136,8 @@ export const ReelToItineraryModal: React.FC<Props> = ({ isOpen, onClose, onImpor
             {STAGES.map((st) => {
               const done = activeStages.includes(st.key);
               return (
-                <div key={st.key} className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-[11px] font-bold transition ${done ? "bg-emerald-500/15 border-emerald-400/40 text-emerald-200" : "bg-white/5 border-white/10 text-slate-400"}`}>
-                  <CheckCircle2 className={`w-3.5 h-3.5 shrink-0 ${done ? "text-emerald-300" : "opacity-40"}`} />
+                <div key={st.key} className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-[11px] font-bold transition ${done ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300" : "bg-elevated border-hairline text-ink-muted"}`}>
+                  <CheckCircle2 className={`w-3.5 h-3.5 shrink-0 ${done ? "text-emerald-600 dark:text-emerald-300" : "opacity-40"}`} />
                   <span>{locale === "he" ? st.he : st.en}</span>
                 </div>
               );
@@ -144,40 +145,40 @@ export const ReelToItineraryModal: React.FC<Props> = ({ isOpen, onClose, onImpor
           </div>
         )}
 
-        {errorMsg && <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-400/40 text-xs text-rose-200 flex items-center gap-2"><AlertTriangle className="w-4 h-4 shrink-0" />{errorMsg}</div>}
+        {errorMsg && <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-700 dark:text-rose-300 flex items-center gap-2"><AlertTriangle className="w-4 h-4 shrink-0" />{errorMsg}</div>}
 
         {data && activeDay && (
           <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl bg-white/5 border border-white/10 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl bg-elevated border border-hairline text-xs">
               <div>
-                <span className="font-bold text-white">{data.title}</span>
-                <span className="block text-[11px] text-teal-300">{activeDay.date_formatted} • {activeDay.total_distance_km} km • {activeDay.estimated_walk_minutes} {t("דק׳ הליכה", "min walk")}</span>
+                <span className="font-bold text-ink">{data.title}</span>
+                <span className="block text-[11px] text-brand tabular-nums"><span dir="ltr">{activeDay.date_formatted}</span> • <span dir="ltr">{activeDay.total_distance_km} km</span> • {activeDay.estimated_walk_minutes} {t("דק׳ הליכה", "min walk")}</span>
               </div>
               <div className="flex items-center gap-2">
-                {data.fallback_used && <span className="px-2 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[10px] font-bold">{t("נתוני גיבוי אוצרים", "Fallback dataset")}</span>}
-                <button type="button" onClick={downloadKml} className="px-3 py-1.5 rounded-xl bg-teal-500/20 hover:bg-teal-500/30 border border-teal-400/40 text-teal-200 font-bold flex items-center gap-1.5"><Download className="w-3.5 h-3.5" />KML</button>
+                {data.fallback_used && <span className="px-2 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-300 text-[10px] font-bold">{t("נתוני גיבוי אוצרים", "Fallback dataset")}</span>}
+                <button type="button" onClick={downloadKml} className="min-h-[38px] px-3 py-1.5 rounded-xl bg-brand-soft hover:opacity-90 border border-brand/30 text-brand font-bold flex items-center gap-1.5"><Download className="w-3.5 h-3.5" />KML</button>
               </div>
             </div>
             <div className="space-y-2">
               {activeDay.stops.map((stop) => (
-                <div key={stop.id} className="p-3 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-3 text-xs">
-                  <div className="space-y-0.5">
-                    <div className="font-bold text-white flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5 text-teal-300" />#{stop.order_index} {locale === "he" ? stop.name_he : stop.name}</div>
-                    <div className="text-[11px] text-slate-400 flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1"><Clock className="w-3 h-3" />{stop.start_time}-{stop.end_time}</span>
-                      {stop.distance_from_prev_km > 0 && <span>{stop.distance_from_prev_km} km ({stop.walk_minutes_from_prev}m)</span>}
-                      <span className="text-mint-300 font-bold">{formatConvertedCost(stop.estimated_cost_usd, currency)}</span>
+                <div key={stop.id} className="p-3 rounded-xl bg-elevated border border-hairline flex items-center justify-between gap-3 text-xs">
+                  <div className="space-y-0.5 min-w-0">
+                    <div className="font-bold text-ink flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5 text-brand shrink-0" /><span className="truncate">#{stop.order_index} {locale === "he" ? stop.name_he : stop.name}</span></div>
+                    <div className="text-[11px] text-ink-muted flex flex-wrap items-center gap-2 tabular-nums">
+                      <span dir="ltr" className="inline-flex items-center gap-1"><Clock className="w-3 h-3" />{stop.start_time}-{stop.end_time}</span>
+                      {stop.distance_from_prev_km > 0 && <span dir="ltr">{stop.distance_from_prev_km} km ({stop.walk_minutes_from_prev}m)</span>}
+                      <span dir="ltr" className="text-brand font-bold">{formatConvertedCost(stop.estimated_cost_usd, currency)}</span>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1.5">
-                    {stop.google_maps_url && <a href={stop.google_maps_url} target="_blank" rel="noreferrer" className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-teal-200"><ExternalLink className="w-3.5 h-3.5" /></a>}
-                    <button type="button" onClick={() => removeStop(stop.id)} aria-label="Remove stop" className="p-1.5 rounded-lg bg-white/10 hover:bg-rose-500/30 text-slate-300 hover:text-rose-200"><Trash2 className="w-3.5 h-3.5" /></button>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {stop.google_maps_url && <a href={stop.google_maps_url} target="_blank" rel="noreferrer" className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg bg-surface hover:bg-brand-soft text-brand border border-hairline"><ExternalLink className="w-3.5 h-3.5" /></a>}
+                    <button type="button" onClick={() => removeStop(stop.id)} aria-label="Remove stop" className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg bg-surface hover:bg-rose-500/15 text-ink-muted hover:text-rose-600 dark:hover:text-rose-300 border border-hairline"><Trash2 className="w-3.5 h-3.5" /></button>
                   </div>
                 </div>
               ))}
             </div>
             {onImportStops && (
-              <button type="button" onClick={() => { onImportStops(data); onClose(); }} className="w-full btn-mint py-2.5 rounded-xl text-xs font-extrabold text-slate-950">{t("הוסף מסלול זה לטיול שלי", "Add Walking Route to My Trip")}</button>
+              <button type="button" onClick={() => { onImportStops(data); onClose(); }} className="w-full min-h-[44px] py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white dark:text-slate-950 text-xs font-extrabold transition">{t("הוסף מסלול זה לטיול שלי", "Add Walking Route to My Trip")}</button>
             )}
           </div>
         )}

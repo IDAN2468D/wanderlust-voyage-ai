@@ -80,46 +80,46 @@ export const PriceGuardShieldCard: React.FC = () => {
   };
 
   return (
-    <div className="wanderlust-glass rounded-3xl border border-emerald-400/25 p-4 sm:p-6 space-y-4" dir={dir}>
+    <div className="editorial-card rounded-3xl p-4 sm:p-6 space-y-4" dir={dir}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="p-2 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 shrink-0">
             <ShieldCheck className="w-5 h-5" />
           </div>
-          <div>
-            <h3 className="font-bold text-white text-sm sm:text-base">
+          <div className="min-w-0">
+            <h3 className="font-bold text-ink text-sm sm:text-base">
               {t("הגנת ירידת מחיר ל-30 יום", "30-Day Post-Booking Price Drop Guard")}
             </h3>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-ink-muted">
               {t("זיכוי הפרשי מחיר אוטומטי ישירות לארנק הנסיעות בשקלים (₪)", "Auto-credits flight & hotel fare drops directly to your ₪ Travel Wallet")}
             </p>
           </div>
         </div>
-        <div className="px-3.5 py-2 rounded-2xl bg-emerald-500/15 border border-emerald-400/35 flex items-center gap-2">
-          <Wallet className="w-4 h-4 text-emerald-300" />
+        <div className="px-3.5 py-2 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 flex items-center gap-2 shrink-0">
+          <Wallet className="w-4 h-4 text-emerald-700 dark:text-emerald-300 shrink-0" />
           <div className="text-xs">
-            <span className="text-slate-300 block text-[10px]">{t("יתרת ארנק שנצברה", "Wallet Credits")}</span>
-            <span className="text-emerald-300 font-extrabold text-sm">₪{walletIls.toLocaleString()}</span>
+            <span className="text-ink-muted block text-[10px]">{t("יתרת ארנק שנצברה", "Wallet Credits")}</span>
+            <span dir="ltr" className="text-emerald-700 dark:text-emerald-300 font-extrabold text-sm tabular-nums">₪{walletIls.toLocaleString()}</span>
           </div>
         </div>
       </div>
 
       {lastMsg && (
-        <div className="p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-xs text-emerald-200 flex items-center gap-2">
+        <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-xs text-emerald-700 dark:text-emerald-300 flex items-center gap-2">
           <TrendingDown className="w-4 h-4 shrink-0" />
           <span>{lastMsg}</span>
         </div>
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs text-slate-300">
+        <span className="text-xs text-ink-muted tabular-nums">
           {policies.length} {t("פוליסות הגנת מחיר פעילות", "Active Protection Policies")}
         </span>
         <button
           type="button"
           onClick={() => handleScanDrop(policies[0])}
           disabled={scanning}
-          className="btn-mint px-4 py-2 rounded-xl text-xs font-extrabold text-slate-950 flex items-center gap-1.5"
+          className="min-h-[44px] px-4 py-2 rounded-xl bg-brand hover:bg-brand-hover text-white dark:text-slate-950 text-xs font-extrabold flex items-center gap-1.5 transition"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${scanning ? "animate-spin" : ""}`} />
           {scanning ? t("סורק ירידות מחיר...", "Scanning Drops...") : t("בדוק ירידת מחיר וזכה ארנק", "Scan Drops & Credit Wallet")}
@@ -129,14 +129,14 @@ export const PriceGuardShieldCard: React.FC = () => {
       {policies.length > 0 && (
         <div className="space-y-2">
           {policies.slice(0, 3).map((p) => (
-            <div key={p.policy_id} className="p-2.5 rounded-xl bg-white/5 border border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div key={p.policy_id} className="p-3 rounded-xl bg-elevated border border-hairline flex flex-wrap items-center justify-between gap-2 text-xs">
               <div>
-                <span className="font-bold text-white">{p.destination}</span>
-                <span className="text-slate-400 mx-1.5">•</span>
-                <span className="font-mono text-[11px] text-mint-300">{p.booking_ref}</span>
+                <span className="font-bold text-ink">{p.destination}</span>
+                <span className="text-ink-subtle mx-1.5">•</span>
+                <span dir="ltr" className="font-mono text-[11px] text-brand tabular-nums">{p.booking_ref}</span>
               </div>
-              <div className="text-slate-200">
-                שולם ₪{p.paid_amount_ils.toLocaleString()} • זוכה <span className="text-emerald-300 font-bold">₪{p.refunded_total_ils.toLocaleString()}</span>
+              <div className="text-ink-muted tabular-nums">
+                שולם <span dir="ltr">₪{p.paid_amount_ils.toLocaleString()}</span> • זוכה <span dir="ltr" className="text-emerald-700 dark:text-emerald-300 font-bold">₪{p.refunded_total_ils.toLocaleString()}</span>
               </div>
             </div>
           ))}
@@ -144,11 +144,11 @@ export const PriceGuardShieldCard: React.FC = () => {
       )}
 
       {entries.length > 0 && (
-        <div className="pt-2 border-t border-white/10 space-y-1">
+        <div className="pt-2 border-t border-hairline space-y-1">
           {entries.slice(0, 2).map((e) => (
-            <div key={e.entry_id} className="text-[11px] text-emerald-200/90 flex justify-between">
-              <span>{e.description_he}</span>
-              <span className="font-bold">+₪{e.amount_ils.toLocaleString()}</span>
+            <div key={e.entry_id} className="text-[11px] text-emerald-700 dark:text-emerald-300 flex justify-between gap-2">
+              <span className="truncate">{e.description_he}</span>
+              <span dir="ltr" className="font-bold tabular-nums shrink-0">+₪{e.amount_ils.toLocaleString()}</span>
             </div>
           ))}
         </div>

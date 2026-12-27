@@ -2,12 +2,12 @@
 
 import React, { useState, useEffect, Suspense, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import {
   Mountain,
   Heart,
   Eye,
   EyeOff,
-  ChevronLeft,
   ArrowLeft,
   ArrowRight,
   AlertCircle,
@@ -23,8 +23,9 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { getApiBaseUrl } from "@/utils/apiConfig";
+import ThemeToggle from "@/components/ui-v6/ThemeToggle";
+import MobileBottomSheet from "@/components/ui-v6/MobileBottomSheet";
 
-// יעדי תיירות מרהיבים עבור הקרוסלה בצד ימין (כולל תיאורים ושמות בעברית)
 const SCENIC_SLIDES = [
   {
     id: 1,
@@ -90,13 +91,11 @@ function LoginForm() {
   const [forgotEmail, setForgotEmail] = useState<string>("");
   const [forgotSubmitted, setForgotSubmitted] = useState<boolean>(false);
 
-  // מצב איפוס סיסמה לפי טוקן שהתקבל במייל
   const [resetToken, setResetToken] = useState<string | null>(null);
   const [newPassword, setNewPassword] = useState<string>("");
   const [confirmNewPassword, setConfirmNewPassword] = useState<string>("");
   const [isResetting, setIsResetting] = useState<boolean>(false);
 
-  // וידאו רקע Google Flow
   const videoRef = useRef<HTMLVideoElement>(null);
   const [customVideoUrl, setCustomVideoUrl] = useState<string | null>(null);
 
@@ -122,7 +121,6 @@ function LoginForm() {
     }
   };
 
-  // בדיקת שגיאות שהוחזרו מה-Callback של Google OAuth
   useEffect(() => {
     const errorParam = searchParams.get("error");
     const messageParam = searchParams.get("message");
@@ -131,20 +129,19 @@ function LoginForm() {
 
     if (actionParam === "reset-password" && tokenParam) {
       setResetToken(tokenParam);
+    } else if (actionParam === "forgot-password") {
+      setShowForgotModal(true);
     }
 
     if (errorParam) {
       if (errorParam === "google_access_denied") {
         setErrorMessage("ההתחברות באמצעות Google בוטלה על ידי המשתמש.");
       } else {
-        setErrorMessage(
-          messageParam || "אימות חשבון Google נכשל. אנא נסה שוב."
-        );
+        setErrorMessage(messageParam || "אימות חשבון Google נכשל. אנא נסה שוב.");
       }
     }
   }, [searchParams]);
 
-  // אם המשתמש כבר מחובר – ניתוב אוטומטי ליעד המבוקש
   useEffect(() => {
     if (isAuthenticated) {
       router.replace(redirectTarget);
@@ -161,7 +158,6 @@ function LoginForm() {
     setCurrentSlideIndex((prev) => (prev - 1 + SCENIC_SLIDES.length) % SCENIC_SLIDES.length);
   };
 
-  // התחברות ישירה ומאומתת באמצעות Google OAuth הרשמי
   const handleGoogleSignIn = () => {
     setIsGoogleLoading(true);
     setErrorMessage(null);
@@ -171,9 +167,8 @@ function LoginForm() {
       "239218305388-1uebns92vqun03dg2k60toe2iatukuqm.apps.googleusercontent.com";
 
     const rawOrigin = typeof window !== "undefined" ? window.location.origin : "http://localhost:3000";
-    const origin = (!rawOrigin || rawOrigin.includes("0.0.0.0"))
-      ? "http://localhost:3000"
-      : rawOrigin;
+    const origin =
+      !rawOrigin || rawOrigin.includes("0.0.0.0") ? "http://localhost:3000" : rawOrigin;
 
     const callbackUrl = `${origin}/api/auth/callback/google`;
     const state = encodeURIComponent(redirectTarget);
@@ -187,7 +182,6 @@ function LoginForm() {
     window.location.href = googleOAuthUrl;
   };
 
-  // טיפול בשליחת טופס התחברות / הרשמה
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
@@ -240,7 +234,6 @@ function LoginForm() {
         if (res.success) {
           setSuccessMessage("החשבון נוצר בהצלחה! תוכנית הנסיעה ופרטי ההרשמה נשלחו למייל...");
 
-          // בדיקה האם המשתמש תכנן חופשה/מסלול לפני ההרשמה – ושליחתו אוטומטית למייל החדש
           try {
             const savedTripStr = localStorage.getItem("wanderlust_last_planned_trip");
             if (savedTripStr) {
@@ -254,13 +247,15 @@ function LoginForm() {
                     destination: savedTrip.destination,
                     duration_days: savedTrip.duration_days || 7,
                     recipient_email: effectiveEmail,
-                    markdown_plan: savedTrip.markdown_plan || `# מסלול חופשה מותאם אישית ב-${savedTrip.destination}`,
+                    markdown_plan:
+                      savedTrip.markdown_plan ||
+                      `# מסלול חופשה מותאם אישית ב-${savedTrip.destination}`,
                     total_estimated_usd: savedTrip.total_estimated_usd || 2400,
                   }),
                 }).catch(() => {});
               }
             }
-          } catch (e) {}
+          } catch {}
 
           setTimeout(() => {
             router.replace(redirectTarget);
@@ -269,7 +264,7 @@ function LoginForm() {
           setErrorMessage(res.error || "שגיאה ביצירת החשבון במערכת");
         }
       }
-    } catch (err) {
+    } catch {
       setErrorMessage("שגיאת תקשורת בלתי צפויה מול השרת. אנא נסה שוב.");
     } finally {
       setIsSubmitting(false);
@@ -293,12 +288,12 @@ function LoginForm() {
       });
       if (res.ok) {
         setShowForgotModal(false);
-        setSuccessMessage(`קישור מאובטח לאיפוס סיסמה נשלח אל ${forgotEmail} via Resend`);
+        setSuccessMessage(`קישור מאובטח לאיפוס סיסמה נשלח אל ${forgotEmail}`);
       } else {
         const data = await res.json().catch(() => ({}));
         setErrorMessage(data.detail || "חלה שגיאה בבקשת איפוס הסיסמה");
       }
-    } catch (err) {
+    } catch {
       setShowForgotModal(false);
       setSuccessMessage(`קישור לאיפוס סיסמה נשלח אל ${forgotEmail}`);
     } finally {
@@ -339,7 +334,7 @@ function LoginForm() {
       } else {
         setErrorMessage(data.detail || "קישור איפוס הסיסמה אינו תקין או שפג תוקפו.");
       }
-    } catch (err) {
+    } catch {
       setErrorMessage("שגיאת תקשורת מול השרת בעת איפוס הסיסמה.");
     } finally {
       setIsResetting(false);
@@ -348,14 +343,12 @@ function LoginForm() {
 
   return (
     <div
-      className="min-h-[100dvh] relative flex flex-col items-center justify-center p-3 sm:p-6 md:p-8 selection:bg-teal-400 selection:text-slate-900 overflow-x-hidden overflow-y-auto font-sans"
+      className="min-h-[100dvh] bg-canvas text-ink relative flex flex-col items-center justify-center p-3 sm:p-6 md:p-8 overflow-x-clip overflow-y-auto font-sans"
       dir="rtl"
       onDragOver={(e) => e.preventDefault()}
       onDrop={handleDropVideo}
     >
-      {/* ====================================================================== */}
-      {/* AMBIENT BACKGROUND & AURORA GLOWS                                      */}
-      {/* ====================================================================== */}
+      {/* Subtle Ambient Background — Light Alabaster Veil in Light Mode, Deep Obsidian in Dark */}
       <div
         className="fixed inset-0 overflow-hidden pointer-events-none z-0 bg-cover bg-center bg-no-repeat"
         style={{ backgroundImage: "url('/demo_preview.jpg')" }}
@@ -369,61 +362,58 @@ function LoginForm() {
           playsInline
           preload="auto"
           poster="/demo_preview.jpg"
-          className="w-full h-full object-cover"
+          className="w-full h-full object-cover opacity-35 dark:opacity-55"
         >
           <source src={customVideoUrl || "/videos/demo.mp4"} type="video/mp4" />
         </video>
-        <div className="absolute inset-0 bg-gradient-to-t from-[#060a10]/85 via-[#070c14]/45 to-[#070c14]/65 pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-b from-canvas/90 via-canvas/78 to-canvas/92 dark:from-[#0B0F17]/88 dark:via-[#0B0F17]/68 dark:to-[#0B0F17]/88 backdrop-blur-[2px]" />
       </div>
 
-      {/* Luminous Atmospheric Glows */}
-      <div className="fixed w-[680px] h-[680px] rounded-full bg-gradient-to-tr from-teal-500/20 via-cyan-400/15 to-transparent blur-[140px] pointer-events-none -top-36 -right-20 z-0 mix-blend-screen" />
-      <div className="fixed w-[620px] h-[620px] rounded-full bg-gradient-to-bl from-indigo-500/20 via-emerald-500/15 to-transparent blur-[130px] pointer-events-none -bottom-36 -left-20 z-0 mix-blend-screen" />
-
-      {/* Top Navigation: Back to Home (flow positioned so zero overlap on small viewports) */}
-      <div className="w-full max-w-[1060px] flex justify-start mb-3 sm:mb-4 relative z-20">
-        <a
+      {/* Top Navigation: Back to Home + ThemeToggle */}
+      <div className="w-full max-w-[1060px] flex items-center justify-between mb-3 sm:mb-4 relative z-20">
+        <Link
           href="/"
-          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-black/50 hover:bg-black/70 text-slate-200 hover:text-white border border-white/15 backdrop-blur-md transition shadow-lg text-xs font-medium group"
+          className="editorial-glass inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-full text-ink hover:text-brand border border-hairline transition text-xs font-semibold group"
         >
-          <Home className="w-3.5 h-3.5 text-mint-400 group-hover:scale-110 transition-transform" />
+          <Home className="w-4 h-4 text-brand group-hover:scale-110 transition-transform" />
           <span>חזרה לדף הבית</span>
-        </a>
+        </Link>
+        <ThemeToggle />
       </div>
 
-      {/* ====================================================================== */}
-      {/* CENTER MASTER CARD (SPLIT-SCREEN LUXURY LIQUID GLASS)                  */}
-      {/* ====================================================================== */}
-      <div className="w-full max-w-[1060px] bg-white rounded-3xl sm:rounded-[2.5rem] shadow-[0_35px_100px_rgba(0,0,0,0.6)] overflow-hidden flex flex-col md:flex-row relative z-10 border border-white/30 backdrop-blur-xl">
-        
-        {/* ====================================================================== */}
-        {/* RIGHT COLUMN IN RTL (AUTHENTICATION FORM)                              */}
-        {/* ====================================================================== */}
-        <div className="w-full md:w-[48%] lg:w-[46%] p-5 sm:p-11 flex flex-col justify-between bg-white text-slate-900 text-right">
-          
+      {/* Center Master Card (Split-Screen Editorial) */}
+      <div className="w-full max-w-[1060px] bg-surface border border-hairline rounded-3xl sm:rounded-[2.25rem] shadow-[var(--shadow-float)] overflow-hidden flex flex-col md:flex-row relative z-10">
+        {/* Form Column (Start / Right in RTL) */}
+        <div className="w-full md:w-[48%] lg:w-[46%] p-6 sm:p-10 flex flex-col justify-between bg-surface text-ink text-start">
           <div>
-            {/* Original Brand Header: Wanderlust Voyage AI */}
-            <div className="text-right mb-6">
-              <a href="/" className="inline-flex items-center gap-2.5 group mb-2">
-                <div className="p-2 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 text-slate-950 shadow-md group-hover:scale-105 transition-transform">
+            {/* Brand Header */}
+            <div className="text-start mb-6">
+              <Link href="/" className="inline-flex items-center gap-2.5 group mb-2">
+                <div className="p-2 rounded-xl bg-brand text-white dark:text-slate-950 shadow-sm group-hover:scale-105 transition-transform">
                   <Mountain className="w-5 h-5" />
                 </div>
                 <div>
-                  <span className="font-heading font-black text-xl tracking-[0.16em] text-slate-900 block leading-tight">
-                    WANDERLUST <span className="text-teal-600 text-xs font-bold px-1.5 py-0.5 rounded-md bg-teal-50 border border-teal-200">AI</span>
+                  <span className="font-serif font-bold text-xl tracking-wide text-ink block leading-tight">
+                    WANDERLUST{" "}
+                    <span className="text-brand text-[11px] font-sans font-bold px-1.5 py-0.5 rounded-md bg-brand-soft border border-brand/20">
+                      AI
+                    </span>
                   </span>
-                  <span className="text-[9px] tracking-[0.22em] text-slate-400 font-semibold block">
-                    VOYAGE & TRAVEL PLANNER
+                  <span
+                    dir="ltr"
+                    className="text-[9px] tracking-[0.22em] text-ink-subtle font-semibold block text-start"
+                  >
+                    VOYAGE &amp; TRAVEL PLANNER
                   </span>
                 </div>
-              </a>
-              <p className="text-xs text-slate-500 font-normal mt-1">
+              </Link>
+              <p className="text-xs text-ink-muted mt-1">
                 הפלטפורמה האוטונומית המובילה לתכנון מסעות חכמים.
               </p>
             </div>
 
-            {/* Segmented Sign Up / Log In Toggle */}
-            <div className="flex items-center gap-2 mb-6 p-1 bg-slate-100 rounded-2xl border border-slate-200/80">
+            {/* Segmented Login / Register Toggle */}
+            <div className="flex items-center gap-1.5 mb-6 p-1 bg-elevated rounded-2xl border border-hairline">
               <button
                 type="button"
                 onClick={() => {
@@ -431,10 +421,10 @@ function LoginForm() {
                   setErrorMessage(null);
                   setSuccessMessage(null);
                 }}
-                className={`flex-1 py-2.5 px-4 rounded-xl text-xs font-bold transition-all duration-200 ${
+                className={`flex-1 min-h-[42px] py-2 px-4 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                   activeTab === "login"
-                    ? "bg-slate-950 text-white shadow-md"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/50"
+                    ? "bg-surface text-ink shadow-sm border border-hairline"
+                    : "text-ink-muted hover:text-ink"
                 }`}
               >
                 התחברות
@@ -447,40 +437,40 @@ function LoginForm() {
                   setErrorMessage(null);
                   setSuccessMessage(null);
                 }}
-                className={`flex-1 py-2.5 px-4 rounded-xl text-xs font-bold transition-all duration-200 ${
+                className={`flex-1 min-h-[42px] py-2 px-4 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                   activeTab === "register"
-                    ? "bg-slate-950 text-white shadow-md"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/50"
+                    ? "bg-surface text-ink shadow-sm border border-hairline"
+                    : "text-ink-muted hover:text-ink"
                 }`}
               >
                 הרשמה
               </button>
             </div>
 
-            {/* Title Section */}
-            <div className="mb-5 text-right">
-              <h3 className="text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
+            {/* Title */}
+            <div className="mb-5 text-start">
+              <h1 className="font-serif text-2xl font-bold text-ink tracking-tight flex items-center gap-2">
                 <span>{activeTab === "login" ? "ברוכים השבים" : "הצטרפות ל-Wanderlust"}</span>
-                <Sparkles className="w-5 h-5 text-teal-500" />
-              </h3>
-              <p className="text-xs text-slate-500 mt-1 font-medium">
+                <Sparkles className="w-5 h-5 text-brand" />
+              </h1>
+              <p className="text-xs text-ink-muted mt-1">
                 {activeTab === "login"
                   ? "התחבר לחשבונך כדי לגשת לכל המסלולים והטיסות השמורים"
                   : "צור חשבון חדש תוך שניות וצא למסע הבא שלך"}
               </p>
             </div>
 
-            {/* Primary Google Sign-In Button */}
+            {/* Google Sign-In */}
             <div className="mb-5">
               <button
                 type="button"
                 onClick={handleGoogleSignIn}
                 disabled={isGoogleLoading || isSubmitting}
-                className="w-full py-3 px-4 rounded-2xl border border-slate-300 hover:border-teal-500 bg-white hover:bg-slate-50/80 text-slate-800 text-xs font-bold transition shadow-sm hover:shadow-md flex items-center justify-center gap-3 disabled:opacity-50 group cursor-pointer"
+                className="w-full min-h-[46px] py-3 px-4 rounded-2xl border border-hairline-strong hover:border-brand bg-surface hover:bg-elevated text-ink text-xs font-bold transition shadow-sm flex items-center justify-center gap-3 disabled:opacity-50 group cursor-pointer"
                 title="התחבר באופן מיידי ומאובטח באמצעות חשבון Google"
               >
                 {isGoogleLoading ? (
-                  <Loader2 className="w-4 h-4 text-teal-600 animate-spin" />
+                  <Loader2 className="w-4 h-4 text-brand animate-spin" />
                 ) : (
                   <svg className="w-4 h-4 group-hover:scale-110 transition-transform" viewBox="0 0 24 24">
                     <path
@@ -511,36 +501,32 @@ function LoginForm() {
 
             {/* Divider */}
             <div className="relative flex items-center justify-center my-5 select-none">
-              <div className="w-full h-px bg-gradient-to-r from-transparent via-slate-200 to-transparent" />
-              <div className="absolute px-3 py-0.5 rounded-full bg-white border border-slate-200 shadow-sm flex items-center gap-1.5 text-[11px] text-slate-400 font-medium">
-                <span>או באמצעות אימייל וסיסמה</span>
-              </div>
+              <div className="w-full h-px bg-hairline" />
+              <span className="absolute px-3 py-0.5 rounded-full bg-surface text-[11px] text-ink-subtle font-medium">
+                או באמצעות אימייל וסיסמה
+              </span>
             </div>
 
-            {/* Error / Success Alerts */}
+            {/* Alerts */}
             {errorMessage && (
-              <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2 animate-fade-in">
-                <AlertCircle className="w-4 h-4 shrink-0 text-rose-500" />
+              <div className="mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-600/25 text-rose-800 dark:text-rose-200 text-xs flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
                 <span className="flex-1">{errorMessage}</span>
               </div>
             )}
 
             {successMessage && (
-              <div className="mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs flex items-center gap-2 animate-fade-in">
-                <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-500" />
+              <div className="mb-4 p-3 rounded-xl bg-emerald-500/10 border border-emerald-600/25 text-emerald-800 dark:text-emerald-300 text-xs flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
                 <span className="flex-1">{successMessage}</span>
               </div>
             )}
 
-            {/* Form Fields */}
-            <form onSubmit={handleSubmit} className="space-y-3.5 text-right">
-              
-              {/* Full Name (Registration only) */}
+            {/* Form */}
+            <form onSubmit={handleSubmit} className="space-y-3.5 text-start">
               {activeTab === "register" && (
-                <div className="relative">
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                    שם מלא
-                  </label>
+                <div>
+                  <label className="block text-[11px] font-bold text-ink-muted mb-1">שם מלא</label>
                   <div className="relative">
                     <input
                       type="text"
@@ -548,16 +534,15 @@ function LoginForm() {
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="ישראל ישראלי"
-                      className="w-full px-3.5 py-2.5 pl-10 rounded-xl border border-slate-300 text-slate-900 text-sm placeholder-slate-400 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 transition text-right bg-slate-50/50 focus:bg-white"
+                      className="w-full min-h-[44px] ps-3.5 pe-10 py-2.5 rounded-xl border border-hairline text-ink text-sm placeholder:text-ink-subtle focus:outline-none focus:border-brand focus:bg-surface transition bg-elevated"
                     />
-                    <UserIcon className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <UserIcon className="w-4 h-4 text-ink-subtle absolute end-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   </div>
                 </div>
               )}
 
-              {/* Email Address */}
-              <div className="relative">
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">
+              <div>
+                <label className="block text-[11px] font-bold text-ink-muted mb-1">
                   כתובת אימייל
                 </label>
                 <div className="relative">
@@ -567,18 +552,15 @@ function LoginForm() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="name@example.com"
-                    className="w-full px-3.5 py-2.5 pl-10 rounded-xl border border-slate-300 text-slate-900 text-sm placeholder-slate-400 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 transition text-right bg-slate-50/50 focus:bg-white"
                     dir="ltr"
+                    className="w-full min-h-[44px] ps-3.5 pe-10 py-2.5 rounded-xl border border-hairline text-ink text-sm placeholder:text-ink-subtle focus:outline-none focus:border-brand focus:bg-surface transition bg-elevated text-start"
                   />
-                  <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Mail className="w-4 h-4 text-ink-subtle absolute end-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 </div>
               </div>
 
-              {/* Password */}
-              <div className="relative">
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                  סיסמה
-                </label>
+              <div>
+                <label className="block text-[11px] font-bold text-ink-muted mb-1">סיסמה</label>
                 <div className="relative">
                   <input
                     type={showPassword ? "text" : "password"}
@@ -586,13 +568,13 @@ function LoginForm() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full px-3.5 py-2.5 pl-10 rounded-xl border border-slate-300 text-slate-900 text-sm placeholder-slate-400 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 transition text-right bg-slate-50/50 focus:bg-white"
                     dir="ltr"
+                    className="w-full min-h-[44px] ps-3.5 pe-11 py-2.5 rounded-xl border border-hairline text-ink text-sm placeholder:text-ink-subtle focus:outline-none focus:border-brand focus:bg-surface transition bg-elevated text-start"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 transition"
+                    className="absolute end-1 top-1/2 -translate-y-1/2 min-w-[40px] min-h-[40px] flex items-center justify-center text-ink-subtle hover:text-ink transition cursor-pointer"
                     tabIndex={-1}
                     aria-label="הצג או הסתר סיסמה"
                   >
@@ -601,10 +583,9 @@ function LoginForm() {
                 </div>
               </div>
 
-              {/* Confirm Password (Registration only) */}
               {activeTab === "register" && (
-                <div className="relative">
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                <div>
+                  <label className="block text-[11px] font-bold text-ink-muted mb-1">
                     אימות סיסמה
                   </label>
                   <div className="relative">
@@ -614,32 +595,35 @@ function LoginForm() {
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="••••••••"
-                      className="w-full px-3.5 py-2.5 pl-10 rounded-xl border border-slate-300 text-slate-900 text-sm placeholder-slate-400 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 transition text-right bg-slate-50/50 focus:bg-white"
                       dir="ltr"
+                      className="w-full min-h-[44px] ps-3.5 pe-11 py-2.5 rounded-xl border border-hairline text-ink text-sm placeholder:text-ink-subtle focus:outline-none focus:border-brand focus:bg-surface transition bg-elevated text-start"
                     />
                     <button
                       type="button"
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 transition"
+                      className="absolute end-1 top-1/2 -translate-y-1/2 min-w-[40px] min-h-[40px] flex items-center justify-center text-ink-subtle hover:text-ink transition cursor-pointer"
                       tabIndex={-1}
                       aria-label="הצג או הסתר סיסמה"
                     >
-                      {showConfirmPassword ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+                      {showConfirmPassword ? (
+                        <Eye className="w-4 h-4" />
+                      ) : (
+                        <EyeOff className="w-4 h-4" />
+                      )}
                     </button>
                   </div>
                 </div>
               )}
 
-              {/* Options Row (Remember Me & Forgot Password / Terms) */}
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted pt-1">
                 {activeTab === "login" ? (
                   <>
-                    <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <label className="flex items-center gap-2 cursor-pointer select-none min-h-[36px]">
                       <input
                         type="checkbox"
                         checked={rememberMe}
                         onChange={(e) => setRememberMe(e.target.checked)}
-                        className="w-4 h-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500 accent-teal-600"
+                        className="w-4 h-4 rounded border-hairline-strong accent-teal-700 dark:accent-teal-400"
                       />
                       <span>זכור אותי במכשיר זה</span>
                     </label>
@@ -647,18 +631,18 @@ function LoginForm() {
                     <button
                       type="button"
                       onClick={() => setShowForgotModal(true)}
-                      className="text-xs text-teal-700 hover:text-teal-900 font-semibold transition cursor-pointer"
+                      className="text-xs text-brand hover:text-brand-hover font-semibold transition cursor-pointer min-h-[36px]"
                     >
                       שכחת סיסמה?
                     </button>
                   </>
                 ) : (
-                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                  <label className="flex items-center gap-2 cursor-pointer select-none min-h-[36px]">
                     <input
                       type="checkbox"
                       checked={termsAccepted}
                       onChange={(e) => setTermsAccepted(e.target.checked)}
-                      className="w-4 h-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500 accent-teal-600"
+                      className="w-4 h-4 rounded border-hairline-strong accent-teal-700 dark:accent-teal-400"
                     />
                     <span className="text-[11px]">
                       קראתי ואני מאשר/ת את תנאי השימוש ומדיניות הפרטיות
@@ -667,96 +651,89 @@ function LoginForm() {
                 )}
               </div>
 
-              {/* Main Submit Button */}
               <button
                 type="submit"
                 disabled={isSubmitting || isGoogleLoading}
-                className="w-full py-3.5 px-6 rounded-2xl bg-slate-950 hover:bg-slate-900 text-white font-bold text-sm transition-all shadow-md hover:shadow-lg disabled:opacity-50 mt-3 flex items-center justify-center gap-2 cursor-pointer"
+                className="editorial-btn-primary w-full min-h-[48px] py-3.5 px-6 rounded-2xl bg-brand hover:bg-brand-hover text-white dark:text-slate-950 font-bold text-sm transition-all shadow-md disabled:opacity-50 mt-3 flex items-center justify-center gap-2 cursor-pointer"
               >
                 {isSubmitting ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin text-teal-400" />
+                    <Loader2 className="w-4 h-4 animate-spin" />
                     <span>מעבד נתונים...</span>
                   </>
                 ) : activeTab === "login" ? (
                   <>
                     <span>התחברות למערכת</span>
-                    <ArrowLeft className="w-4 h-4 text-teal-400" />
+                    <ArrowLeft className="w-4 h-4 rtl:rotate-0 ltr:rotate-180" />
                   </>
                 ) : (
                   <>
                     <span>יצירת חשבון והתחלת מסע</span>
-                    <Sparkles className="w-4 h-4 text-teal-400" />
+                    <Sparkles className="w-4 h-4" />
                   </>
                 )}
               </button>
             </form>
           </div>
 
-          {/* Clean Security Badge Footer */}
-          <div className="mt-6 sm:mt-8 pt-4 border-t border-slate-100 flex items-center justify-center gap-2 text-[11px] text-slate-400 select-none">
-            <ShieldCheck className="w-3.5 h-3.5 text-teal-600" />
-            <span>התחברות מאובטחת תחת תקן SSL & TLS 256-bit</span>
+          <div className="mt-6 pt-4 border-t border-hairline flex items-center justify-center gap-2 text-[11px] text-ink-subtle select-none">
+            <ShieldCheck className="w-3.5 h-3.5 text-brand" />
+            <span>התחברות מאובטחת תחת תקן SSL &amp; TLS 256-bit</span>
           </div>
         </div>
 
-        {/* ====================================================================== */}
-        {/* LEFT COLUMN IN RTL (SCENIC TRAVEL CAROUSEL WITH BESPOKE CUTOUTS)       */}
-        {/* ====================================================================== */}
-        <div className="w-full md:w-[52%] lg:w-[54%] p-3 sm:p-4 bg-white relative">
+        {/* Scenic Carousel Column (End / Left in RTL) */}
+        <div className="w-full md:w-[52%] lg:w-[54%] p-3 sm:p-4 bg-surface relative">
           <div
-            className="relative rounded-3xl sm:rounded-[2rem] overflow-hidden min-h-[300px] sm:min-h-[420px] md:min-h-[580px] h-full flex flex-col justify-between p-5 sm:p-8 select-none transition-all duration-700 bg-slate-900 shadow-inner"
+            className="relative rounded-3xl sm:rounded-[1.75rem] overflow-hidden min-h-[300px] sm:min-h-[420px] md:min-h-[580px] h-full flex flex-col justify-between p-5 sm:p-8 select-none transition-all duration-700 shadow-inner"
             style={{
               backgroundImage: `url(${currentSlide.imageUrl})`,
               backgroundSize: "cover",
               backgroundPosition: "center",
             }}
           >
-            {/* Scenic Dark Gradient Overlay for Readability */}
-            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-black/20 to-black/35 pointer-events-none" />
+            {/* Dark photo scrim so white overlay text always meets AAA contrast */}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-black/35 pointer-events-none" />
 
-            {/* Characteristic Designer Scalloped Corner Cutouts */}
-            <div className="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-white z-20 pointer-events-none shadow-sm" />
-            <div className="absolute top-2 -right-3 w-5 h-5 rounded-full bg-white z-20 pointer-events-none" />
-            <div className="absolute -bottom-3 -left-3 w-8 h-8 rounded-full bg-white z-20 pointer-events-none shadow-sm" />
-            <div className="absolute bottom-2 -left-3 w-5 h-5 rounded-full bg-white z-20 pointer-events-none" />
+            {/* Designer corner cutouts matched to card surface */}
+            <div className="absolute -top-3 -start-3 w-8 h-8 rounded-full bg-surface z-20 pointer-events-none" />
+            <div className="absolute -bottom-3 -end-3 w-8 h-8 rounded-full bg-surface z-20 pointer-events-none" />
 
             {/* Top Floating Badge Card */}
-            <div className="relative z-10 self-start max-w-[240px]">
-              <div className="bg-white/95 backdrop-blur-md rounded-2xl p-3.5 sm:p-4 shadow-xl border border-white/40 text-right relative animate-fade-in">
-                <div className="absolute top-3.5 left-3.5 w-6 h-6 rounded-full bg-rose-500 flex items-center justify-center text-white shadow-sm">
+            <div className="relative z-10 self-start max-w-[248px]">
+              <div className="bg-surface/95 backdrop-blur-md rounded-2xl p-4 shadow-xl border border-hairline text-start relative">
+                <div className="absolute top-3.5 end-3.5 w-6 h-6 rounded-full bg-rose-500 flex items-center justify-center text-white shadow-sm">
                   <Heart className="w-3.5 h-3.5 fill-current" />
                 </div>
 
-                <h4 className="font-bold text-[13px] text-slate-900 pl-7 leading-tight">
+                <h3 className="font-bold text-[13px] text-ink pe-7 leading-tight">
                   {currentSlide.cardTitle}
-                </h4>
-                <p className="text-[10px] text-slate-500 leading-snug mt-1 mb-2.5">
+                </h3>
+                <p className="text-[11px] text-ink-muted leading-snug mt-1 mb-2.5">
                   {currentSlide.cardDesc}
                 </p>
 
-                <div className="flex items-center justify-start text-[10px] font-semibold text-teal-700 gap-1">
-                  <Compass className="w-3 h-3 text-teal-600" />
+                <div className="flex items-center justify-start text-[11px] font-semibold text-brand gap-1">
+                  <Compass className="w-3 h-3" />
                   <span>{currentSlide.location}</span>
                 </div>
               </div>
             </div>
 
-            {/* Bottom Content & Navigation */}
-            <div className="relative z-10 mt-auto pt-8 sm:pt-12 text-right">
-              <h2 className="font-serif text-xl sm:text-3xl font-bold text-white leading-tight drop-shadow-md max-w-sm mb-2.5 sm:mb-3">
+            {/* Bottom Content & Slide Controls */}
+            <div className="relative z-10 mt-auto pt-8 sm:pt-12 text-start">
+              <h2 className="font-serif text-xl sm:text-3xl font-bold text-white leading-tight drop-shadow-md max-w-sm mb-2.5">
                 {currentSlide.title}
               </h2>
 
-              <div className="flex flex-wrap items-center gap-2 mb-4 sm:mb-6">
-                <span className="inline-block px-3 sm:px-3.5 py-1 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md border border-white/35 text-white text-xs font-medium transition">
+              <div className="flex flex-wrap items-center gap-2 mb-5">
+                <span className="inline-block px-3.5 py-1 rounded-full bg-white/20 backdrop-blur-md border border-white/35 text-white text-xs font-medium">
                   {currentSlide.subtitle}
                 </span>
                 <span className="text-white/60 text-xs">•</span>
-                <span className="text-white/80 text-xs font-light">{currentSlide.location}</span>
+                <span className="text-white/85 text-xs">{currentSlide.location}</span>
               </div>
 
-              {/* Slide Navigation & Dots */}
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
                   {SCENIC_SLIDES.map((slide, idx) => (
@@ -764,10 +741,10 @@ function LoginForm() {
                       key={slide.id}
                       type="button"
                       onClick={() => setCurrentSlideIndex(idx)}
-                      className={`h-1.5 rounded-full transition-all duration-300 ${
+                      className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
                         idx === currentSlideIndex
-                          ? "w-7 bg-mint-400"
-                          : "w-2 bg-white/40 hover:bg-white/70"
+                          ? "w-7 bg-teal-300"
+                          : "w-2 bg-white/45 hover:bg-white/75"
                       }`}
                       aria-label={`עבור לשקופית ${idx + 1}`}
                     />
@@ -778,153 +755,128 @@ function LoginForm() {
                   <button
                     type="button"
                     onClick={handleNextSlide}
-                    className="w-9 h-9 sm:w-8 sm:h-8 rounded-full bg-white text-slate-900 flex items-center justify-center hover:bg-slate-100 transition shadow-md group cursor-pointer"
+                    className="w-10 h-10 sm:w-9 sm:h-9 rounded-full bg-white text-slate-900 flex items-center justify-center hover:bg-slate-100 transition shadow-md cursor-pointer"
                     aria-label="יעד הבא"
-                    title="היעד הבא"
                   >
-                    <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                    <ArrowRight className="w-4 h-4" />
                   </button>
                   <button
                     type="button"
                     onClick={handlePrevSlide}
-                    className="w-9 h-9 sm:w-8 sm:h-8 rounded-full bg-white text-slate-900 flex items-center justify-center hover:bg-slate-100 transition shadow-md group cursor-pointer"
+                    className="w-10 h-10 sm:w-9 sm:h-9 rounded-full bg-white text-slate-900 flex items-center justify-center hover:bg-slate-100 transition shadow-md cursor-pointer"
                     aria-label="יעד קודם"
-                    title="היעד הקודם"
                   >
-                    <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
+                    <ArrowLeft className="w-4 h-4" />
                   </button>
                 </div>
               </div>
             </div>
           </div>
         </div>
-
       </div>
 
       {/* Forgot Password Modal */}
-      {showForgotModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-md bg-white rounded-3xl p-5 sm:p-6 shadow-2xl border border-white/20 text-right max-h-[90dvh] overflow-y-auto">
-            <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
-              <h4 className="font-bold text-slate-900 text-base">איפוס סיסמה</h4>
-              <button
-                type="button"
-                onClick={() => setShowForgotModal(false)}
-                className="text-slate-400 hover:text-slate-700 text-sm font-bold"
-              >
-                ✕
-              </button>
-            </div>
-            <p className="text-xs text-slate-500 mb-4 leading-relaxed">
-              הזן את כתובת האימייל שאיתה נרשמת ל-Wanderlust ונשלח אליך קישור מאובטח לאיפוס סיסמתך.
-            </p>
-            <form onSubmit={handleForgotSubmit} className="space-y-4">
-              <input
-                type="email"
-                required
-                value={forgotEmail}
-                onChange={(e) => setForgotEmail(e.target.value)}
-                placeholder="name@example.com"
-                className="w-full px-4 py-3 rounded-xl border border-slate-300 text-slate-900 text-base sm:text-sm focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 text-right"
-                dir="ltr"
-              />
-              <div className="flex items-center gap-2 pt-2">
-                <button
-                  type="submit"
-                  disabled={forgotSubmitted}
-                  className="flex-1 py-3 px-4 rounded-xl bg-slate-950 text-white font-bold text-xs hover:bg-slate-800 transition"
-                >
-                  {forgotSubmitted ? "שולח קישור..." : "שלח קישור לאיפוס"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowForgotModal(false)}
-                  className="py-3 px-4 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs hover:bg-slate-200 transition"
-                >
-                  ביטול
-                </button>
-              </div>
-            </form>
+      <MobileBottomSheet
+        open={showForgotModal}
+        onClose={() => setShowForgotModal(false)}
+        title="איפוס סיסמה"
+        subtitle="נשלח אליך קישור מאובטח למייל"
+        maxWidthClass="max-w-md"
+      >
+        <p className="text-xs text-ink-muted mb-4 leading-relaxed text-start">
+          הזן את כתובת האימייל שאיתה נרשמת ל-Wanderlust ונשלח אליך קישור מאובטח לאיפוס סיסמתך.
+        </p>
+        <form onSubmit={handleForgotSubmit} className="space-y-4">
+          <input
+            type="email"
+            required
+            dir="ltr"
+            value={forgotEmail}
+            onChange={(e) => setForgotEmail(e.target.value)}
+            placeholder="name@example.com"
+            className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-elevated border border-hairline text-ink placeholder:text-ink-subtle text-sm focus:outline-none focus:border-brand focus:bg-surface text-start"
+          />
+          <div className="flex items-center gap-2.5 pt-1">
+            <button
+              type="submit"
+              disabled={forgotSubmitted}
+              className="flex-1 min-h-[44px] py-2.5 px-4 rounded-xl bg-brand hover:bg-brand-hover text-white dark:text-slate-950 font-bold text-xs transition cursor-pointer disabled:opacity-50"
+            >
+              {forgotSubmitted ? "שולח קישור..." : "שלח קישור לאיפוס"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowForgotModal(false)}
+              className="min-h-[44px] py-2.5 px-4 rounded-xl bg-elevated border border-hairline text-ink font-semibold text-xs hover:bg-surface transition cursor-pointer"
+            >
+              ביטול
+            </button>
           </div>
-        </div>
-      )}
+        </form>
+      </MobileBottomSheet>
 
-      {/* Set New Password Modal (from Resend Email Token) */}
-      {resetToken && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in" dir="rtl">
-          <div className="w-full max-w-md bg-white rounded-3xl p-5 sm:p-7 shadow-2xl border border-white/20 text-right max-h-[90dvh] overflow-y-auto">
-            <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-full bg-teal-500/15 text-teal-600 flex items-center justify-center">
-                  <Lock className="w-4 h-4" />
-                </div>
-                <h4 className="font-bold text-slate-900 text-base">הגדרת סיסמה חדשה</h4>
-              </div>
-              <button
-                type="button"
-                onClick={() => setResetToken(null)}
-                className="text-slate-400 hover:text-slate-700 text-sm font-bold"
-              >
-                ✕
-              </button>
-            </div>
-
-            <p className="text-xs text-slate-500 mb-5 leading-relaxed">
-              הגעת מקישור האיפוס המאובטח שנשלח אליך במייל. אנא בחר סיסמה חדשה לחשבונך.
-            </p>
-
-            <form onSubmit={handleResetPasswordSubmit} className="space-y-4">
-              <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">סיסמה חדשה (מינימום 6 תווים):</label>
-                <input
-                  type="password"
-                  required
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full px-4 py-3 rounded-xl border border-slate-300 text-slate-900 text-base sm:text-sm focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500"
-                  dir="ltr"
-                />
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">אימות סיסמה חדשה:</label>
-                <input
-                  type="password"
-                  required
-                  value={confirmNewPassword}
-                  onChange={(e) => setConfirmNewPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full px-4 py-3 rounded-xl border border-slate-300 text-slate-900 text-base sm:text-sm focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500"
-                  dir="ltr"
-                />
-              </div>
-
-              <div className="flex items-center gap-2 pt-2">
-                <button
-                  type="submit"
-                  disabled={isResetting}
-                  className="flex-1 py-3 px-4 rounded-xl bg-slate-950 text-white font-bold text-xs hover:bg-slate-800 transition disabled:opacity-50"
-                >
-                  {isResetting ? "מעדכן סיסמה..." : "שמור סיסמה חדשה והתחבר"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setResetToken(null)}
-                  className="py-3 px-4 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs hover:bg-slate-200 transition"
-                >
-                  ביטול
-                </button>
-              </div>
-            </form>
+      {/* Set New Password Modal */}
+      <MobileBottomSheet
+        open={!!resetToken}
+        onClose={() => setResetToken(null)}
+        title="הגדרת סיסמה חדשה"
+        subtitle="הגעת מקישור האיפוס המאובטח"
+        maxWidthClass="max-w-md"
+      >
+        <form onSubmit={handleResetPasswordSubmit} className="space-y-4 text-start">
+          <div>
+            <label className="text-xs font-semibold text-ink-muted block mb-1">
+              סיסמה חדשה (מינימום 6 תווים):
+            </label>
+            <input
+              type="password"
+              required
+              dir="ltr"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              placeholder="••••••••"
+              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-elevated border border-hairline text-ink placeholder:text-ink-subtle text-sm focus:outline-none focus:border-brand focus:bg-surface"
+            />
           </div>
-        </div>
-      )}
 
-      {/* Subtle Bottom Ambient Watermark */}
-      <div className="mt-4 sm:mt-5 relative z-10 text-center text-[10px] text-slate-400/80 flex flex-wrap items-center justify-center gap-2 select-none px-4">
+          <div>
+            <label className="text-xs font-semibold text-ink-muted block mb-1">
+              אימות סיסמה חדשה:
+            </label>
+            <input
+              type="password"
+              required
+              dir="ltr"
+              value={confirmNewPassword}
+              onChange={(e) => setConfirmNewPassword(e.target.value)}
+              placeholder="••••••••"
+              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-elevated border border-hairline text-ink placeholder:text-ink-subtle text-sm focus:outline-none focus:border-brand focus:bg-surface"
+            />
+          </div>
+
+          <div className="flex items-center gap-2.5 pt-1">
+            <button
+              type="submit"
+              disabled={isResetting}
+              className="flex-1 min-h-[44px] py-2.5 px-4 rounded-xl bg-brand hover:bg-brand-hover text-white dark:text-slate-950 font-bold text-xs transition disabled:opacity-50 cursor-pointer"
+            >
+              {isResetting ? "מעדכן סיסמה..." : "שמור סיסמה חדשה והתחבר"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setResetToken(null)}
+              className="min-h-[44px] py-2.5 px-4 rounded-xl bg-elevated border border-hairline text-ink font-semibold text-xs hover:bg-surface transition cursor-pointer"
+            >
+              ביטול
+            </button>
+          </div>
+        </form>
+      </MobileBottomSheet>
+
+      {/* Bottom Watermark */}
+      <div className="mt-4 sm:mt-5 relative z-10 text-center text-[11px] text-ink-subtle flex flex-wrap items-center justify-center gap-2 select-none px-4">
         <span className="flex items-center gap-1">
-          <Compass className="w-3 h-3 text-teal-400/80" />
+          <Compass className="w-3.5 h-3.5 text-brand" />
           <span>תכנון חופשות ומסעות מותאם אישית — מנתב&quot;ג לכל העולם</span>
         </span>
         <span>•</span>
@@ -938,8 +890,8 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#040914] flex items-center justify-center">
-          <Loader2 className="w-8 h-8 text-teal-300 animate-spin" />
+        <div className="min-h-[100dvh] bg-canvas flex items-center justify-center">
+          <Loader2 className="w-8 h-8 text-brand animate-spin" />
         </div>
       }
     >

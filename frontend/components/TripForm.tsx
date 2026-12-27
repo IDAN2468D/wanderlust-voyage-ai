@@ -12,14 +12,9 @@ import {
   Sparkles,
   Hotel,
   Compass,
-  Check,
   Users,
   Minus,
   Plus,
-  Luggage,
-  ShoppingBag,
-  Utensils,
-  ShieldCheck,
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
@@ -57,7 +52,7 @@ const POPULAR_DESTINATIONS = [
   { name: "באלי, אינדונזיה", short: "באלי", emoji: "🏝️" },
   { name: "ברצלונה, ספרד", short: "ברצלונה", emoji: "🇪🇸" },
   { name: "לונדון, אנגליה", short: "לונדון", emoji: "🇬🇧" },
-  { name: "ניו יורק, ארה\"ב", short: "ניו יורק", emoji: "🗽" },
+  { name: 'ניו יורק, ארה"ב', short: "ניו יורק", emoji: "🗽" },
   { name: "דובאי, איחוד האמירויות", short: "דובאי", emoji: "🕌" },
 ];
 
@@ -77,7 +72,6 @@ export const TripForm: React.FC<TripFormProps> = ({ onSubmit, isLoading, selecte
   const [activeTab, setActiveTab] = useState<"all_in_one" | "flights" | "hotels">("all_in_one");
   const [showAdvanced, setShowAdvanced] = useState(false);
 
-  // Quick feature toggles that directly activate specialist agent logic
   const [nonstopOnly, setNonstopOnly] = useState(false);
   const [checkedBagNeeded, setCheckedBagNeeded] = useState(true);
   const [kosherOnly, setKosherOnly] = useState(false);
@@ -85,10 +79,8 @@ export const TripForm: React.FC<TripFormProps> = ({ onSubmit, isLoading, selecte
   const [shabbatSafeMode, setShabbatSafeMode] = useState(false);
   const [accessibilityMode, setAccessibilityMode] = useState(false);
 
-  // Passenger count
   const [travelers, setTravelers] = useState<number>(2);
 
-  // Default budget based on currency
   const getDefaultBudget = () => {
     if (currency === "ILS") return 8800;
     if (currency === "EUR") return 2200;
@@ -97,14 +89,10 @@ export const TripForm: React.FC<TripFormProps> = ({ onSubmit, isLoading, selecte
 
   const [enteredBudget, setEnteredBudget] = useState<number>(getDefaultBudget());
 
-  // Update budget when currency changes
   useEffect(() => {
-    setEnteredBudget((prev) => {
-      return convert(convertToUsd(prev)) || getDefaultBudget();
-    });
-  }, [currency]);
+    setEnteredBudget((prev) => convert(convertToUsd(prev)) || getDefaultBudget());
+  }, [currency]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Main Form Data State
   const [formData, setFormData] = useState<TripFormData>({
     origin: "תל אביב (TLV)",
     destination: selectedDestination || "באלי, אינדונזיה",
@@ -116,14 +104,12 @@ export const TripForm: React.FC<TripFormProps> = ({ onSubmit, isLoading, selecte
     travelers: 2,
   });
 
-  // Update destination if external prop changes
   useEffect(() => {
     if (selectedDestination) {
       setFormData((prev) => ({ ...prev, destination: selectedDestination }));
     }
   }, [selectedDestination]);
 
-  // Compute return date string in Israeli DD/MM/YYYY format
   const getReturnDateFormatted = () => {
     try {
       const dt = new Date(formData.startDate);
@@ -186,10 +172,9 @@ export const TripForm: React.FC<TripFormProps> = ({ onSubmit, isLoading, selecte
     e.preventDefault();
     if (!formData.destination.trim()) return;
 
-    // Build enriched interests list based on active toggles
-    let activeInterests = [...formData.interests];
-    if (kosherOnly && !activeInterests.includes("כשרות וחב\"ד")) {
-      activeInterests.push("כשרות וחב\"ד");
+    const activeInterests = [...formData.interests];
+    if (kosherOnly && !activeInterests.includes('כשרות וחב"ד')) {
+      activeInterests.push('כשרות וחב"ד');
     }
     if (shoppingPriority && !activeInterests.includes("🛍️ קניות ושווקים")) {
       activeInterests.push("🛍️ קניות ושווקים");
@@ -211,73 +196,60 @@ export const TripForm: React.FC<TripFormProps> = ({ onSubmit, isLoading, selecte
     });
   };
 
+  const fieldCardCls = "p-4 rounded-2xl bg-elevated/65 hover:bg-elevated border border-hairline hover:border-hairline-strong transition flex flex-col justify-between";
+  const stepperBtnCls = "w-10 h-10 sm:w-9 sm:h-9 rounded-xl bg-surface hover:bg-brand-soft border border-hairline text-ink flex items-center justify-center transition cursor-pointer";
+
   return (
-    <div className="wanderlust-glass rounded-3xl sm:rounded-[32px] p-4 sm:p-7 lg:p-8 shadow-2xl relative border border-white/15 text-right font-sans w-full">
+    <div className="bg-surface text-ink rounded-3xl sm:rounded-[32px] p-5 sm:p-7 lg:p-8 shadow-[var(--shadow-float)] relative border border-hairline text-start font-sans w-full">
       {/* Header & Tabs Row */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5 pb-4 border-b border-white/10">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5 pb-4 border-b border-hairline">
         <div>
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            <h3 className="text-lg sm:text-2xl font-serif font-bold text-white tracking-tight">
+            <h3 className="text-xl sm:text-2xl font-serif font-bold text-ink tracking-tight">
               לאן היעד הבא שלך?
             </h3>
-            <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-mint-500/15 border border-mint-400/30 text-mint-300 text-[11px] sm:text-xs font-semibold shrink-0 shadow-sm">
-              <span className="w-1.5 h-1.5 rounded-full bg-mint-400 animate-pulse" />
-              <span>32 מומחי חופשות זמינים</span>
+            <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-soft border border-brand/25 text-brand text-[11px] sm:text-xs font-semibold shrink-0">
+              <span className="w-1.5 h-1.5 rounded-full bg-brand animate-pulse" />
+              <span>36+ מומחי חופשות זמינים</span>
             </div>
           </div>
-          <p className="text-xs sm:text-sm text-slate-300 mt-1.5 leading-relaxed">
+          <p className="text-xs sm:text-sm text-ink-muted mt-1.5 leading-relaxed">
             תכנון חופשה אישי, השוואת טיסות מנתב&quot;ג, מלונות בוטיק, ניווט, כשרות, שופינג ללא מע&quot;מ וסנכרון ליומן
           </p>
         </div>
 
-        {/* Tabs Row (Mode selector) */}
-        <div className="grid grid-cols-3 sm:flex items-center gap-1.5 sm:gap-2 bg-black/45 p-1.5 rounded-2xl border border-white/10 text-[11px] sm:text-xs font-semibold shrink-0">
-          <button
-            type="button"
-            onClick={() => setActiveTab("all_in_one")}
-            className={`min-h-[40px] py-2 px-2 sm:px-3.5 rounded-xl flex items-center justify-center gap-1 sm:gap-1.5 transition text-center ${
-              activeTab === "all_in_one"
-                ? "bg-mint-400 text-slate-950 shadow-md font-bold"
-                : "text-slate-300 hover:text-white"
-            }`}
-          >
-            <Sparkles className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">חבילה מלאה</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab("flights")}
-            className={`min-h-[40px] py-2 px-2 sm:px-3.5 rounded-xl flex items-center justify-center gap-1 sm:gap-1.5 transition text-center ${
-              activeTab === "flights"
-                ? "bg-mint-400 text-slate-950 shadow-md font-bold"
-                : "text-slate-300 hover:text-white"
-            }`}
-          >
-            <Plane className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">טיסות ונתב&quot;ג</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab("hotels")}
-            className={`min-h-[40px] py-2 px-2 sm:px-3.5 rounded-xl flex items-center justify-center gap-1 sm:gap-1.5 transition text-center ${
-              activeTab === "hotels"
-                ? "bg-mint-400 text-slate-950 shadow-md font-bold"
-                : "text-slate-300 hover:text-white"
-            }`}
-          >
-            <Hotel className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">מלונות ואוכל</span>
-          </button>
+        {/* Mode selector tabs */}
+        <div className="grid grid-cols-3 sm:flex items-center gap-1.5 bg-elevated p-1.5 rounded-2xl border border-hairline text-[11px] sm:text-xs font-semibold shrink-0">
+          {([
+            { id: "all_in_one" as const, icon: Sparkles, label: "חבילה מלאה" },
+            { id: "flights" as const, icon: Plane, label: 'טיסות ונתב"ג' },
+            { id: "hotels" as const, icon: Hotel, label: "מלונות ואוכל" },
+          ]).map((tab) => {
+            const Icon = tab.icon;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`min-h-[44px] sm:min-h-[40px] py-2 px-2.5 sm:px-3.5 rounded-xl flex items-center justify-center gap-1.5 transition text-center cursor-pointer ${
+                  activeTab === tab.id
+                    ? "bg-brand text-white dark:text-slate-950 shadow-sm font-bold"
+                    : "text-ink-muted hover:text-ink"
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">{tab.label}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
-        {/* Quick Trending Destination Chips Strip */}
-        <div className="snap-strip no-scrollbar items-center gap-2 py-2 px-2.5 sm:px-3 rounded-2xl bg-white/[0.03] border border-white/10 text-xs">
-          <span className="text-slate-400 text-[11px] sm:text-xs shrink-0 font-medium ml-1 flex items-center gap-1">
-            <Compass className="w-3.5 h-3.5 text-mint-400" />
+        {/* Trending Destination Chips Strip */}
+        <div className="snap-strip no-scrollbar items-center gap-2 py-2.5 px-3 rounded-2xl bg-elevated/60 border border-hairline text-xs">
+          <span className="text-ink-muted text-[11px] sm:text-xs shrink-0 font-semibold me-1 flex items-center gap-1">
+            <Compass className="w-3.5 h-3.5 text-brand" />
             יעדים מבוקשים:
           </span>
           {POPULAR_DESTINATIONS.map((dest) => (
@@ -285,10 +257,10 @@ export const TripForm: React.FC<TripFormProps> = ({ onSubmit, isLoading, selecte
               key={dest.name}
               type="button"
               onClick={() => setFormData({ ...formData, destination: dest.name })}
-              className={`px-3 py-1.5 min-h-[34px] rounded-full shrink-0 transition border flex items-center gap-1.5 font-medium ${
+              className={`px-3.5 py-1.5 min-h-[38px] rounded-full shrink-0 transition border flex items-center gap-1.5 font-medium cursor-pointer ${
                 formData.destination === dest.name
-                  ? "bg-mint-400 text-slate-950 border-mint-400 font-bold shadow-sm"
-                  : "bg-white/5 hover:bg-white/10 text-slate-200 border-white/10 hover:border-mint-400/30"
+                  ? "bg-brand text-white dark:text-slate-950 border-brand font-bold shadow-sm"
+                  : "bg-surface hover:bg-brand-soft text-ink border-hairline hover:border-brand/40"
               }`}
             >
               <span>{dest.emoji}</span>
@@ -297,13 +269,13 @@ export const TripForm: React.FC<TripFormProps> = ({ onSubmit, isLoading, selecte
           ))}
         </div>
 
-        {/* PRIMARY SEARCH ROW 1 (4 Panoramic Cards: Origin, Destination, Dates, Duration) */}
+        {/* PRIMARY SEARCH ROW 1 */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 relative">
-          {/* Card 1: Origin */}
-          <div className="p-3.5 sm:p-4 rounded-2xl bg-black/45 border border-white/12 hover:border-white/25 transition flex flex-col justify-between shadow-inner">
+          {/* Origin */}
+          <div className={fieldCardCls}>
             <div className="flex items-center justify-between">
-              <span className="text-[11px] text-slate-400 font-medium flex items-center gap-1.5">
-                <Plane className="w-3.5 h-3.5 text-cyan-400" />
+              <span className="text-[11px] text-ink-muted font-semibold flex items-center gap-1.5">
+                <Plane className="w-3.5 h-3.5 text-brand" />
                 מאיפה (מוצא)
               </span>
               <button
@@ -311,13 +283,13 @@ export const TripForm: React.FC<TripFormProps> = ({ onSubmit, isLoading, selecte
                 onClick={handleSwap}
                 title="החלף מוצא ויעד"
                 aria-label="החלף מוצא ויעד"
-                className="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/15 text-mint-400 hover:rotate-180 transition-all duration-300 flex items-center justify-center"
+                className="w-9 h-9 rounded-xl bg-surface hover:bg-brand-soft border border-hairline text-brand hover:rotate-180 transition-all duration-300 flex items-center justify-center cursor-pointer"
               >
                 <ArrowRightLeft className="w-3.5 h-3.5" />
               </button>
             </div>
             <div className="flex items-center gap-2 mt-2">
-              <span className="w-2 h-2 rounded-full bg-cyan-400 shrink-0" />
+              <span className="w-2 h-2 rounded-full bg-brand shrink-0" />
               <input
                 type="text"
                 required
@@ -325,15 +297,15 @@ export const TripForm: React.FC<TripFormProps> = ({ onSubmit, isLoading, selecte
                 value={formData.origin}
                 onChange={(e) => setFormData({ ...formData, origin: e.target.value })}
                 placeholder="תל אביב (TLV)"
-                className="bg-transparent border-none text-white text-base sm:text-sm font-semibold focus:outline-none w-full placeholder-slate-500"
+                className="bg-transparent border-none text-ink text-base sm:text-sm font-semibold focus:outline-none w-full placeholder:text-ink-subtle"
               />
             </div>
-            <div className="flex items-center gap-2 mt-2.5 pt-2 border-t border-white/5 text-[11px] text-slate-400">
+            <div className="flex items-center gap-2 mt-2.5 pt-2 border-t border-hairline text-[11px] text-ink-muted">
               <span>קיצור:</span>
               <button
                 type="button"
                 onClick={() => setFormData({ ...formData, origin: "תל אביב (TLV)" })}
-                className="hover:text-cyan-300 transition underline font-medium py-0.5"
+                className="hover:text-brand transition underline font-medium py-0.5 cursor-pointer"
               >
                 נתב&quot;ג (TLV)
               </button>
@@ -341,24 +313,24 @@ export const TripForm: React.FC<TripFormProps> = ({ onSubmit, isLoading, selecte
               <button
                 type="button"
                 onClick={() => setFormData({ ...formData, origin: "רמון אילת (ETM)" })}
-                className="hover:text-cyan-300 transition underline font-medium py-0.5"
+                className="hover:text-brand transition underline font-medium py-0.5 cursor-pointer"
               >
                 רמון (ETM)
               </button>
             </div>
           </div>
 
-          {/* Card 2: Destination */}
-          <div className="p-3.5 sm:p-4 rounded-2xl bg-black/45 border border-white/12 hover:border-mint-400/40 transition flex flex-col justify-between shadow-inner">
+          {/* Destination */}
+          <div className={fieldCardCls}>
             <div className="flex items-center justify-between">
-              <span className="text-[11px] text-slate-400 font-medium flex items-center gap-1.5">
-                <MapPin className="w-3.5 h-3.5 text-emerald-400" />
+              <span className="text-[11px] text-ink-muted font-semibold flex items-center gap-1.5">
+                <MapPin className="w-3.5 h-3.5 text-brand" />
                 אל (יעד החופשה)
               </span>
-              <span className="text-[10px] text-emerald-400 font-mono">כל העולם</span>
+              <span className="text-[10px] text-brand font-mono font-semibold">כל העולם</span>
             </div>
             <div className="flex items-center gap-2 mt-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
+              <span className="w-2 h-2 rounded-full bg-luxury shrink-0" />
               <input
                 type="text"
                 required
@@ -366,191 +338,165 @@ export const TripForm: React.FC<TripFormProps> = ({ onSubmit, isLoading, selecte
                 value={formData.destination}
                 onChange={(e) => setFormData({ ...formData, destination: e.target.value })}
                 placeholder="באלי, רומא, פריז, טוקיו..."
-                className="bg-transparent border-none text-white text-base sm:text-sm font-semibold focus:outline-none w-full placeholder-slate-500"
+                className="bg-transparent border-none text-ink text-base sm:text-sm font-semibold focus:outline-none w-full placeholder:text-ink-subtle"
               />
             </div>
-            <div className="text-[11px] text-slate-400 mt-2.5 pt-2 border-t border-white/5 truncate">
+            <div className="text-[11px] text-ink-muted mt-2.5 pt-2 border-t border-hairline truncate">
               {formData.destination ? `יעד נבחר: ${formData.destination}` : "הקלד עיר, אי, חוף או מדינה"}
             </div>
           </div>
 
-          {/* Card 3: Departure Date & Return Date */}
-          <div className="p-3.5 sm:p-4 rounded-2xl bg-black/45 border border-white/12 hover:border-white/25 transition flex flex-col justify-between shadow-inner">
-            <span className="text-[11px] text-slate-400 font-medium flex items-center gap-1.5">
-              <Calendar className="w-3.5 h-3.5 text-mint-400" />
+          {/* Departure Date */}
+          <div className={fieldCardCls}>
+            <span className="text-[11px] text-ink-muted font-semibold flex items-center gap-1.5">
+              <Calendar className="w-3.5 h-3.5 text-brand" />
               תאריך המראה
             </span>
             <input
               type="date"
+              dir="ltr"
               required
               disabled={isLoading}
               value={formData.startDate}
               onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
-              className="bg-transparent border-none text-white text-base sm:text-xs font-semibold focus:outline-none w-full mt-2 py-1"
+              className="bg-transparent border-none text-ink text-base sm:text-xs font-semibold tabular-nums focus:outline-none w-full mt-2 py-1"
             />
-            <div className="text-[11px] text-slate-400 mt-2 pt-2 border-t border-white/5 flex items-center justify-between">
+            <div className="text-[11px] text-ink-muted mt-2 pt-2 border-t border-hairline flex items-center justify-between">
               <span>חזרה משוערת:</span>
-              <span className="text-white font-medium font-mono">{getReturnDateFormatted()}</span>
+              <span dir="ltr" className="text-ink font-semibold tabular-nums">{getReturnDateFormatted()}</span>
             </div>
           </div>
 
-          {/* Card 4: Duration Stepper */}
-          <div className="p-3.5 sm:p-4 rounded-2xl bg-black/45 border border-white/12 hover:border-white/25 transition flex flex-col justify-between shadow-inner">
+          {/* Duration Stepper */}
+          <div className={fieldCardCls}>
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] text-slate-400 font-medium flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-mint-400" />
+              <span className="text-[11px] text-ink-muted font-semibold flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5 text-brand" />
                 משך החופשה
               </span>
               <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => setFormData({ ...formData, durationDays: 4 })}
-                  className="text-[10px] px-2 py-1 rounded-lg bg-white/10 text-slate-200 hover:text-white"
-                >
-                  סופ&quot;ש
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFormData({ ...formData, durationDays: 7 })}
-                  className="text-[10px] px-2 py-1 rounded-lg bg-white/10 text-slate-200 hover:text-white"
-                >
-                  שבוע
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFormData({ ...formData, durationDays: 14 })}
-                  className="text-[10px] px-2 py-1 rounded-lg bg-white/10 text-slate-200 hover:text-white"
-                >
-                  14
-                </button>
+                {[
+                  { d: 4, lbl: 'סופ"ש' },
+                  { d: 7, lbl: "שבוע" },
+                  { d: 14, lbl: "14" },
+                ].map((q) => (
+                  <button
+                    key={q.d}
+                    type="button"
+                    onClick={() => setFormData({ ...formData, durationDays: q.d })}
+                    className={`text-[10px] px-2 py-1 rounded-lg border transition cursor-pointer ${
+                      formData.durationDays === q.d
+                        ? "bg-brand-soft border-brand/30 text-brand font-bold"
+                        : "bg-surface border-hairline text-ink-muted hover:text-ink"
+                    }`}
+                  >
+                    {q.lbl}
+                  </button>
+                ))}
               </div>
             </div>
 
             <div className="flex items-center justify-between mt-2.5">
-              <button
-                type="button"
-                onClick={() => adjustDays(-1)}
-                aria-label="הפחת ימים"
-                className="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition"
-              >
+              <button type="button" onClick={() => adjustDays(-1)} aria-label="הפחת ימים" className={stepperBtnCls}>
                 <Minus className="w-4 h-4" />
               </button>
-              <div className="text-base sm:text-sm font-bold text-white font-mono">
-                {formData.durationDays} <span className="text-xs font-normal text-slate-400">ימים</span>
+              <div className="text-base sm:text-sm font-bold text-ink tabular-nums">
+                <span dir="ltr">{formData.durationDays}</span> <span className="text-xs font-normal text-ink-muted">ימים</span>
               </div>
-              <button
-                type="button"
-                onClick={() => adjustDays(1)}
-                aria-label="הוסף ימים"
-                className="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition"
-              >
+              <button type="button" onClick={() => adjustDays(1)} aria-label="הוסף ימים" className={stepperBtnCls}>
                 <Plus className="w-4 h-4" />
               </button>
             </div>
-            <div className="text-[11px] text-slate-400 mt-2.5 pt-2 border-t border-white/5">
+            <div className="text-[11px] text-ink-muted mt-2.5 pt-2 border-t border-hairline">
               {formData.durationDays <= 4 ? "גיחה קצרה" : formData.durationDays <= 9 ? "חופשה שבועית קלאסית" : "מסע עומק מקיף"}
             </div>
           </div>
         </div>
 
-        {/* PRIMARY SEARCH ROW 2 (4 Panoramic Cards: Travelers, Travel Style, Budget, Submit CTA) */}
+        {/* PRIMARY SEARCH ROW 2 */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {/* Card 5: Travelers */}
-          <div className="p-3.5 sm:p-4 rounded-2xl bg-black/45 border border-white/12 hover:border-white/25 transition flex flex-col justify-between shadow-inner">
+          {/* Travelers */}
+          <div className={fieldCardCls}>
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] text-slate-400 font-medium flex items-center gap-1.5">
-                <Users className="w-3.5 h-3.5 text-mint-400" />
+              <span className="text-[11px] text-ink-muted font-semibold flex items-center gap-1.5">
+                <Users className="w-3.5 h-3.5 text-brand" />
                 הרכב נוסעים
               </span>
               <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => { setTravelers(1); setFormData((p) => ({ ...p, travelers: 1 })); }}
-                  className="text-[10px] px-2 py-1 rounded-lg bg-white/10 text-slate-200 hover:text-white"
-                >
-                  יחיד
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { setTravelers(2); setFormData((p) => ({ ...p, travelers: 2 })); }}
-                  className="text-[10px] px-2 py-1 rounded-lg bg-white/10 text-slate-200 hover:text-white"
-                >
-                  זוג
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { setTravelers(4); setFormData((p) => ({ ...p, travelers: 4 })); }}
-                  className="text-[10px] px-2 py-1 rounded-lg bg-white/10 text-slate-200 hover:text-white"
-                >
-                  משפחה
-                </button>
+                {[
+                  { n: 1, lbl: "יחיד" },
+                  { n: 2, lbl: "זוג" },
+                  { n: 4, lbl: "משפחה" },
+                ].map((q) => (
+                  <button
+                    key={q.n}
+                    type="button"
+                    onClick={() => { setTravelers(q.n); setFormData((p) => ({ ...p, travelers: q.n })); }}
+                    className={`text-[10px] px-2 py-1 rounded-lg border transition cursor-pointer ${
+                      travelers === q.n
+                        ? "bg-brand-soft border-brand/30 text-brand font-bold"
+                        : "bg-surface border-hairline text-ink-muted hover:text-ink"
+                    }`}
+                  >
+                    {q.lbl}
+                  </button>
+                ))}
               </div>
             </div>
 
             <div className="flex items-center justify-between mt-2.5">
-              <button
-                type="button"
-                onClick={() => adjustTravelers(-1)}
-                aria-label="הפחת נוסעים"
-                className="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition"
-              >
+              <button type="button" onClick={() => adjustTravelers(-1)} aria-label="הפחת נוסעים" className={stepperBtnCls}>
                 <Minus className="w-4 h-4" />
               </button>
-              <div className="text-base sm:text-sm font-bold text-white">
-                {travelers} {travelers === 1 ? "נוסע יחיד" : "נוסעים"}
+              <div className="text-base sm:text-sm font-bold text-ink">
+                <span dir="ltr" className="tabular-nums">{travelers}</span> {travelers === 1 ? "נוסע יחיד" : "נוסעים"}
               </div>
-              <button
-                type="button"
-                onClick={() => adjustTravelers(1)}
-                aria-label="הוסף נוסעים"
-                className="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition"
-              >
+              <button type="button" onClick={() => adjustTravelers(1)} aria-label="הוסף נוסעים" className={stepperBtnCls}>
                 <Plus className="w-4 h-4" />
               </button>
             </div>
-            <div className="text-[11px] text-slate-400 mt-2.5 pt-2 border-t border-white/5">
+            <div className="text-[11px] text-ink-muted mt-2.5 pt-2 border-t border-hairline">
               חישוב עלות טיסה ומלונות לכל הנוסעים
             </div>
           </div>
 
-          {/* Card 6: Travel Style */}
-          <div className="p-3.5 sm:p-4 rounded-2xl bg-black/45 border border-white/12 hover:border-white/25 transition flex flex-col justify-between shadow-inner">
-            <span className="text-[11px] text-slate-400 font-medium flex items-center gap-1.5">
-              <Compass className="w-3.5 h-3.5 text-mint-400" />
+          {/* Travel Style */}
+          <div className={fieldCardCls}>
+            <span className="text-[11px] text-ink-muted font-semibold flex items-center gap-1.5">
+              <Compass className="w-3.5 h-3.5 text-brand" />
               סגנון נסיעה ולינה
             </span>
             <select
               value={formData.travelStyle}
-              onChange={(e) => setFormData({ ...formData, travelStyle: e.target.value as any })}
+              onChange={(e) => setFormData({ ...formData, travelStyle: e.target.value as TripFormData["travelStyle"] })}
               disabled={isLoading}
-              className="bg-black/50 border border-white/10 rounded-xl px-2.5 py-2.5 sm:py-2 text-white text-base sm:text-xs font-semibold focus:outline-none w-full mt-2 cursor-pointer"
+              className="bg-surface border border-hairline rounded-xl px-2.5 py-2.5 text-ink text-base sm:text-xs font-semibold focus:outline-none focus:border-brand w-full mt-2 cursor-pointer"
             >
-              <option value="balanced" className="bg-slate-900 text-white">מאוזן (מלונות 3-4 כוכבים, מרכזי)</option>
-              <option value="budget" className="bg-slate-900 text-white">חסכוני (הוסטלים, דירות, תחבורה ציבורית)</option>
-              <option value="luxury" className="bg-slate-900 text-white">יוקרתי (ריזורטים ומלונות 5 כוכבים, פרימיום)</option>
+              <option value="balanced" className="bg-surface text-ink">מאוזן (מלונות 3-4 כוכבים, מרכזי)</option>
+              <option value="budget" className="bg-surface text-ink">חסכוני (הוסטלים, דירות, תחבורה ציבורית)</option>
+              <option value="luxury" className="bg-surface text-ink">יוקרתי (ריזורטים ומלונות 5 כוכבים, פרימיום)</option>
             </select>
-            <div className="text-[11px] text-slate-400 mt-2.5 pt-2 border-t border-white/5">
+            <div className="text-[11px] text-ink-muted mt-2.5 pt-2 border-t border-hairline">
               התאמת מלונות ודירוג כוכבים
             </div>
           </div>
 
-          {/* Card 7: Budget & Currency */}
-          <div className="p-3.5 sm:p-4 rounded-2xl bg-black/45 border border-white/12 hover:border-white/25 transition flex flex-col justify-between shadow-inner">
+          {/* Budget & Currency */}
+          <div className={fieldCardCls}>
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <span className="text-[11px] text-slate-400 font-medium flex items-center gap-1.5">
-                <DollarSign className="w-3.5 h-3.5 text-emerald-400" />
+              <span className="text-[11px] text-ink-muted font-semibold flex items-center gap-1.5">
+                <DollarSign className="w-3.5 h-3.5 text-brand" />
                 תקציב כולל
               </span>
 
-              {/* Currency switcher pills */}
-              <div className="flex items-center gap-1 bg-white/5 p-0.5 rounded-xl border border-white/10 text-[10px]">
+              <div dir="ltr" className="flex items-center gap-1 bg-surface p-0.5 rounded-xl border border-hairline text-[10px]">
                 {(["ILS", "USD", "EUR"] as CurrencyCode[]).map((cur) => (
                   <button
                     key={cur}
                     type="button"
                     onClick={() => setCurrency(cur)}
-                    className={`px-2 py-1 rounded-lg font-bold transition ${
-                      currency === cur ? "bg-mint-400 text-slate-950 shadow-sm" : "text-slate-300 hover:text-white"
+                    className={`px-2 py-1 rounded-lg font-bold transition cursor-pointer ${
+                      currency === cur ? "bg-brand text-white dark:text-slate-950 shadow-sm" : "text-ink-muted hover:text-ink"
                     }`}
                   >
                     {cur === "ILS" ? "₪" : cur === "USD" ? "$" : "€"} {cur}
@@ -560,74 +506,78 @@ export const TripForm: React.FC<TripFormProps> = ({ onSubmit, isLoading, selecte
             </div>
 
             <div className="flex items-center gap-2 mt-2.5">
-              <div className="flex-1 flex items-center gap-1.5 bg-white/5 px-3 py-1.5 rounded-xl border border-white/10 min-w-0">
+              <div className="flex-1 flex items-center gap-1.5 bg-surface px-3 py-1.5 rounded-xl border border-hairline min-w-0">
                 <input
                   type="number"
+                  dir="ltr"
                   min={currency === "ILS" ? 1000 : 200}
                   step={currency === "ILS" ? 250 : 50}
                   required
                   disabled={isLoading}
                   value={enteredBudget}
-                  onChange={(e) => setEnteredBudget(parseInt(e.target.value) || 0)}
-                  className="bg-transparent border-none text-white text-base sm:text-sm font-bold font-mono focus:outline-none w-full min-w-0"
+                  onChange={(e) => setEnteredBudget(parseInt(e.target.value, 10) || 0)}
+                  className="bg-transparent border-none text-ink text-base sm:text-sm font-bold tabular-nums focus:outline-none w-full min-w-0"
                 />
-                <span className="text-xs font-bold text-mint-400 font-mono shrink-0">{currencyConfig.symbol}</span>
+                <span dir="ltr" className="text-xs font-bold text-brand shrink-0">{currencyConfig.symbol}</span>
               </div>
 
-              {/* Quick preset buttons */}
               <div className="flex items-center gap-1 shrink-0 text-[10px]">
                 <button
                   type="button"
                   onClick={() => selectBudgetPreset("budget")}
-                  className="px-2 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 transition"
+                  className="px-2 py-1.5 rounded-lg bg-surface hover:bg-elevated border border-hairline text-ink-muted hover:text-ink transition cursor-pointer"
                 >
                   חסכוני
                 </button>
                 <button
                   type="button"
                   onClick={() => selectBudgetPreset("balanced")}
-                  className="px-2 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-mint-300 font-bold transition"
+                  className="px-2 py-1.5 rounded-lg bg-brand-soft border border-brand/25 text-brand font-bold transition cursor-pointer"
                 >
                   מאוזן
                 </button>
                 <button
                   type="button"
                   onClick={() => selectBudgetPreset("luxury")}
-                  className="px-2 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-purple-300 transition"
+                  className="px-2 py-1.5 rounded-lg bg-amber-500/12 border border-amber-500/30 text-luxury font-semibold transition cursor-pointer"
                 >
                   יוקרה
                 </button>
               </div>
             </div>
 
-            <div className="text-[11px] text-slate-400 mt-2.5 pt-2 border-t border-white/5 font-mono truncate">
-              {currency !== "USD"
-                ? `~${Math.round(convertToUsd(enteredBudget)).toLocaleString()} USD (כולל 10% בלת"ם)`
-                : 'כולל הקצאת 10% כרית בלת"ם'}
+            <div className="text-[11px] text-ink-muted mt-2.5 pt-2 border-t border-hairline truncate">
+              {currency !== "USD" ? (
+                <span dir="ltr" className="tabular-nums">~${Math.round(convertToUsd(enteredBudget)).toLocaleString()} USD (כולל 10% בלת&quot;ם)</span>
+              ) : (
+                'כולל הקצאת 10% כרית בלת"ם'
+              )}
             </div>
           </div>
 
-          {/* Card 8: Large Dynamic CTA Button */}
+          {/* Primary Submit CTA */}
           <div className="flex flex-col justify-end sm:col-span-2 lg:col-span-1">
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full h-full min-h-[84px] sm:min-h-[96px] p-4 rounded-2xl btn-mint text-slate-950 font-bold text-sm flex flex-col items-center justify-center gap-1.5 shadow-2xl disabled:opacity-60 disabled:cursor-not-allowed group transition-all"
+              className="editorial-btn-primary w-full h-full min-h-[84px] sm:min-h-[96px] p-4 rounded-2xl font-bold text-sm flex flex-col items-center justify-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed group transition-all cursor-pointer"
             >
               {isLoading ? (
                 <div className="flex items-center gap-2">
-                  <div className="w-5 h-5 border-2 border-slate-950/30 border-t-slate-950 rounded-full animate-spin" />
-                  <span className="text-xs font-bold">25 הסוכנים מתכננים עבורך...</span>
+                  <div className="w-5 h-5 border-2 border-current/30 border-t-current rounded-full animate-spin" />
+                  <span className="text-xs font-bold">הסוכנים מתכננים עבורך...</span>
                 </div>
               ) : (
                 <>
                   <div className="flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-slate-950 fill-current animate-pulse" />
-                    <span className="text-sm font-black">הפעל 32 מומחים ותכנן חופשה</span>
+                    <Sparkles className="w-4 h-4 fill-current" />
+                    <span className="text-sm font-bold">הפעל 36+ מומחים ותכנן חופשה</span>
                     <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
                   </div>
-                  <div className="text-[11px] opacity-85 font-medium bg-slate-950/15 px-2.5 py-0.5 rounded-full max-w-full truncate">
-                    {formData.origin.split(" ")[0]} ➔ {formData.destination ? formData.destination.split(",")[0] : "היעד"} • {formData.durationDays} ימים • {travelers} נוסעים
+                  <div className="text-[11px] opacity-90 font-medium bg-black/15 px-2.5 py-0.5 rounded-full max-w-full truncate">
+                    {formData.origin.split(" ")[0]} ➔ {formData.destination ? formData.destination.split(",")[0] : "היעד"} ·{" "}
+                    <span dir="ltr" className="tabular-nums">{formData.durationDays}</span> ימים ·{" "}
+                    <span dir="ltr" className="tabular-nums">{travelers}</span> נוסעים
                   </div>
                 </>
               )}
@@ -635,127 +585,53 @@ export const TripForm: React.FC<TripFormProps> = ({ onSubmit, isLoading, selecte
           </div>
         </div>
 
-        {/* BOTTOM ROW: Practical Specialist Agent Toggles + Interests Accordion */}
-        <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/10 space-y-3">
+        {/* BOTTOM ROW: Specialist Toggles + Interests Accordion */}
+        <div className="p-4 rounded-2xl bg-elevated/55 border border-hairline space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div className="text-[11px] font-bold text-slate-300 tracking-wide flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-mint-400 shrink-0" />
+            <div className="text-[11px] font-bold text-ink-muted tracking-wide flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-brand shrink-0" />
               <span>העדפות מהירות לתכנון המסע:</span>
             </div>
 
-            {/* Interests Toggle Button */}
             <button
               type="button"
               onClick={() => setShowAdvanced(!showAdvanced)}
-              className="self-start sm:self-auto text-xs text-mint-400 hover:text-mint-300 transition flex items-center gap-1 font-semibold py-1"
+              className="self-start sm:self-auto text-xs text-brand hover:underline transition flex items-center gap-1 font-semibold py-1 cursor-pointer"
             >
               <span>{showAdvanced ? "הסתר תחומי עניין אישיים" : "+ התאם תחומי עניין אישיים"}</span>
-              <span className="text-slate-400 font-normal">({formData.interests.length})</span>
+              <span className="text-ink-subtle font-normal tabular-nums">({formData.interests.length})</span>
               {showAdvanced ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
             </button>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
-            <button
-              type="button"
-              onClick={() => setKosherOnly(!kosherOnly)}
-              className={`min-h-[54px] p-2.5 rounded-xl border text-right transition flex items-center gap-2 ${
-                kosherOnly
-                  ? "bg-blue-500/20 border-blue-400 text-blue-200 font-semibold shadow-inner"
-                  : "bg-black/30 border-white/10 text-slate-300 hover:text-white"
-              }`}
-            >
-              <span className="text-base shrink-0">✡️</span>
-              <div className="flex flex-col min-w-0">
-                <span className="text-xs font-bold truncate">כשרות וגלאט</span>
-                <span className="text-[9.5px] opacity-75 truncate">מסעדות וחב&quot;ד</span>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShabbatSafeMode(!shabbatSafeMode)}
-              className={`min-h-[54px] p-2.5 rounded-xl border text-right transition flex items-center gap-2 ${
-                shabbatSafeMode
-                  ? "bg-indigo-500/20 border-indigo-400 text-indigo-200 font-semibold shadow-inner"
-                  : "bg-black/30 border-white/10 text-slate-300 hover:text-white"
-              }`}
-            >
-              <span className="text-base shrink-0">🕯️</span>
-              <div className="flex flex-col min-w-0">
-                <span className="text-xs font-bold truncate">מצב שומר שבת</span>
-                <span className="text-[9.5px] opacity-75 truncate">הדלקת נרות ורדיוס הליכה</span>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setAccessibilityMode(!accessibilityMode)}
-              className={`min-h-[54px] p-2.5 rounded-xl border text-right transition flex items-center gap-2 ${
-                accessibilityMode
-                  ? "bg-teal-500/20 border-teal-400 text-teal-200 font-semibold shadow-inner"
-                  : "bg-black/30 border-white/10 text-slate-300 hover:text-white"
-              }`}
-            >
-              <span className="text-base shrink-0">♿</span>
-              <div className="flex flex-col min-w-0">
-                <span className="text-xs font-bold truncate">נגישות / עגלות</span>
-                <span className="text-[9.5px] opacity-75 truncate">מסלול Step-Free למשפחות</span>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setNonstopOnly(!nonstopOnly)}
-              className={`min-h-[54px] p-2.5 rounded-xl border text-right transition flex items-center gap-2 ${
-                nonstopOnly
-                  ? "bg-cyan-500/20 border-cyan-400 text-cyan-200 font-semibold shadow-inner"
-                  : "bg-black/30 border-white/10 text-slate-300 hover:text-white"
-              }`}
-            >
-              <span className="text-base shrink-0">✈️</span>
-              <div className="flex flex-col min-w-0">
-                <span className="text-xs font-bold truncate">טיסות ישירות</span>
-                <span className="text-[9.5px] opacity-75 truncate">ללא קונקשן מנתב&quot;ג</span>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setCheckedBagNeeded(!checkedBagNeeded)}
-              className={`min-h-[54px] p-2.5 rounded-xl border text-right transition flex items-center gap-2 ${
-                checkedBagNeeded
-                  ? "bg-emerald-500/20 border-emerald-400 text-emerald-200 font-semibold shadow-inner"
-                  : "bg-black/30 border-white/10 text-slate-300 hover:text-white"
-              }`}
-            >
-              <span className="text-base shrink-0">🧳</span>
-              <div className="flex flex-col min-w-0">
-                <span className="text-xs font-bold truncate">כולל כבודה 23kg</span>
-                <span className="text-[9.5px] opacity-75 truncate">תמחור שקוף מראש</span>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShoppingPriority(!shoppingPriority)}
-              className={`min-h-[54px] p-2.5 rounded-xl border text-right transition flex items-center gap-2 ${
-                shoppingPriority
-                  ? "bg-pink-500/20 border-pink-400 text-pink-200 font-semibold shadow-inner"
-                  : "bg-black/30 border-white/10 text-slate-300 hover:text-white"
-              }`}
-            >
-              <span className="text-base shrink-0">🛍️</span>
-              <div className="flex flex-col min-w-0">
-                <span className="text-xs font-bold truncate">שופינג ו-Tax-Free</span>
-                <span className="text-[9.5px] opacity-75 truncate">אאוטלטים והחזרי מע&quot;מ</span>
-              </div>
-            </button>
+            {([
+              { active: kosherOnly, toggle: () => setKosherOnly(!kosherOnly), emoji: "✡️", title: "כשרות וגלאט", sub: 'מסעדות וחב"ד', activeCls: "bg-blue-500/12 border-blue-500/40 text-blue-800 dark:text-blue-200" },
+              { active: shabbatSafeMode, toggle: () => setShabbatSafeMode(!shabbatSafeMode), emoji: "🕯️", title: "מצב שומר שבת", sub: "הדלקת נרות ורדיוס הליכה", activeCls: "bg-amber-500/15 border-amber-500/45 text-amber-800 dark:text-amber-200" },
+              { active: accessibilityMode, toggle: () => setAccessibilityMode(!accessibilityMode), emoji: "♿", title: "נגישות / עגלות", sub: "מסלול Step-Free למשפחות", activeCls: "bg-brand-soft border-brand/50 text-brand" },
+              { active: nonstopOnly, toggle: () => setNonstopOnly(!nonstopOnly), emoji: "✈️", title: "טיסות ישירות", sub: 'ללא קונקשן מנתב"ג', activeCls: "bg-cyan-500/12 border-cyan-500/40 text-cyan-800 dark:text-cyan-200" },
+              { active: checkedBagNeeded, toggle: () => setCheckedBagNeeded(!checkedBagNeeded), emoji: "🧳", title: "כולל כבודה 23kg", sub: "תמחור שקוף מראש", activeCls: "bg-emerald-500/12 border-emerald-500/40 text-emerald-800 dark:text-emerald-200" },
+              { active: shoppingPriority, toggle: () => setShoppingPriority(!shoppingPriority), emoji: "🛍️", title: "שופינג ו-Tax-Free", sub: 'אאוטלטים והחזרי מע"מ', activeCls: "bg-rose-500/12 border-rose-500/40 text-rose-800 dark:text-rose-200" },
+            ]).map((item) => (
+              <button
+                key={item.title}
+                type="button"
+                onClick={item.toggle}
+                className={`min-h-[54px] p-2.5 rounded-xl border text-start transition flex items-center gap-2 cursor-pointer ${
+                  item.active ? `${item.activeCls} font-semibold shadow-sm` : "bg-surface border-hairline text-ink-muted hover:text-ink hover:border-hairline-strong"
+                }`}
+              >
+                <span className="text-base shrink-0">{item.emoji}</span>
+                <div className="flex flex-col min-w-0">
+                  <span className="text-xs font-bold truncate">{item.title}</span>
+                  <span className="text-[10px] opacity-80 truncate">{item.sub}</span>
+                </div>
+              </button>
+            ))}
           </div>
 
-          {/* Advanced Personal Interests Drawer */}
           {showAdvanced && (
-            <div className="flex flex-wrap gap-2 pt-3 border-t border-white/10 animate-in fade-in duration-200">
+            <div className="flex flex-wrap gap-2 pt-3 border-t border-hairline">
               {AVAILABLE_INTERESTS.map((interest) => {
                 const isSelected = formData.interests.includes(interest);
                 return (
@@ -764,10 +640,10 @@ export const TripForm: React.FC<TripFormProps> = ({ onSubmit, isLoading, selecte
                     type="button"
                     disabled={isLoading}
                     onClick={() => toggleInterest(interest)}
-                    className={`text-xs px-3 py-1.5 rounded-full border transition font-medium ${
+                    className={`min-h-[40px] text-xs px-3.5 py-1.5 rounded-full border transition font-medium cursor-pointer ${
                       isSelected
-                        ? "bg-mint-500/25 text-mint-200 border-mint-400/60 font-semibold"
-                        : "bg-black/30 text-slate-400 border-white/10 hover:text-slate-200"
+                        ? "bg-brand-soft text-brand border-brand/50 font-semibold"
+                        : "bg-surface text-ink-muted border-hairline hover:text-ink"
                     }`}
                   >
                     {interest}

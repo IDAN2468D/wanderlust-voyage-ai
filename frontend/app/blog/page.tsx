@@ -3,16 +3,14 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Navbar } from "@/components/Navbar";
-import { Footer } from "@/components/Footer";
+import EditorialPageShell from "@/components/ui-v6/EditorialPageShell";
 import {
   BookOpen,
   Clock,
   User,
   ArrowLeft,
-  Sparkles,
-  Tag,
   Search,
+  X,
 } from "lucide-react";
 
 interface BlogPost {
@@ -79,6 +77,8 @@ const BLOG_POSTS: BlogPost[] = [
   },
 ];
 
+const BLOG_TAGS = ["all", "יוון", "באלי", "שוויץ", "המלדיביים", "חיסכון חכם", "שקיעות"];
+
 export default function BlogPage() {
   const router = useRouter();
   const [selectedTag, setSelectedTag] = useState<string>("all");
@@ -98,65 +98,76 @@ export default function BlogPage() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-[#050811] text-white selection:bg-mint-400 selection:text-slate-950 font-sans" dir="rtl">
-      <Navbar />
-
-      {/* Hero Banner */}
-      <section className="relative py-12 sm:py-20 px-4 sm:px-12 lg:px-16 overflow-hidden border-b border-white/10">
-        <div className="absolute inset-0 z-0 opacity-20">
+    <EditorialPageShell
+      maxWidthClass="max-w-7xl"
+      heroSlot={
+        <section
+          dir="rtl"
+          className="relative py-14 sm:py-20 lg:py-24 px-4 sm:px-6 lg:px-10 overflow-hidden border-b border-hairline"
+        >
           <Image
             src="/images/hero-bg.jpg"
             alt="Blog Background"
             fill
             unoptimized
+            priority
             className="object-cover object-center"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#050811]/85 via-[#050811] to-[#050811]" />
-        </div>
+          <div className="absolute inset-0 bg-gradient-to-b from-black/75 via-black/50 to-black/80" />
 
-        <div className="relative z-10 max-w-7xl mx-auto text-center space-y-4">
-          <div className="inline-flex items-center gap-2 text-mint-400 text-xs font-bold uppercase tracking-[0.2em] bg-mint-500/10 px-4 py-1.5 rounded-full border border-mint-500/20">
-            <BookOpen className="w-4 h-4" />
-            <span>מגזין המטיילים של Wanderlust</span>
-          </div>
+          <div className="relative z-10 max-w-4xl mx-auto text-center space-y-5">
+            <div className="inline-flex items-center gap-2 text-white text-xs font-semibold tracking-wider bg-white/15 backdrop-blur-md px-4 py-1.5 rounded-full border border-white/25">
+              <BookOpen className="w-4 h-4 shrink-0" />
+              <span>מגזין המטיילים של Wanderlust</span>
+            </div>
 
-          <h1 className="font-serif text-3xl sm:text-5xl lg:text-6xl font-bold text-white tracking-tight">
-            סיפורים, טיפים והשראה מהעולם
-          </h1>
+            <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-semibold text-white tracking-tight leading-[1.1]">
+              סיפורים, טיפים והשראה מהעולם
+            </h1>
 
-          <p className="text-slate-300 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
-            מאמרים מעמיקים, המלצות סודיות ותובנות ייחודיות מתוך מיליוני נתוני טיסות, מלונות ומסלולים שנותחו על ידי סוכני ה-AI שלנו.
-          </p>
+            <p className="text-white/90 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
+              מאמרים מעמיקים, המלצות סודיות ותובנות ייחודיות מתוך מיליוני נתוני טיסות, מלונות ומסלולים שנותחו על ידי סוכני ה-AI שלנו.
+            </p>
 
-          {/* Search bar inside header */}
-          <div className="max-w-xl mx-auto pt-3 sm:pt-4">
-            <div className="wanderlust-glass rounded-2xl p-2 flex items-center gap-3 border border-white/15">
-              <Search className="w-4 h-4 text-mint-400 shrink-0 mr-2" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="חפש כתבות לפי מילות מפתח, יעד או נושא..."
-                className="w-full bg-transparent px-2 py-2 text-sm text-white placeholder-slate-400 focus:outline-none text-right"
-              />
+            {/* Search bar inside header */}
+            <div className="max-w-xl mx-auto pt-3">
+              <div className="bg-surface/95 backdrop-blur-md rounded-full p-1.5 ps-4 flex items-center gap-2 border border-hairline-strong shadow-lg">
+                <Search className="w-4 h-4 text-ink-subtle shrink-0" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="חפש כתבות לפי מילות מפתח, יעד או נושא..."
+                  className="w-full min-h-[44px] bg-transparent px-2 py-2 text-sm text-ink placeholder:text-ink-subtle focus:outline-none text-start"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    aria-label="נקה חיפוש"
+                    className="min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center text-ink-muted hover:text-ink hover:bg-elevated transition shrink-0"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
             </div>
           </div>
-        </div>
-      </section>
-
-      {/* Main Content Area */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-12 lg:px-16 py-10 sm:py-14 space-y-8 sm:space-y-12">
+        </section>
+      }
+    >
+      <div dir="rtl" className="space-y-8 sm:space-y-12 min-w-0">
         {/* Tag Filters */}
-        <div className="snap-strip no-scrollbar sm:flex sm:flex-wrap sm:overflow-visible items-center sm:justify-center gap-2 pb-1">
-          {["all", "יוון", "באלי", "שוויץ", "המלדיביים", "חיסכון חכם", "שקיעות"].map((t) => (
+        <div className="snap-strip no-scrollbar sm:flex sm:flex-wrap sm:overflow-visible items-center sm:justify-center gap-2.5 pb-1">
+          {BLOG_TAGS.map((t) => (
             <button
               key={t}
               type="button"
               onClick={() => setSelectedTag(t)}
-              className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-full text-xs font-semibold transition ${
+              className={`shrink-0 whitespace-nowrap min-h-[44px] px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all ${
                 selectedTag === t
-                  ? "btn-mint shadow-md"
-                  : "bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10"
+                  ? "editorial-btn-primary shadow-sm"
+                  : "bg-surface hover:bg-elevated text-ink-muted border border-hairline"
               }`}
             >
               {t === "all" ? "כל הנושאים" : `#${t}`}
@@ -165,90 +176,108 @@ export default function BlogPage() {
         </div>
 
         {/* Blog Posts Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
-          {filteredPosts.map((post) => (
-            <article
-              key={post.id}
-              className="wanderlust-glass-card rounded-3xl overflow-hidden border border-white/15 hover:border-mint-500/30 transition-all flex flex-col justify-between group"
+        {filteredPosts.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+            {filteredPosts.map((post) => (
+              <article
+                key={post.id}
+                className="editorial-card rounded-3xl overflow-hidden transition-all duration-300 flex flex-col justify-between group min-w-0"
+              >
+                {/* Cover Image */}
+                <div className="relative h-60 sm:h-64 w-full overflow-hidden">
+                  <Image
+                    src={post.image}
+                    alt={post.title}
+                    fill
+                    unoptimized
+                    className="object-cover group-hover:scale-105 transition-transform duration-700"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
+
+                  {/* Category Badge */}
+                  <div className="absolute top-4 start-4 bg-black/60 backdrop-blur-md px-3.5 py-1 rounded-full border border-white/20 text-xs font-semibold text-white">
+                    {post.category}
+                  </div>
+
+                  {/* Date & Read time */}
+                  <div className="absolute bottom-4 start-4 flex items-center gap-2.5 text-xs text-white bg-black/60 px-3 py-1.5 rounded-full border border-white/15 backdrop-blur-md tabular-nums">
+                    <span className="flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+                      {post.readTime}
+                    </span>
+                    <span className="opacity-60">·</span>
+                    <span>{post.date}</span>
+                  </div>
+                </div>
+
+                {/* Content Body */}
+                <div className="p-5 sm:p-8 space-y-5 flex-1 flex flex-col justify-between">
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2 text-xs text-ink-subtle font-medium">
+                      <User className="w-3.5 h-3.5 text-brand shrink-0" />
+                      <span>{post.author}</span>
+                    </div>
+
+                    <h2 className="font-serif text-2xl font-semibold text-ink group-hover:text-brand transition-colors leading-snug">
+                      {post.title}
+                    </h2>
+
+                    <p className="text-sm text-ink-muted leading-relaxed">
+                      {post.excerpt}
+                    </p>
+
+                    {/* Tags */}
+                    <div className="flex flex-wrap gap-1.5 pt-2">
+                      {post.tags.map((tag, idx) => (
+                        <span
+                          key={idx}
+                          className="editorial-pill text-[11px] px-2.5 py-1 rounded-full bg-elevated text-ink-muted border border-hairline"
+                        >
+                          #{tag}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Plan Trip based on this article button */}
+                  <div className="pt-5 border-t border-hairline flex flex-wrap items-center justify-between gap-3">
+                    <button
+                      type="button"
+                      onClick={() => handlePlanForArticle(post.destinationTarget)}
+                      className="editorial-btn-primary w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 group/btn"
+                    >
+                      <span>תכנן מסלול ליעד זה עם AI</span>
+                      <ArrowLeft className="w-3.5 h-3.5 group-hover/btn:-translate-x-1 transition-transform shrink-0" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handlePlanForArticle(post.destinationTarget)}
+                      className="min-h-[44px] text-xs sm:text-sm text-ink-muted font-medium hover:text-brand transition mx-auto sm:mx-0 inline-flex items-center"
+                    >
+                      קרא את המאמר המלא ◂
+                    </button>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <div className="editorial-card rounded-3xl p-10 text-center space-y-4">
+            <p className="text-ink-muted text-sm">לא נמצאו כתבות התואמות לחיפוש שלך.</p>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedTag("all");
+                setSearchQuery("");
+              }}
+              className="editorial-btn-primary min-h-[44px] px-6 py-2.5 rounded-full text-sm font-semibold"
             >
-              {/* Cover Image */}
-              <div className="relative h-56 sm:h-64 w-full overflow-hidden">
-                <Image
-                  src={post.image}
-                  alt={post.title}
-                  fill
-                  unoptimized
-                  className="object-cover group-hover:scale-105 transition-transform duration-700"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#050811] via-black/20 to-transparent" />
-
-                {/* Category Badge */}
-                <div className="absolute top-4 right-4 bg-black/60 backdrop-blur-md px-3 py-1 rounded-full border border-white/15 text-xs font-bold text-mint-400">
-                  {post.category}
-                </div>
-
-                {/* Date & Read time */}
-                <div className="absolute bottom-4 right-4 flex items-center gap-3 text-xs text-slate-200 bg-black/60 px-3 py-1 rounded-lg backdrop-blur-md">
-                  <span className="flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5 text-mint-400" />
-                    {post.readTime}
-                  </span>
-                  <span>·</span>
-                  <span>{post.date}</span>
-                </div>
-              </div>
-
-              {/* Content Body */}
-              <div className="p-5 sm:p-8 space-y-5 flex-1 flex flex-col justify-between">
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2 text-xs text-slate-400">
-                    <User className="w-3.5 h-3.5 text-mint-400" />
-                    <span>{post.author}</span>
-                  </div>
-
-                  <h2 className="font-serif text-xl sm:text-2xl font-bold text-white group-hover:text-mint-300 transition-colors leading-snug">
-                    {post.title}
-                  </h2>
-
-                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                    {post.excerpt}
-                  </p>
-
-                  {/* Tags */}
-                  <div className="flex flex-wrap gap-1.5 pt-2">
-                    {post.tags.map((tag, idx) => (
-                      <span
-                        key={idx}
-                        className="text-[10px] px-2.5 py-1 rounded-lg bg-white/5 text-slate-400 border border-white/5"
-                      >
-                        #{tag}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Plan Trip based on this article button */}
-                <div className="pt-5 sm:pt-6 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
-                  <button
-                    type="button"
-                    onClick={() => handlePlanForArticle(post.destinationTarget)}
-                    className="btn-mint w-full sm:w-auto px-5 py-2.5 rounded-full text-xs font-bold flex items-center justify-center gap-2 group/btn"
-                  >
-                    <span>תכנן מסלול ליעד זה עם AI</span>
-                    <ArrowLeft className="w-3.5 h-3.5 group-hover/btn:-translate-x-1 transition-transform" />
-                  </button>
-
-                  <span className="text-xs text-slate-400 font-medium cursor-pointer hover:text-white transition mx-auto sm:mx-0">
-                    קרא את המאמר המלא ◂
-                  </span>
-                </div>
-              </div>
-            </article>
-          ))}
-        </div>
-      </main>
-
-      <Footer />
-    </div>
+              הצג את כל הכתבות
+            </button>
+          </div>
+        )}
+      </div>
+    </EditorialPageShell>
   );
 }

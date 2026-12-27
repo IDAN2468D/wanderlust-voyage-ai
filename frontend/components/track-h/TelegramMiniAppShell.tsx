@@ -41,12 +41,12 @@ const VIEW_META: Record<MiniAppView, { he: string; en: string; descHe: string; d
 };
 
 const STATUS_BADGE: Record<TelegramVerifyStatus, { he: string; en: string; cls: string }> = {
-  idle: { he: "טוען...", en: "Loading...", cls: "bg-white/10 text-slate-200 border-white/15" },
-  verifying: { he: "מאמת Telegram...", en: "Verifying Telegram...", cls: "bg-sky-500/20 text-sky-200 border-sky-400/35" },
-  verified: { he: "מאומת בטלגרם", en: "Telegram Verified", cls: "bg-emerald-500/20 text-emerald-200 border-emerald-400/40" },
-  preview: { he: "מצב תצוגה מחוץ לטלגרם", en: "Browser Preview Mode", cls: "bg-amber-500/15 text-amber-200 border-amber-400/35" },
-  unauthorized: { he: "אימות נכשל (401)", en: "Invalid Signature (401)", cls: "bg-rose-500/20 text-rose-200 border-rose-400/40" },
-  offline: { he: "מצב לא מקוון", en: "Offline Fallback", cls: "bg-slate-500/20 text-slate-200 border-slate-400/35" },
+  idle: { he: "טוען...", en: "Loading...", cls: "bg-elevated text-ink-muted border-hairline" },
+  verifying: { he: "מאמת Telegram...", en: "Verifying Telegram...", cls: "bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/25" },
+  verified: { he: "מאומת בטלגרם", en: "Telegram Verified", cls: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30" },
+  preview: { he: "מצב תצוגה מחוץ לטלגרם", en: "Browser Preview Mode", cls: "bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-500/30" },
+  unauthorized: { he: "אימות נכשל (401)", en: "Invalid Signature (401)", cls: "bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/30" },
+  offline: { he: "מצב לא מקוון", en: "Offline Fallback", cls: "bg-elevated text-ink-muted border-hairline-strong" },
 };
 
 export const TelegramMiniAppShell: React.FC<TelegramMiniAppShellProps> = ({
@@ -110,40 +110,42 @@ export const TelegramMiniAppShell: React.FC<TelegramMiniAppShellProps> = ({
   const activeMeta = VIEW_META[view];
   const ActiveIcon = activeMeta.icon;
   const formattedTripDate = formatDateDDMMYYYY(tripDate);
+  const bgOverride = safeHex(theme.bg_color);
+  const textOverride = safeHex(theme.text_color);
   const accentOverride = safeHex(theme.button_color);
   const style: React.CSSProperties = {
-    backgroundColor: safeHex(theme.bg_color) || "#0A0E17",
-    color: safeHex(theme.text_color) || "#F8FAFC",
+    ...(bgOverride ? { backgroundColor: bgOverride } : {}),
+    ...(textOverride ? { color: textOverride } : {}),
     ...(accentOverride ? ({ "--tg-accent": accentOverride } as React.CSSProperties) : {}),
   };
 
   return (
-    <section dir={isHe ? "rtl" : "ltr"} style={style} className="wanderlust-glass rounded-3xl border border-white/10 backdrop-blur-xl p-4 sm:p-6 space-y-4 shadow-2xl">
+    <section dir={isHe ? "rtl" : "ltr"} style={style} className="editorial-card text-ink rounded-3xl p-4 sm:p-6 space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1">
+        <div className="space-y-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="font-bold text-base sm:text-lg tracking-tight">{tr("וואנדרלאסט · מיני־אפ טלגרם", "Wanderlust · Telegram Mini App")}</h2>
+            <h2 className="font-bold text-ink text-base sm:text-lg tracking-tight">{tr("וואנדרלאסט · מיני־אפ טלגרם", "Wanderlust · Telegram Mini App")}</h2>
             <span className={`px-2.5 py-0.5 rounded-full border text-[11px] font-bold flex items-center gap-1 ${badge.cls}`}>
               {status === "verified" ? <CheckCircle2 className="w-3 h-3" /> : status === "offline" ? <WifiOff className="w-3 h-3" /> : null}
               {tr(badge.he, badge.en)}
             </span>
           </div>
-          <p className="text-xs text-slate-300 flex flex-wrap items-center gap-2">
+          <p className="text-xs text-ink-muted flex flex-wrap items-center gap-2">
             <span>{destination}</span>
-            {formattedTripDate && <span className="inline-flex items-center gap-1 text-sky-200"><Calendar className="w-3 h-3" /><span dir="ltr" className="font-mono">{formattedTripDate}</span></span>}
-            {user && <span className="text-emerald-200">{user.first_name}{user.username ? <span dir="ltr" className="font-mono ms-1">@{user.username}</span> : null}</span>}
+            {formattedTripDate && <span className="inline-flex items-center gap-1 text-brand"><Calendar className="w-3 h-3" /><span dir="ltr" className="font-mono tabular-nums">{formattedTripDate}</span></span>}
+            {user && <span className="text-emerald-700 dark:text-emerald-300">{user.first_name}{user.username ? <span dir="ltr" className="font-mono ms-1">@{user.username}</span> : null}</span>}
           </p>
         </div>
-        <div className="flex items-center gap-1 rounded-xl bg-white/5 p-1 border border-white/10">
+        <div className="flex items-center gap-1 rounded-xl bg-elevated p-1 border border-hairline">
           {CURRENCIES.map((c) => (
-            <button key={c} type="button" onClick={() => setCurrency(c)} className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${currency === c ? "bg-sky-500 text-slate-950" : "text-slate-300 hover:bg-white/10"}`}>
+            <button key={c} type="button" onClick={() => setCurrency(c)} className={`min-h-[36px] px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${currency === c ? "bg-brand text-white dark:text-slate-950" : "text-ink-muted hover:bg-surface"}`}>
               <span dir="ltr">{CURRENCY_META[c].symbol} {c}</span>
             </button>
           ))}
         </div>
       </header>
 
-      {errorMsg && <div className={`p-2.5 rounded-xl border text-xs ${status === "unauthorized" ? "bg-rose-500/15 border-rose-400/35 text-rose-200" : "bg-amber-500/15 border-amber-400/30 text-amber-200"}`}>{errorMsg}</div>}
+      {errorMsg && <div className={`p-2.5 rounded-xl border text-xs ${status === "unauthorized" ? "bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-300" : "bg-amber-500/10 border-amber-500/30 text-amber-800 dark:text-amber-300"}`}>{errorMsg}</div>}
 
       <nav className="grid grid-cols-2 sm:grid-cols-4 gap-2" aria-label={tr("ניווט מיני־אפ", "Mini App Navigation")}>
         {MINI_APP_VIEWS.map((key) => {
@@ -152,20 +154,20 @@ export const TelegramMiniAppShell: React.FC<TelegramMiniAppShellProps> = ({
           const active = view === key;
           return (
             <button key={key} type="button" onClick={() => { setView(key); onViewChange?.(key); }} aria-pressed={active}
-              className={`flex items-center justify-center gap-1.5 rounded-2xl border px-3 py-2.5 text-xs font-bold transition ${active ? "bg-sky-500/25 border-sky-400/50 text-white shadow-inner" : "bg-white/5 border-white/10 text-slate-300 hover:bg-white/10"}`}>
+              className={`min-h-[44px] flex items-center justify-center gap-1.5 rounded-2xl border px-3 py-2.5 text-xs font-bold transition ${active ? "bg-brand-soft border-brand/40 text-brand" : "bg-elevated border-hairline text-ink-muted hover:border-hairline-strong"}`}>
               <Icon className="w-4 h-4 shrink-0" /><span>{tr(item.he, item.en)}</span>
             </button>
           );
         })}
       </nav>
 
-      <div className="rounded-2xl bg-white/5 border border-white/10 p-4 space-y-3">
+      <div className="rounded-2xl bg-elevated border border-hairline p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2"><ActiveIcon className="w-4 h-4 text-sky-300" /><span className="font-bold text-sm">{tr(activeMeta.he, activeMeta.en)}</span></div>
-          <div className="text-xs text-emerald-200 font-bold">{tr("תקציב:", "Budget:")} <span dir="ltr" className="font-mono">{formatCurrencyFromIls(budgetIls, currency)}</span></div>
+          <div className="flex items-center gap-2"><ActiveIcon className="w-4 h-4 text-brand shrink-0" /><span className="font-bold text-ink text-sm">{tr(activeMeta.he, activeMeta.en)}</span></div>
+          <div className="text-xs text-emerald-700 dark:text-emerald-300 font-bold">{tr("תקציב:", "Budget:")} <span dir="ltr" className="font-mono tabular-nums">{formatCurrencyFromIls(budgetIls, currency)}</span></div>
         </div>
-        <p className="text-xs text-slate-300">{tr(activeMeta.descHe, activeMeta.descEn)}</p>
-        {authDateLabel && <p className="text-[11px] text-slate-400">{tr("אימות אחרון:", "Last verified:")} <span dir="ltr" className="font-mono">{authDateLabel}</span></p>}
+        <p className="text-xs text-ink-muted">{tr(activeMeta.descHe, activeMeta.descEn)}</p>
+        {authDateLabel && <p className="text-[11px] text-ink-subtle">{tr("אימות אחרון:", "Last verified:")} <span dir="ltr" className="font-mono tabular-nums">{authDateLabel}</span></p>}
         {children}
       </div>
     </section>
