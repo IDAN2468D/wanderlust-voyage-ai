@@ -1,0 +1,82 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wanderlust-frontend
+  namespace: wanderlust
+  labels:
+    app: wanderlust-frontend
+    app.kubernetes.io/name: wanderlust-frontend
+    app.kubernetes.io/part-of: wanderlust-voyage-ai
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: wanderlust-frontend
+  template:
+    metadata:
+      labels:
+        app: wanderlust-frontend
+        app.kubernetes.io/name: wanderlust-frontend
+        app.kubernetes.io/part-of: wanderlust-voyage-ai
+    spec:
+      containers:
+        - name: frontend
+          image: wanderlust-frontend:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3000
+              protocol: TCP
+          env:
+            - name: NODE_ENV
+              value: "production"
+            - name: PORT
+              value: "3000"
+            - name: HOSTNAME
+              value: "0.0.0.0"
+            - name: BACKEND_INTERNAL_URL
+              value: "http://backend:8001"
+            - name: NEXT_PUBLIC_API_URL
+              value: "http://localhost:8001"
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 3000
+            initialDelaySeconds: 20
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 150m
+              memory: 256Mi
+            limits:
+              cpu: 1000m
+              memory: 1Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: wanderlust
+  labels:
+    app: wanderlust-frontend
+    app.kubernetes.io/name: wanderlust-frontend
+    app.kubernetes.io/part-of: wanderlust-voyage-ai
+spec:
+  type: LoadBalancer
+  selector:
+    app: wanderlust-frontend
+  ports:
+    - name: http
+      port: 3000
+      targetPort: 3000
+      protocol: TCP
