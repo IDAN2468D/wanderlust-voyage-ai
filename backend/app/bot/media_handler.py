@@ -10,8 +10,11 @@ import logging
 import os
 from typing import Any, Awaitable, Callable, Dict, List, Optional
 
-from app.core.config import settings
+from app.bot.live_translator_handler import handle_translator_voice_note
 from app.bot.reel_media_handler import contains_reel_url, handle_reel_url_update  # noqa: F401
+from app.bot.subscriber_store import get_voice_prefs
+from app.bot.voice_tts_engine import synthesize_speech_ogg
+from app.core.config import settings
 from app.tools.elasticsearch_vacation_tools import get_elastic_search_engine
 from app.tools.receipt_menu_vision_tools import scan_menu_or_receipt
 from app.tools.vision_trip_tools import decompose_travel_screenshot
@@ -19,6 +22,7 @@ from app.tools.vision_trip_tools import decompose_travel_screenshot
 logger = logging.getLogger("telegram_media_handler")
 OFFLINE_VOICE_STUB = "חופשה ביוון עד 4000 שח שומר שבת"
 VOICE_TRANSCRIBE_PROMPT = "Transcribe this travel voice message verbatim in its original language."
+MAX_INCOMING_VOICE_BYTES = 5 * 1024 * 1024
 _CATEGORY_LABELS_HE = {"HOTEL": "🏨 לינה", "FLIGHT": "✈️ טיסה", "EXPERIENCE": "🎟️ חוויה"}
 _KOSHER_HE = {"kosher_friendly": "✅ ידידותי לכשרות", "dairy_meat_mix": "⚠️ חלב ובשר", "non_kosher_ingredient": "🚫 לא כשר", "verify_locally": "ℹ️ לבדוק במקום"}
 
@@ -160,12 +164,21 @@ def _transcribe_audio_sync(audio_bytes: bytes, mime_type: str) -> str:
         return OFFLINE_VOICE_STUB
 
 
+def _latest_bot_text(client: Any, chat_id: str, start_idx: int) -> str:
+    msgs = getattr(client, "simulated_messages", None)
+    if isinstance(msgs, list) and len(msgs) > start_idx:
+        for msg in reversed(msgs[start_idx:]):
+            if str(msg.get("chat_id")) == chat_id and msg.get("text"):
+                return str(msg["text"])
+    return ""
+
+
 async def handle_voice_update(
     client: Any,
     msg: Dict[str, Any],
     text_router_fn: Callable[[str, str], Awaitable[Dict[str, Any]]],
 ) -> Dict[str, Any]:
-    """Download Telegram voice/audio note, transcribe via Gemini (or stub), and route transcript."""
+    """Download Telegram voice note in RAM, transcribe, translate if active, or reply with sendVoice."""
     chat_id = str((msg.get("chat") or {}).get("id") or "")
     media = msg.get("voice") or msg.get("audio")
     if not chat_id or not isinstance(media, dict):
@@ -173,13 +186,40 @@ async def handle_voice_update(
     file_id = str(media.get("file_id") or "")
     if not file_id:
         return {"status": "ignored", "action": "voice_missing_file_id", "chat_id": chat_id}
+    declared_size = int(media.get("file_size") or 0)
+    if declared_size > MAX_INCOMING_VOICE_BYTES:
+        await client.send_message(chat_id, "⚠️ ההקלטה גדולה מדי (מקסימום 5MB).")
+        return {"status": "rejected", "action": "voice_too_large", "chat_id": chat_id, "file_id": file_id}
     mime_type = str(media.get("mime_type") or "audio/ogg")
     if hasattr(client, "send_chat_action"):
         await client.send_chat_action(chat_id, "typing")
     file_info = await client.get_file(file_id)
     file_path = str((file_info.get("result") or {}).get("file_path") or f"sim/{file_id}.ogg")
     audio_bytes = await client.download_file_bytes(file_path)
+    if len(audio_bytes) > MAX_INCOMING_VOICE_BYTES:
+        await client.send_message(chat_id, "⚠️ ההקלטה גדולה מדי (מקסימום 5MB).")
+        return {"status": "rejected", "action": "voice_too_large", "chat_id": chat_id, "file_id": file_id}
     transcript = await asyncio.to_thread(_transcribe_audio_sync, audio_bytes, mime_type)
+    prefs = get_voice_prefs(chat_id)
+    if prefs.get("translator_target_lang"):
+        return await handle_translator_voice_note(client, chat_id, transcript, prefs)
     await client.send_message(chat_id, f'🎙️ <i>שמעתי: "{html.escape(transcript, quote=False)}"</i>')
+    msgs = getattr(client, "simulated_messages", None)
+    start_idx = len(msgs) if isinstance(msgs, list) else 0
     routed_result = await text_router_fn(chat_id, transcript)
-    return {"status": "ok", "action": "voice_transcript", "chat_id": chat_id, "file_id": file_id, "transcript": transcript, "routed_result": routed_result}
+    voice_sent = False
+    if prefs.get("voice_reply_enabled", True) and hasattr(client, "send_voice"):
+        summary_src = _latest_bot_text(client, chat_id, start_idx) or f"מצאתי עבורך תוצאות עבור: {transcript}"
+        if hasattr(client, "send_chat_action"):
+            await client.send_chat_action(chat_id, "record_voice")
+        tts = await asyncio.to_thread(synthesize_speech_ogg, summary_src, "he-IL")
+        v_res = await client.send_voice(
+            chat_id, tts["audio_bytes"], filename=tts["filename"],
+            caption=f"🔊 <b>תקציר קולי:</b> {html.escape(transcript[:120], quote=False)}",
+            duration=tts["duration_sec"],
+        )
+        voice_sent = bool(v_res.get("ok"))
+    return {
+        "status": "ok", "action": "voice_transcript", "chat_id": chat_id, "file_id": file_id,
+        "transcript": transcript, "routed_result": routed_result, "voice_reply_sent": voice_sent,
+    }

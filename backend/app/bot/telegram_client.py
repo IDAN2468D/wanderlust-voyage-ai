@@ -3,6 +3,7 @@ Async Telegram Bot API Client built directly on httpx.AsyncClient.
 Automatically runs in offline Simulation Mode when TELEGRAM_BOT_TOKEN is unset
 or a placeholder, so CI/pytest and local dev succeed without external network calls.
 """
+import json
 import logging
 import uuid
 from typing import Any, Dict, List, Optional
@@ -26,6 +27,7 @@ class TelegramBotClient:
         self.simulated_messages: List[Dict[str, Any]] = []
         self.simulated_callbacks: List[Dict[str, Any]] = []
         self.simulated_actions: List[Dict[str, Any]] = []
+        self.simulated_voices: List[Dict[str, Any]] = []
 
     @property
     def token(self) -> str:
@@ -231,6 +233,59 @@ class TelegramBotClient:
             logger.info("[SIMULATED TELEGRAM] sendPoll chat_id=%s opts=%d", chat_id, len(clean_options))
             return {"ok": True, "mode": "simulated", "result": record}
         return await self._post("sendPoll", payload)
+
+    async def send_voice(
+        self,
+        chat_id: str | int,
+        voice_bytes: bytes,
+        filename: str = "voice.ogg",
+        caption: Optional[str] = None,
+        duration: Optional[int] = None,
+        reply_markup: Optional[Dict[str, Any]] = None,
+        parse_mode: str = "HTML",
+    ) -> Dict[str, Any]:
+        """Send a native Telegram voice bubble (OGG/Opus) via multipart POST /sendVoice."""
+        mode = "live" if self.is_configured else "simulated"
+        if not voice_bytes or len(voice_bytes) > 2 * 1024 * 1024:
+            return {"ok": False, "mode": mode, "error": "Voice payload must be between 1 byte and 2 MB"}
+        safe_caption = caption[:1024] if caption else None
+        safe_duration = max(1, min(60, int(duration))) if duration is not None else None
+        if not self.is_configured:
+            record = {
+                "message_id": int(uuid.uuid4().int % 10_000_000),
+                "chat_id": str(chat_id),
+                "voice": True,
+                "filename": filename,
+                "size_bytes": len(voice_bytes),
+                "caption": safe_caption,
+                "duration": safe_duration,
+                "parse_mode": parse_mode,
+                "reply_markup": reply_markup,
+            }
+            self.simulated_voices.append(record)
+            logger.info("[SIMULATED TELEGRAM] sendVoice chat_id=%s size=%d dur=%s", chat_id, len(voice_bytes), safe_duration)
+            return {"ok": True, "mode": "simulated", "result": record}
+        data: Dict[str, Any] = {"chat_id": str(chat_id), "parse_mode": parse_mode}
+        if safe_caption:
+            data["caption"] = safe_caption
+        if safe_duration is not None:
+            data["duration"] = str(safe_duration)
+        if reply_markup:
+            data["reply_markup"] = json.dumps(reply_markup, ensure_ascii=False)
+        try:
+            async with httpx.AsyncClient(timeout=self._timeout) as client:
+                resp = await client.post(
+                    self._endpoint("sendVoice"),
+                    data=data,
+                    files={"voice": (filename, voice_bytes, "audio/ogg")},
+                )
+                body = resp.json() if resp.content else {}
+                if resp.status_code == 200 and body.get("ok"):
+                    return {"ok": True, "mode": "live", "result": body.get("result")}
+                return {"ok": False, "mode": "live", "status_code": resp.status_code, "error": body.get("description") or resp.text}
+        except Exception as exc:
+            logger.error("Telegram API sendVoice exception: %s", exc)
+            return {"ok": False, "mode": "live", "error": str(exc)}
 
     @staticmethod
     def build_webapp_inline_button(text: str, url: str) -> Dict[str, Any]:

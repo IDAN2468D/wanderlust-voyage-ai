@@ -3,6 +3,7 @@ Agent #33 — TelegramVacationBotService (Sprint 13 Thin Router).
 Delegates catalog search, 32-agent Swarm chat, multimodal photo/voice pipelines,
 proactive /watch alerts (Agent #27), and HITL approval cards to focused bot modules.
 """
+import asyncio
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
@@ -10,6 +11,9 @@ from app.bot.calendar_bridge import handle_calendar_callback, handle_calendar_co
 from app.bot.document_handler import handle_document_update
 from app.bot.group_poll_handler import handle_poll_command, handle_split_command
 from app.bot.hitl_callbacks import create_telegram_hitl_card, handle_session_callback, handle_watch_command, resolve_hitl_callback
+from app.bot.live_translator_handler import (
+    handle_phrasebook_command, handle_translate_command, handle_voice_callback, handle_voice_mode_command,
+)
 from app.bot.location_concierge_handler import handle_location_update
 from app.bot.media_handler import contains_reel_url, handle_photo_update, handle_reel_url_update, handle_voice_update
 from app.bot.sos_briefing_handler import handle_morning_command, handle_sos_command
@@ -18,11 +22,12 @@ from app.bot.query_parser import (
     render_package_email_html, render_telegram_package_card,
 )
 from app.bot.subscriber_store import (
-    EMAIL_RE, HELP_TEXT_HE, get_subscriber_counts, is_help_intent,
+    EMAIL_RE, HELP_TEXT_HE, get_subscriber_counts, get_voice_prefs, is_help_intent,
     list_active_alert_subscribers, mark_digest_sent, resolve_recipient_email, upsert_subscriber,
 )
 from app.bot.swarm_bridge import is_swarm_planning_intent, run_swarm_for_telegram
 from app.bot.telegram_client import TelegramBotClient
+from app.bot.voice_tts_engine import synthesize_speech_ogg
 from app.core.config import settings
 from app.services.email_service import email_service
 from app.tools.elasticsearch_vacation_tools import get_elastic_search_engine
@@ -79,6 +84,8 @@ class TelegramVacationBotService:
             return await handle_session_callback(self.client, cb_id, chat_id, data, username=from_user.get("username"))
         if data.startswith(("cal:", "swarm_cal:")):
             return await handle_calendar_callback(self.client, cb_id, chat_id, data, self._get_package_by_id)
+        if data.startswith(("voice_play:", "tr_swap:", "tr_off")):
+            return await handle_voice_callback(self.client, cb_id, chat_id, data)
         if data.startswith("email:"):
             pid = data.split(":", 1)[1].strip()
             pkg = self._get_package_by_id(pid)
@@ -144,6 +151,12 @@ class TelegramVacationBotService:
             return await handle_sos_command(self.client, chat_id, arg)
         if cmd == "/morning":
             return await handle_morning_command(self.client, chat_id, arg)
+        if cmd in ("/translate", "/tr"):
+            return await handle_translate_command(self.client, chat_id, arg)
+        if cmd == "/voice":
+            return await handle_voice_mode_command(self.client, chat_id, arg)
+        if cmd == "/phrasebook":
+            return await handle_phrasebook_command(self.client, chat_id, arg)
         if cmd == "/plan" or is_swarm_planning_intent(text):
             return await run_swarm_for_telegram(self.client, chat_id, text)
 
@@ -185,7 +198,21 @@ class TelegramVacationBotService:
         upsert_subscriber(chat_id, username=username)
         if contains_reel_url(text):
             return await handle_reel_url_update(self.client, msg)
-        return await self._route_text_query(chat_id, text, username=username, chat_type=chat_type)
+        start_len = len(self.client.simulated_messages)
+        result = await self._route_text_query(chat_id, text, username=username, chat_type=chat_type)
+        prefs = get_voice_prefs(chat_id)
+        cmd = text.split(maxsplit=1)[0].split("@")[0].lower()
+        if (
+            prefs.get("voice_text_enabled")
+            and cmd not in ("/translate", "/tr", "/voice", "/phrasebook")
+            and len(self.client.simulated_messages) > start_len
+        ):
+            summary = next((str(m["text"]) for m in reversed(self.client.simulated_messages[start_len:]) if str(m.get("chat_id")) == chat_id and m.get("text")), "")
+            if summary:
+                await self.client.send_chat_action(chat_id, "record_voice")
+                tts = await asyncio.to_thread(synthesize_speech_ogg, summary, "he-IL")
+                await self.client.send_voice(chat_id, tts["audio_bytes"], filename=tts["filename"], duration=tts["duration_sec"])
+        return result
 
     async def get_status(self) -> Dict[str, Any]:
         me, (total, active) = await self.client.get_me(), get_subscriber_counts()
