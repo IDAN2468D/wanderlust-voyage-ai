@@ -122,16 +122,41 @@ def _try_live_tts_sync(clean_text: str, lang_code: str) -> Optional[bytes]:
     return None
 
 
+_CHUNK_SPLIT_CHARS = "。？！、，,.!?;:"
+
+
+def _split_long_token(token: str, limit: int) -> list[str]:
+    """Split a long spaceless string (e.g. Japanese/Thai) without silently dropping characters."""
+    out: list[str] = []
+    remaining = token
+    while len(remaining) > limit:
+        cut = max((remaining.rfind(sep, 0, limit + 1) for sep in _CHUNK_SPLIT_CHARS), default=-1)
+        end = cut + 1 if cut >= limit // 3 else limit
+        part = remaining[:end].strip()
+        if part:
+            out.append(part)
+        remaining = remaining[end:].strip()
+    if remaining:
+        out.append(remaining)
+    return out
+
+
 def _split_tts_chunks(text: str, limit: int = 180) -> list[str]:
-    words, chunks, cur = text.split(), [], ""
-    for w in words:
+    chunks, cur = [], ""
+    for w in text.split():
+        if len(w) > limit:
+            if cur:
+                chunks.append(cur)
+                cur = ""
+            chunks.extend(_split_long_token(w, limit))
+            continue
         cand = f"{cur} {w}".strip() if cur else w
         if len(cand) <= limit:
             cur = cand
         else:
             if cur:
                 chunks.append(cur)
-            cur = w[:limit]
+            cur = w
     if cur:
         chunks.append(cur)
     return chunks[:4]

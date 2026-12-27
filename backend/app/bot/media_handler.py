@@ -153,12 +153,24 @@ def _transcribe_audio_sync(audio_bytes: bytes, mime_type: str) -> str:
         from google.genai import types
 
         gclient = genai.Client(api_key=api_key)
-        voice_model = getattr(settings, "GEMINI_REASONING_MODEL", "gemini-3.5-flash-lite") or "gemini-3.5-flash-lite"
-        resp = gclient.models.generate_content(
-            model=voice_model,
-            contents=[types.Part.from_bytes(data=audio_bytes, mime_type=mime_type or "audio/ogg"), VOICE_TRANSCRIBE_PROMPT],
-        )
-        return (getattr(resp, "text", None) or "").strip() or OFFLINE_VOICE_STUB
+        audio_part = types.Part.from_bytes(data=audio_bytes, mime_type=mime_type or "audio/ogg")
+        models = list(dict.fromkeys([
+            m for m in (
+                getattr(settings, "GEMINI_REASONING_MODEL", ""),
+                getattr(settings, "GEMINI_MODEL", ""),
+                "gemini-2.5-flash",
+                "gemini-2.0-flash",
+            ) if m
+        ]))
+        for voice_model in models:
+            try:
+                resp = gclient.models.generate_content(model=voice_model, contents=[audio_part, VOICE_TRANSCRIBE_PROMPT])
+                text = (getattr(resp, "text", None) or "").strip()
+                if text:
+                    return text
+            except Exception as exc:
+                logger.warning("Gemini audio transcription failed on %s: %s", voice_model, exc)
+        return OFFLINE_VOICE_STUB
     except Exception as exc:
         logger.warning("Gemini audio transcription failed, using offline stub: %s", exc)
         return OFFLINE_VOICE_STUB
@@ -210,9 +222,10 @@ async def handle_voice_update(
     voice_sent = False
     if prefs.get("voice_reply_enabled", True) and hasattr(client, "send_voice"):
         summary_src = _latest_bot_text(client, chat_id, start_idx) or f"מצאתי עבורך תוצאות עבור: {transcript}"
+        reply_lang = "he-IL" if any("\u0590" <= ch <= "\u05ff" for ch in summary_src) else "en-US"
         if hasattr(client, "send_chat_action"):
             await client.send_chat_action(chat_id, "record_voice")
-        tts = await asyncio.to_thread(synthesize_speech_ogg, summary_src, "he-IL")
+        tts = await asyncio.to_thread(synthesize_speech_ogg, summary_src, reply_lang)
         v_res = await client.send_voice(
             chat_id, tts["audio_bytes"], filename=tts["filename"],
             caption=f"🔊 <b>תקציר קולי:</b> {html.escape(transcript[:120], quote=False)}",

@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
-import { Search, X, MapPin, Sparkles, ArrowLeft, Database } from "lucide-react";
+import { Search, X, MapPin, Sparkles, ArrowLeft, ArrowRight, Database } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { ElasticVacationSearchModal } from "@/components/track-h/ElasticVacationSearchModal";
+import { useLocale } from "@/context/LocaleContext";
 
 interface SearchModalProps {
   isOpen: boolean;
@@ -11,18 +12,20 @@ interface SearchModalProps {
 }
 
 const POPULAR_SEARCHES = [
-  { label: "באלי, אינדונזיה", category: "איים טרופיים" },
-  { label: "סנטוריני, יוון", category: "רומנטיקה וחופים" },
-  { label: "האלפים השוויצריים", category: "טבע והרים" },
-  { label: "האיים המלדיביים", category: "יוקרה ורוגע" },
-  { label: "טוקיו, יפן", category: "תרבות וטכנולוגיה" },
-  { label: "רומא, איטליה", category: "היסטוריה וקולינריה" },
+  { heLabel: "באלי, אינדונזיה", enLabel: "Bali, Indonesia", heCategory: "איים טרופיים", enCategory: "Tropical Islands" },
+  { heLabel: "סנטוריני, יוון", enLabel: "Santorini, Greece", heCategory: "רומנטיקה וחופים", enCategory: "Romance & Beaches" },
+  { heLabel: "האלפים השוויצריים", enLabel: "Swiss Alps", heCategory: "טבע והרים", enCategory: "Nature & Mountains" },
+  { heLabel: "האיים המלדיביים", enLabel: "Maldives", heCategory: "יוקרה ורוגע", enCategory: "Luxury & Wellness" },
+  { heLabel: "טוקיו, יפן", enLabel: "Tokyo, Japan", heCategory: "תרבות וטכנולוגיה", enCategory: "Culture & Tech" },
+  { heLabel: "רומא, איטליה", enLabel: "Rome, Italy", heCategory: "היסטוריה וקולינריה", enCategory: "History & Culinary" },
 ];
 
 export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => {
   const [query, setQuery] = useState("");
   const [elasticOpen, setElasticOpen] = useState(false);
   const router = useRouter();
+  const { locale, dir, t } = useLocale();
+  const DirArrow = locale === "en" ? ArrowRight : ArrowLeft;
 
   if (elasticOpen) {
     return (
@@ -48,16 +51,19 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => 
     router.push(`/?destination=${encodeURIComponent(dest)}`);
   };
 
+  const q = query.toLowerCase();
   const filteredSearches = POPULAR_SEARCHES.filter(
     (s) =>
-      s.label.toLowerCase().includes(query.toLowerCase()) ||
-      s.category.toLowerCase().includes(query.toLowerCase())
+      s.heLabel.toLowerCase().includes(q) ||
+      s.enLabel.toLowerCase().includes(q) ||
+      s.heCategory.toLowerCase().includes(q) ||
+      s.enCategory.toLowerCase().includes(q)
   );
 
   return (
     <div
       className="fixed inset-0 z-50 flex items-end sm:items-start justify-center sm:pt-24 sm:px-4 bg-black/50 dark:bg-black/75 backdrop-blur-md animate-fade-in"
-      dir="rtl"
+      dir={dir}
       role="dialog"
       aria-modal="true"
     >
@@ -71,14 +77,14 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => 
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="חפש עיר, מדינה, חוויה או סגנון טיול..."
+            placeholder={t("חפש עיר, מדינה, חוויה או סגנון טיול...", "Search a city, country, experience, or travel style...")}
             className="w-full min-h-[44px] bg-transparent text-ink text-base font-semibold focus:outline-none placeholder:text-ink-subtle"
           />
           <button
             type="button"
             onClick={onClose}
             className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full bg-elevated hover:bg-brand-soft text-ink-muted hover:text-brand border border-hairline transition shrink-0"
-            aria-label="סגור חיפוש"
+            aria-label={t("סגור חיפוש", "Close search")}
           >
             <X className="w-4 h-4" />
           </button>
@@ -92,44 +98,48 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => 
           >
             <span className="flex items-center gap-2 text-start">
               <Database className="w-4 h-4 shrink-0" />
-              <span>חיפוש חופשות מתקדם לפי תקציב, קרבה לאטרקציות וכשרות</span>
+              <span>{t("חיפוש חופשות מתקדם לפי תקציב, קרבה לאטרקציות וכשרות", "Advanced vacation search by budget, proximity & kosher")}</span>
             </span>
-            <ArrowLeft className="w-4 h-4 shrink-0" />
+            <DirArrow className="w-4 h-4 shrink-0" />
           </button>
         </div>
 
         <div className="mt-4 space-y-3">
           <div className="text-xs font-semibold text-ink-muted flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5 text-brand" />
-            <span>יעדים פופולריים והצעות חיפוש</span>
+            <span>{t("יעדים פופולריים והצעות חיפוש", "Popular destinations & suggestions")}</span>
           </div>
 
           <div className="space-y-1.5 max-h-72 overflow-y-auto">
             {filteredSearches.length > 0 ? (
-              filteredSearches.map((item, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => handleSelect(item.label)}
-                  className="w-full min-h-[52px] p-3 rounded-2xl bg-elevated/70 hover:bg-brand-soft border border-transparent hover:border-brand/20 flex items-center justify-between transition group text-start"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="p-2 rounded-xl bg-brand-soft text-brand transition shrink-0">
-                      <MapPin className="w-4 h-4" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="font-bold text-sm text-ink group-hover:text-brand transition truncate">
-                        {item.label}
+              filteredSearches.map((item, idx) => {
+                const label = t(item.heLabel, item.enLabel);
+                const category = t(item.heCategory, item.enCategory);
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => handleSelect(label)}
+                    className="w-full min-h-[52px] p-3 rounded-2xl bg-elevated/70 hover:bg-brand-soft border border-transparent hover:border-brand/20 flex items-center justify-between transition group text-start"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="p-2 rounded-xl bg-brand-soft text-brand transition shrink-0">
+                        <MapPin className="w-4 h-4" />
                       </div>
-                      <div className="text-[11px] text-ink-subtle truncate">{item.category}</div>
+                      <div className="min-w-0">
+                        <div className="font-bold text-sm text-ink group-hover:text-brand transition truncate">
+                          {label}
+                        </div>
+                        <div className="text-[11px] text-ink-subtle truncate">{category}</div>
+                      </div>
                     </div>
-                  </div>
-                  <ArrowLeft className="w-4 h-4 text-ink-subtle group-hover:text-brand group-hover:-translate-x-1 transition shrink-0" />
-                </button>
-              ))
+                    <DirArrow className={`w-4 h-4 text-ink-subtle group-hover:text-brand transition shrink-0 ${locale === "en" ? "group-hover:translate-x-1" : "group-hover:-translate-x-1"}`} />
+                  </button>
+                );
+              })
             ) : (
               <div className="py-6 text-center text-ink-subtle text-xs">
-                לא נמצאו תוצאות עבור &quot;{query}&quot;
+                {t(`לא נמצאו תוצאות עבור "${query}"`, `No results found for "${query}"`)}
               </div>
             )}
           </div>

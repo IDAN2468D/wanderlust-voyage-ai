@@ -5,6 +5,7 @@ or a placeholder, so CI/pytest and local dev succeed without external network ca
 """
 import json
 import logging
+import re
 import uuid
 from typing import Any, Dict, List, Optional
 
@@ -17,6 +18,49 @@ logging.getLogger("httpx").setLevel(logging.WARNING)
 TELEGRAM_API_BASE = "https://api.telegram.org"
 
 _PLACEHOLDER_MARKERS = ("your_bot_token", "your-telegram-token", "changeme", "placeholder", "example")
+
+
+_TAG_TOKEN_RE = re.compile(r"(<[^>]+>|&[a-zA-Z0-9#]+;)")
+
+
+def _truncate_html_caption(caption: Optional[str], max_len: int = 1024) -> Optional[str]:
+    """Truncate Telegram HTML captions strictly <= max_len without breaking tags or entities."""
+    if not caption or len(caption) <= max_len:
+        return caption
+
+    def _safe_cut(limit: int) -> str:
+        cut = caption[: max(0, limit)]
+        last_lt, last_gt = cut.rfind("<"), cut.rfind(">")
+        if last_lt > last_gt:
+            cut = cut[:last_lt]
+        last_amp, last_semi = cut.rfind("&"), cut.rfind(";")
+        if last_amp > last_semi and len(cut) - last_amp <= 10:
+            cut = cut[:last_amp]
+        return cut
+
+    def _closing_for(snippet: str) -> str:
+        open_tags: List[str] = []
+        for tok in _TAG_TOKEN_RE.findall(snippet):
+            if tok.startswith("</"):
+                name = tok[2:-1].strip().split()[0].lower() if len(tok) > 3 else ""
+                for idx in range(len(open_tags) - 1, -1, -1):
+                    if open_tags[idx] == name:
+                        open_tags.pop(idx)
+                        break
+            elif tok.startswith("<") and not tok.endswith("/>"):
+                name = tok[1:-1].strip().split()[0].lower() if len(tok) > 2 else ""
+                if name in ("b", "i", "u", "s", "code", "pre", "blockquote", "tg-spoiler"):
+                    open_tags.append(name)
+        return "".join(f"</{tag}>" for tag in reversed(open_tags))
+
+    budget = max_len
+    for _ in range(8):
+        cut = _safe_cut(budget)
+        closing = _closing_for(cut)
+        if len(cut) + len(closing) <= max_len:
+            return cut + closing
+        budget -= len(closing)
+    return _safe_cut(max_len // 2)
 
 
 class TelegramBotClient:
@@ -249,7 +293,7 @@ class TelegramBotClient:
         mode = "live" if self.is_configured else "simulated"
         if not voice_bytes or len(voice_bytes) > 2 * 1024 * 1024:
             return {"ok": False, "mode": mode, "error": "Voice payload must be between 1 byte and 2 MB"}
-        safe_caption = caption[:1024] if caption else None
+        safe_caption = _truncate_html_caption(caption, 1024) if parse_mode == "HTML" else (caption[:1024] if caption else None)
         safe_duration = max(1, min(60, int(duration))) if duration is not None else None
         if not self.is_configured:
             record = {

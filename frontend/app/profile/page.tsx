@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useCurrency, CURRENCIES, CurrencyCode } from "@/context/CurrencyContext";
+import { useLocale } from "@/context/LocaleContext";
 import { getApiBaseUrl } from "@/utils/apiConfig";
 import { loadOfflineVault, OfflineVaultEntry } from "@/utils/offlineVault";
 import { PriceGuardShieldCard } from "@/components/track-h/PriceGuardShieldCard";
@@ -60,6 +61,7 @@ function ProfileContent() {
   const searchParams = useSearchParams();
   const { user, logout } = useAuth();
   const { currency, setCurrency, formatRaw } = useCurrency();
+  const { t } = useLocale();
 
   const tabParam = searchParams.get("tab") || "bookings";
   const [activeTab, setActiveTab] = useState<
@@ -402,10 +404,10 @@ function ProfileContent() {
               <div className="space-y-1.5 min-w-0">
                 <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
                   <h1 className="text-2xl sm:text-3xl font-serif font-bold text-ink tracking-tight">
-                    {user?.full_name || "מטייל Wanderlust"}
+                    {user?.full_name || t("מטייל Wanderlust", "Wanderlust Traveler")}
                   </h1>
                   <span className="editorial-pill px-3 py-0.5 rounded-full bg-brand-soft border border-brand/25 text-brand text-[11px] font-bold">
-                    חבר VIP מועדון נוסעים
+                    {t("חבר VIP מועדון נוסעים", "VIP Club Member")}
                   </span>
                 </div>
 
@@ -419,11 +421,11 @@ function ProfileContent() {
                   <span className="flex items-center gap-1.5">
                     <ShieldCheck className="w-3.5 h-3.5 text-brand" />
                     <span>
-                      {user?.auth_provider === "google" ? "אימות מלא מול Google" : "חשבון מאומת"}
+                      {user?.auth_provider === "google" ? t("אימות מלא מול Google", "Verified via Google") : t("חשבון מאומת", "Verified Account")}
                     </span>
                   </span>
                   <span>•</span>
-                  <span>הצטרף ב-2026</span>
+                  <span>{t("הצטרף ב-2026", "Member since 2026")}</span>
                 </div>
               </div>
             </div>
@@ -435,17 +437,17 @@ function ProfileContent() {
                 className="editorial-btn-primary flex-1 md:flex-initial min-h-[44px] px-5 py-2.5 rounded-2xl bg-brand hover:bg-brand-hover text-white dark:text-slate-950 text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer"
               >
                 <Compass className="w-4 h-4" />
-                <span>תכנן טיול חדש</span>
+                <span>{t("תכנן טיול חדש", "Plan new trip")}</span>
               </button>
 
               <button
                 type="button"
                 onClick={logout}
                 className="min-h-[44px] px-4 py-2.5 rounded-2xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-800 dark:text-rose-300 border border-rose-600/25 text-xs font-semibold flex items-center gap-2 transition cursor-pointer"
-                title="התנתק מהחשבון"
+                title={t("התנתק מהחשבון", "Sign out")}
               >
                 <LogOut className="w-4 h-4" />
-                <span>התנתק</span>
+                <span>{t("התנתק", "Sign out")}</span>
               </button>
             </div>
           </div>
@@ -454,7 +456,7 @@ function ProfileContent() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-6 mt-6 border-t border-hairline text-start">
             <div className="p-3.5 rounded-2xl bg-elevated border border-hairline">
               <div className="flex items-center justify-between text-ink-subtle text-[11px] mb-1">
-                <span>הזמנות מאושרות</span>
+                <span>{t("הזמנות מאושרות", "Confirmed Bookings")}</span>
                 <Plane className="w-3.5 h-3.5 text-brand" />
               </div>
               <div dir="ltr" className="text-xl font-bold text-ink tabular-nums text-start">
@@ -464,7 +466,7 @@ function ProfileContent() {
 
             <div className="p-3.5 rounded-2xl bg-elevated border border-hairline">
               <div className="flex items-center justify-between text-ink-subtle text-[11px] mb-1">
-                <span>מסלולים שמורים</span>
+                <span>{t("מסלולים שמורים", "Saved Itineraries")}</span>
                 <FileText className="w-3.5 h-3.5 text-brand" />
               </div>
               <div dir="ltr" className="text-xl font-bold text-ink tabular-nums text-start">
@@ -474,7 +476,7 @@ function ProfileContent() {
 
             <div className="p-3.5 rounded-2xl bg-elevated border border-hairline">
               <div className="flex items-center justify-between text-ink-subtle text-[11px] mb-1">
-                <span>חיסכון מוערך ב-AI</span>
+                <span>{t("חיסכון מוערך ב-AI", "Est. AI Savings")}</span>
                 <TrendingUp className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
               </div>
               <div
@@ -487,10 +489,10 @@ function ProfileContent() {
 
             <div className="p-3.5 rounded-2xl bg-elevated border border-hairline">
               <div className="flex items-center justify-between text-ink-subtle text-[11px] mb-1">
-                <span>נקודות מועדון</span>
+                <span>{t("נקודות מועדון", "Club Points")}</span>
                 <Star className="w-3.5 h-3.5 text-luxury" />
               </div>
-              <div className="text-xl font-bold text-luxury tabular-nums">1,250 מייל</div>
+              <div className="text-xl font-bold text-luxury tabular-nums">{t("1,250 מייל", "1,250 mi")}</div>
             </div>
           </div>
         </section>
@@ -498,11 +500,11 @@ function ProfileContent() {
         {/* Navigation Tabs */}
         <nav className="snap-strip no-scrollbar gap-2 pb-2 border-b border-hairline">
           {[
-            { id: "bookings", label: "ההזמנות והכרטיסים שלי", icon: Plane, count: bookings.length },
-            { id: "personal", label: "פרטים אישיים ודרכון", icon: User },
-            { id: "saved", label: "מסלולים שמורים", icon: FileText, count: savedCount },
-            { id: "preferences", label: "העדפות נסיעה וסוכנים", icon: Settings },
-            { id: "security", label: "אבטחה והתחברות", icon: Lock },
+            { id: "bookings", label: t("ההזמנות והכרטיסים שלי", "Bookings & Tickets"), icon: Plane, count: bookings.length },
+            { id: "personal", label: t("פרטים אישיים ודרכון", "Personal & Passport"), icon: User },
+            { id: "saved", label: t("מסלולים שמורים", "Saved Trips"), icon: FileText, count: savedCount },
+            { id: "preferences", label: t("העדפות נסיעה וסוכנים", "Preferences & AI"), icon: Settings },
+            { id: "security", label: t("אבטחה והתחברות", "Security & Auth"), icon: Lock },
           ].map((tab) => {
             const Icon = tab.icon;
             const isCurrent = activeTab === tab.id;
@@ -534,10 +536,13 @@ function ProfileContent() {
           <div className="space-y-5 text-start">
             <div>
               <h2 className="text-xl sm:text-2xl font-serif font-bold text-ink">
-                ההזמנות ושוברי הנסיעה שלך
+                {t("ההזמנות ושוברי הנסיעה שלך", "Your Bookings & Travel Vouchers")}
               </h2>
               <p className="text-xs sm:text-sm text-ink-muted mt-0.5">
-                כל ההזמנות שבוצעו באתר כולל שובר כרטוס, סימוכין בינלאומי ואפשרות שיגור מחודש למייל.
+                {t(
+                  "כל ההזמנות שבוצעו באתר כולל שובר כרטוס, סימוכין בינלאומי ואפשרות שיגור מחודש למייל.",
+                  "All confirmed bookings with voucher details, international reference, and one-tap email resend."
+                )}
               </p>
             </div>
 
@@ -545,7 +550,9 @@ function ProfileContent() {
               <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-600/25 text-emerald-800 dark:text-emerald-300 text-xs flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
                 <span>
-                  שובר ההזמנה (סימוכין <span dir="ltr" className="font-mono font-bold">{resendSuccess}</span>) שוגר בהצלחה מחדש לתיבת הדואר שלך!
+                  {t("שובר ההזמנה (סימוכין ", "Voucher (ref ")}
+                  <span dir="ltr" className="font-mono font-bold">{resendSuccess}</span>
+                  {t(") שוגר בהצלחה מחדש לתיבת הדואר שלך!", ") was re-sent to your inbox!")}
                 </span>
               </div>
             )}
@@ -555,16 +562,19 @@ function ProfileContent() {
                 <div className="w-16 h-16 rounded-full bg-elevated flex items-center justify-center mx-auto text-ink-subtle">
                   <Plane className="w-8 h-8" />
                 </div>
-                <h3 className="font-serif text-lg font-bold text-ink">עדיין אין לך הזמנות פעילות</h3>
+                <h3 className="font-serif text-lg font-bold text-ink">{t("עדיין אין לך הזמנות פעילות", "No active bookings yet")}</h3>
                 <p className="text-xs sm:text-sm text-ink-muted max-w-sm mx-auto">
-                  מתכננים חופשה? תנו ל-36+ מומחי הנסיעות שלנו לבנות עבורכם את המסלול המושלם עם טיסות מאומתות ומלונות מובילים.
+                  {t(
+                    "מתכננים חופשה? תנו ל-36+ מומחי הנסיעות שלנו לבנות עבורכם את המסלול המושלם עם טיסות מאומתות ומלונות מובילים.",
+                    "Planning a getaway? Let our 36+ AI travel specialists craft your perfect itinerary."
+                  )}
                 </p>
                 <button
                   type="button"
                   onClick={() => router.push("/#planner-form")}
                   className="editorial-btn-primary min-h-[44px] px-6 py-2.5 rounded-full bg-brand hover:bg-brand-hover text-white dark:text-slate-950 text-xs font-bold transition cursor-pointer"
                 >
-                  התחל תכנון טיול עכשיו
+                  {t("התחל תכנון טיול עכשיו", "Start planning now")}
                 </button>
               </div>
             ) : (
@@ -585,10 +595,10 @@ function ProfileContent() {
                           </span>
                           <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-600/25 text-[11px] font-bold flex items-center gap-1">
                             <CheckCircle2 className="w-3 h-3" />
-                            <span>כרטיסים ושובר הונפקו</span>
+                            <span>{t("כרטיסים ושובר הונפקו", "Confirmed & ticketed")}</span>
                           </span>
                           <span className="text-xs text-ink-subtle">
-                            הוזמן ב-
+                            {t("הוזמן ב-", "Booked on ")}
                             <span dir="ltr" className="tabular-nums font-medium">
                               {formatDateDdMmYyyy(b.booking_date)}
                             </span>
@@ -597,30 +607,30 @@ function ProfileContent() {
 
                         <div>
                           <h3 className="text-lg sm:text-xl font-serif font-bold text-ink">
-                            חופשת נופש ב-{b.destination} ({b.duration_days} ימים)
+                            {t(`חופשת נופש ב-${b.destination} (${b.duration_days} ימים)`, `Trip to ${b.destination} (${b.duration_days} days)`)}
                           </h3>
                           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted mt-1.5">
                             <span>
-                              נוסע ראשי: <strong className="text-ink">{b.customer_name}</strong>
+                              {t("נוסע ראשי:", "Lead traveler:")} <strong className="text-ink">{b.customer_name}</strong>
                             </span>
                             <span className="hidden sm:inline text-hairline-strong">•</span>
                             <span>
-                              אימייל:{" "}
+                              {t("אימייל:", "Email:")}{" "}
                               <strong className="text-brand font-mono break-all" dir="ltr">
                                 {b.recipient_email}
                               </strong>
                             </span>
                             <span className="hidden sm:inline text-hairline-strong">•</span>
                             <span>
-                              תשלום:{" "}
+                              {t("תשלום:", "Payment:")}{" "}
                               {b.payment_method === "card"
-                                ? "כרטיס אשראי"
+                                ? t("כרטיס אשראי", "Card")
                                 : b.payment_method === "apple_pay"
                                 ? "Apple Pay"
                                 : b.payment_method === "google_pay"
                                 ? "Google Pay"
-                                : "ביט bit"}
-                              {b.installments && b.installments > 1 ? ` (${b.installments} תשלומים)` : ""}
+                                : t("ביט bit", "bit")}
+                              {b.installments && b.installments > 1 ? ` (${b.installments} ${t("תשלומים", "installments")})` : ""}
                             </span>
                           </div>
                         </div>
@@ -628,7 +638,7 @@ function ProfileContent() {
 
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between lg:justify-end gap-3 pt-3 lg:pt-0 border-t lg:border-t-0 border-hairline shrink-0">
                         <div className="text-start sm:text-end">
-                          <span className="text-[11px] text-ink-subtle block">סכום שחויב:</span>
+                          <span className="text-[11px] text-ink-subtle block">{t("סכום שחויב:", "Amount charged:")}</span>
                           <span
                             dir="ltr"
                             className="text-xl font-bold text-brand tabular-nums inline-block"
@@ -644,7 +654,7 @@ function ProfileContent() {
                             className="min-h-[44px] px-3.5 rounded-xl bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-600/25 text-indigo-800 dark:text-indigo-200 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
                           >
                             <Clock className="w-3.5 h-3.5" />
-                            <span>ציר מוכנות</span>
+                            <span>{t("ציר מוכנות", "Readiness")}</span>
                           </button>
 
                           <button
@@ -653,7 +663,7 @@ function ProfileContent() {
                             className="min-h-[44px] px-3.5 rounded-xl bg-elevated hover:bg-surface border border-hairline text-ink text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
                           >
                             <FileText className="w-3.5 h-3.5 text-brand" />
-                            <span>צפה בשובר</span>
+                            <span>{t("צפה בשובר", "View voucher")}</span>
                           </button>
 
                           <button
@@ -663,11 +673,11 @@ function ProfileContent() {
                             className="editorial-btn-primary min-h-[44px] px-4 rounded-xl bg-brand hover:bg-brand-hover text-white dark:text-slate-950 text-xs font-bold flex items-center gap-1.5 transition disabled:opacity-50 cursor-pointer"
                           >
                             {resendingRef === b.booking_ref ? (
-                              <span>שולח...</span>
+                              <span>{t("שולח...", "Sending...")}</span>
                             ) : (
                               <>
                                 <Send className="w-3.5 h-3.5" />
-                                <span>שלח למייל</span>
+                                <span>{t("שלח למייל", "Resend email")}</span>
                               </>
                             )}
                           </button>
@@ -700,10 +710,10 @@ function ProfileContent() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-sm font-bold text-ink flex items-center gap-2">
                   <Lock className="w-4 h-4 text-brand" />
-                  <span>כספת נסיעות אופליין (IndexedDB Offline Vault)</span>
+                  <span>{t("כספת נסיעות אופליין (IndexedDB Offline Vault)", "Offline Travel Vault (IndexedDB)")}</span>
                 </h3>
                 <span className="text-xs text-ink-subtle tabular-nums">
-                  {offlineVaultItems.length} פריטים שמורים מקומית
+                  {offlineVaultItems.length} {t("פריטים שמורים מקומית", "saved locally")}
                 </span>
               </div>
               {offlineVaultItems.length > 0 ? (
@@ -725,7 +735,10 @@ function ProfileContent() {
                 </div>
               ) : (
                 <p className="text-xs text-ink-muted">
-                  ניתן לשמור כל הזמנה מאושרת לכספת האופליין לצפייה גם ללא חיבור לאינטרנט בטיסה.
+                  {t(
+                    "ניתן לשמור כל הזמנה מאושרת לכספת האופליין לצפייה גם ללא חיבור לאינטרנט בטיסה.",
+                    "Save any confirmed booking to your offline vault to view it in flight with no signal."
+                  )}
                 </p>
               )}
             </div>
@@ -741,36 +754,36 @@ function ProfileContent() {
             className="editorial-card rounded-3xl p-5 sm:p-8 space-y-6 text-start"
           >
             <div className="border-b border-hairline pb-4">
-              <h2 className="text-xl font-serif font-bold text-ink">פרטי נוסע ראשי ודרכון</h2>
+              <h2 className="text-xl font-serif font-bold text-ink">{t("פרטי נוסע ראשי ודרכון", "Lead Traveler & Passport")}</h2>
               <p className="text-xs sm:text-sm text-ink-muted mt-0.5">
-                פרטים אלו נשמרים בדפדפן שלך ומאכלסים אוטומטית את שלב הסליקה וההזמנה.
+                {t("פרטים אלו נשמרים בדפדפן שלך ומאכלסים אוטומטית את שלב הסליקה וההזמנה.", "Stored locally in your browser to autofill checkout.")}
               </p>
             </div>
 
             {personalSaveStatus === "saved" && (
               <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-600/25 text-emerald-800 dark:text-emerald-300 text-xs flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
-                <span>פרטי הנוסע והדרכון נשמרו בהצלחה!</span>
+                <span>{t("פרטי הנוסע והדרכון נשמרו בהצלחה!", "Traveler & passport details saved!")}</span>
               </div>
             )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
               <div>
                 <label className="block text-xs text-ink-muted mb-1.5 font-semibold">
-                  שם מלא (באנגלית ובעברית):
+                  {t("שם מלא (באנגלית ובעברית):", "Full name (as on passport):")}
                 </label>
                 <input
                   type="text"
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="ישראל ישראלי / ISRAEL ISRAELI"
+                  placeholder={t("ישראל ישראלי / ISRAEL ISRAELI", "ALEX COHEN")}
                   className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-elevated border border-hairline text-ink placeholder:text-ink-subtle text-sm focus:outline-none focus:border-brand focus:bg-surface transition"
                 />
               </div>
 
               <div>
-                <label className="block text-xs text-ink-muted mb-1.5 font-semibold">כתובת אימייל:</label>
+                <label className="block text-xs text-ink-muted mb-1.5 font-semibold">{t("כתובת אימייל:", "Email address:")}</label>
                 <input
                   type="email"
                   required
@@ -783,7 +796,7 @@ function ProfileContent() {
 
               <div>
                 <label className="block text-xs text-ink-muted mb-1.5 font-semibold">
-                  טלפון נייד לקבלת הודעות חופשה:
+                  {t("טלפון נייד לקבלת הודעות חופשה:", "Mobile phone for trip alerts:")}
                 </label>
                 <input
                   type="tel"
@@ -796,26 +809,26 @@ function ProfileContent() {
               </div>
 
               <div>
-                <label className="block text-xs text-ink-muted mb-1.5 font-semibold">אזרחות:</label>
+                <label className="block text-xs text-ink-muted mb-1.5 font-semibold">{t("אזרחות:", "Nationality:")}</label>
                 <input
                   type="text"
                   value={nationality}
                   onChange={(e) => setNationality(e.target.value)}
-                  placeholder="ישראלית"
+                  placeholder={t("ישראלית", "Israeli")}
                   className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-elevated border border-hairline text-ink placeholder:text-ink-subtle text-sm focus:outline-none focus:border-brand focus:bg-surface transition"
                 />
               </div>
 
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-xs text-ink-muted font-semibold">מספר דרכון:</label>
+                  <label className="text-xs text-ink-muted font-semibold">{t("מספר דרכון:", "Passport number:")}</label>
                   <button
                     type="button"
                     onClick={() => setShowPassport(!showPassport)}
                     className="text-[11px] font-semibold text-brand flex items-center gap-1 hover:underline cursor-pointer"
                   >
                     {showPassport ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                    <span>{showPassport ? "הסתר" : "הצג"}</span>
+                    <span>{showPassport ? t("הסתר", "Hide") : t("הצג", "Show")}</span>
                   </button>
                 </div>
                 <input
@@ -830,7 +843,7 @@ function ProfileContent() {
 
               <div>
                 <label className="block text-xs text-ink-muted mb-1.5 font-semibold">
-                  תוקף דרכון (חייב 6 חודשים ממועד הטיול):
+                  {t("תוקף דרכון (חייב 6 חודשים ממועד הטיול):", "Passport expiry (6+ months rule):")}
                 </label>
                 <input
                   type="date"
@@ -848,7 +861,7 @@ function ProfileContent() {
                 className="editorial-btn-primary w-full sm:w-auto min-h-[44px] px-6 py-3 rounded-2xl bg-brand hover:bg-brand-hover text-white dark:text-slate-950 text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer"
               >
                 <Check className="w-4 h-4" />
-                <span>שמור פרטים לשימוש בהזמנות עתידיות</span>
+                <span>{t("שמור פרטים לשימוש בהזמנות עתידיות", "Save details for future bookings")}</span>
               </button>
             </div>
           </form>
@@ -858,9 +871,9 @@ function ProfileContent() {
         {activeTab === "saved" && (
           <div className="space-y-4 text-start">
             <div>
-              <h2 className="text-xl font-serif font-bold text-ink">מסלולים שתוכננו ונשמרו</h2>
+              <h2 className="text-xl font-serif font-bold text-ink">{t("מסלולים שתוכננו ונשמרו", "Planned & Saved Itineraries")}</h2>
               <p className="text-xs sm:text-sm text-ink-muted mt-0.5">
-                המסלולים האחרונים שיוצרו עבורך על ידי סוכני ה-AI של Wanderlust.
+                {t("המסלולים האחרונים שיוצרו עבורך על ידי סוכני ה-AI של Wanderlust.", "Your recent itineraries generated by Wanderlust AI.")}
               </p>
             </div>
 
@@ -871,13 +884,13 @@ function ProfileContent() {
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                       <div>
                         <span className="editorial-pill text-[11px] px-3 py-0.5 rounded-full bg-brand-soft text-brand border border-brand/25 font-bold">
-                          מסלול AI מוכן
+                          {t("מסלול AI מוכן", "AI Plan Ready")}
                         </span>
                         <h3 className="text-xl font-serif font-bold text-ink mt-2">
-                          {trip.destination} • {trip.duration_days} ימים
+                          {trip.destination} • {trip.duration_days} {t("ימים", "days")}
                         </h3>
                         <p className="text-xs text-ink-muted mt-0.5">
-                          תקציב משוער:{" "}
+                          {t("תקציב משוער:", "Est. budget:")}{" "}
                           <span dir="ltr" className="tabular-nums font-semibold text-ink">
                             ${trip.total_estimated_usd?.toLocaleString() || "2,400"}
                           </span>
@@ -894,7 +907,7 @@ function ProfileContent() {
                         className="editorial-btn-primary w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white dark:text-slate-950 text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer"
                       >
                         <Compass className="w-4 h-4" />
-                        <span>פתח והמשך תכנון</span>
+                        <span>{t("פתח והמשך תכנון", "Open & continue")}</span>
                       </button>
                     </div>
 
@@ -911,9 +924,9 @@ function ProfileContent() {
             ) : (
               <div className="editorial-card rounded-3xl p-10 text-center space-y-3">
                 <FileText className="w-10 h-10 text-ink-subtle mx-auto" />
-                <h3 className="font-serif text-base font-bold text-ink">אין מסלולים שמורים כרגע</h3>
+                <h3 className="font-serif text-base font-bold text-ink">{t("אין מסלולים שמורים כרגע", "No saved itineraries yet")}</h3>
                 <p className="text-xs text-ink-muted">
-                  השתמשו במנוע החיפוש בדף הבית כדי לתכנן מסלול ראשון.
+                  {t("השתמשו במנוע החיפוש בדף הבית כדי לתכנן מסלול ראשון.", "Use the planner on the home page to generate your first trip.")}
                 </p>
               </div>
             )}
@@ -929,29 +942,29 @@ function ProfileContent() {
             >
               <div className="border-b border-hairline pb-4">
                 <h2 className="text-xl font-serif font-bold text-ink">
-                  העדפות מסע וסוכני בינה מלאכותית
+                  {t("העדפות מסע וסוכני בינה מלאכותית", "Travel & AI Agent Preferences")}
                 </h2>
                 <p className="text-xs sm:text-sm text-ink-muted mt-0.5">
-                  הגדרות אלו ינחו את 36+ הסוכנים בכל תכנון עתידי שתבצע באתר.
+                  {t("הגדרות אלו ינחו את 36+ הסוכנים בכל תכנון עתידי שתבצע באתר.", "These defaults guide all 36+ agents on future trip plans.")}
                 </p>
               </div>
 
               {prefSaveStatus === "saved" && (
                 <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-600/25 text-emerald-800 dark:text-emerald-300 text-xs flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
-                  <span>העדפות המסע עודכנו בהצלחה!</span>
+                  <span>{t("העדפות המסע עודכנו בהצלחה!", "Preferences updated!")}</span>
                 </div>
               )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div>
                   <label className="block text-xs text-ink-muted mb-2 font-semibold">
-                    העדפת הושבה בטיסות:
+                    {t("העדפת הושבה בטיסות:", "Seat preference:")}
                   </label>
                   <div className="grid grid-cols-2 gap-2">
                     {[
-                      { id: "window", label: "חלון (Window)" },
-                      { id: "aisle", label: "מעבר (Aisle)" },
+                      { id: "window", label: t("חלון (Window)", "Window") },
+                      { id: "aisle", label: t("מעבר (Aisle)", "Aisle") },
                     ].map((s) => (
                       <button
                         key={s.id}
@@ -971,34 +984,24 @@ function ProfileContent() {
 
                 <div>
                   <label className="block text-xs text-ink-muted mb-2 font-semibold">
-                    העדפות תזונה וקולינריה:
+                    {t("העדפות תזונה וקולינריה:", "Dietary preference:")}
                   </label>
                   <select
                     value={dietary}
                     onChange={(e) => setDietary(e.target.value)}
                     className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-elevated border border-hairline text-ink text-sm focus:outline-none focus:border-brand focus:bg-surface transition"
                   >
-                    <option value="standard" className="bg-surface text-ink">
-                      הכל / ללא הגבלות
-                    </option>
-                    <option value="kosher" className="bg-surface text-ink">
-                      כשר (Kosher-Friendly)
-                    </option>
-                    <option value="vegetarian" className="bg-surface text-ink">
-                      צמחוני (Vegetarian)
-                    </option>
-                    <option value="vegan" className="bg-surface text-ink">
-                      טבעוני (Vegan)
-                    </option>
-                    <option value="gluten_free" className="bg-surface text-ink">
-                      ללא גלוטן (Gluten-Free)
-                    </option>
+                    <option value="standard" className="bg-surface text-ink">{t("הכל / ללא הגבלות", "No restrictions")}</option>
+                    <option value="kosher" className="bg-surface text-ink">{t("כשר (Kosher-Friendly)", "Kosher-Friendly")}</option>
+                    <option value="vegetarian" className="bg-surface text-ink">{t("צמחוני (Vegetarian)", "Vegetarian")}</option>
+                    <option value="vegan" className="bg-surface text-ink">{t("טבעוני (Vegan)", "Vegan")}</option>
+                    <option value="gluten_free" className="bg-surface text-ink">{t("ללא גלוטן (Gluten-Free)", "Gluten-Free")}</option>
                   </select>
                 </div>
 
                 <div>
                   <label className="block text-xs text-ink-muted mb-2 font-semibold">
-                    מטבע תצוגה מועדף:
+                    {t("מטבע תצוגה מועדף:", "Preferred display currency:")}
                   </label>
                   <div className="grid grid-cols-3 gap-2">
                     {(["ILS", "USD", "EUR"] as CurrencyCode[]).map((code) => {
@@ -1032,7 +1035,7 @@ function ProfileContent() {
                       className="w-4 h-4 mt-0.5 rounded accent-teal-700 dark:accent-teal-400"
                     />
                     <span className="text-xs text-ink leading-relaxed">
-                      הקצאת 10% בלת״ם קבועה ע״י סוכן התקציב (למניעת חריגות)
+                      {t("הקצאת 10% בלת״ם קבועה ע״י סוכן התקציב (למניעת חריגות)", "Auto-reserve a 10% budget contingency buffer")}
                     </span>
                   </label>
 
@@ -1044,7 +1047,7 @@ function ProfileContent() {
                       className="w-4 h-4 mt-0.5 rounded accent-teal-700 dark:accent-teal-400"
                     />
                     <span className="text-xs text-ink leading-relaxed">
-                      קבלת התראות על ירידת מחירי טיסות ואישורי שובר במייל
+                      {t("קבלת התראות על ירידת מחירי טיסות ואישורי שובר במייל", "Receive email alerts for fare drops & vouchers")}
                     </span>
                   </label>
                 </div>
@@ -1056,7 +1059,7 @@ function ProfileContent() {
                   className="editorial-btn-primary w-full sm:w-auto min-h-[44px] px-6 py-3 rounded-2xl bg-brand hover:bg-brand-hover text-white dark:text-slate-950 text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer"
                 >
                   <Check className="w-4 h-4" />
-                  <span>שמור העדפות מסע</span>
+                  <span>{t("שמור העדפות מסע", "Save preferences")}</span>
                 </button>
               </div>
             </form>
@@ -1069,10 +1072,13 @@ function ProfileContent() {
               <div className="border-b border-hairline pb-3">
                 <h3 className="text-lg font-serif font-bold text-ink flex items-center gap-2">
                   <Sparkles className="w-4 h-4 text-brand" />
-                  <span>פנקס העדפות ואישורי הנסיעה שלך</span>
+                  <span>{t("פנקס העדפות ואישורי הנסיעה שלך", "Personal Travel Notes & Docs")}</span>
                 </h3>
                 <p className="text-xs text-ink-muted mt-1">
-                  העלה הערות, אישורי מלון או רשימות פרטיות — המידע נשמר בפרטיות בחשבון שלך ועוזר לנו להתאים לך את הטיול הבא.
+                  {t(
+                    "העלה הערות, אישורי מלון או רשימות פרטיות — המידע נשמר בפרטיות בחשבון שלך ועוזר לנו להתאים לך את הטיול הבא.",
+                    "Add private notes, hotel confirmations, or preferences to personalize future trip plans."
+                  )}
                 </p>
               </div>
               <div className="space-y-3 text-xs">
@@ -1081,7 +1087,7 @@ function ProfileContent() {
                   required
                   value={ragDocTitle}
                   onChange={(e) => setRagDocTitle(e.target.value)}
-                  placeholder="כותרת המסמך (למשל: הזמנת מלון רומא / פוליסת ביטוח)"
+                  placeholder={t("כותרת המסמך (למשל: הזמנת מלון רומא / פוליסת ביטוח)", "Document title (e.g. Rome Hotel / Insurance Policy)")}
                   className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-elevated border border-hairline text-ink placeholder:text-ink-subtle text-sm focus:outline-none focus:border-brand focus:bg-surface transition"
                 />
                 <textarea
@@ -1089,7 +1095,7 @@ function ProfileContent() {
                   required
                   value={ragDocContent}
                   onChange={(e) => setRagDocContent(e.target.value)}
-                  placeholder="הדבק כאן טקסט או פרטים חשובים שהסוכנים יזכרו עבורך..."
+                  placeholder={t("הדבק כאן טקסט או פרטים חשובים שהסוכנים יזכרו עבורך...", "Paste details or notes for the agents to remember...")}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-elevated border border-hairline text-ink placeholder:text-ink-subtle text-sm focus:outline-none focus:border-brand focus:bg-surface transition"
                 />
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1100,19 +1106,17 @@ function ProfileContent() {
                   >
                     <Send className="w-3.5 h-3.5" />
                     <span>
-                      {ragUploadStatus === "uploading"
-                        ? "שומר את ההעדפות..."
-                        : "שמור בפנקס הנסיעות האישי"}
+                      {ragUploadStatus === "uploading" ? t("שומר את ההעדפות...", "Saving...") : t("שמור בפנקס הנסיעות האישי", "Save to personal vault")}
                     </span>
                   </button>
                   {ragUploadStatus === "done" && (
                     <span className="text-emerald-700 dark:text-emerald-300 font-semibold">
-                      המסמך אונדקס בהצלחה למאגר האישי שלך!
+                      {t("המסמך אונדקס בהצלחה למאגר האישי שלך!", "Saved and indexed to your personal knowledge base!")}
                     </span>
                   )}
                   {ragUploadStatus === "error" && (
                     <span className="text-rose-700 dark:text-rose-300 font-semibold">
-                      שגיאה בשמירת המסמך (וודא התחברות).
+                      {t("שגיאה בשמירת המסמך (וודא התחברות).", "Error saving note (ensure you're signed in).")}
                     </span>
                   )}
                 </div>
@@ -1126,10 +1130,10 @@ function ProfileContent() {
           <section className="editorial-card rounded-3xl p-5 sm:p-8 space-y-6 text-start">
             <div className="border-b border-hairline pb-4">
               <h2 className="text-xl font-serif font-bold text-ink">
-                אבטחה, אימות והפעלת סשנים
+                {t("אבטחה, אימות והפעלת סשנים", "Security, Auth & Sessions")}
               </h2>
               <p className="text-xs sm:text-sm text-ink-muted mt-0.5">
-                פרטי ההתחברות שלך מאובטחים בהצפנה מקצה לקצה בתקן SSL/TLS 256-Bit.
+                {t("פרטי ההתחברות שלך מאובטחים בהצפנה מקצה לקצה בתקן SSL/TLS 256-Bit.", "Your login details are protected with SSL/TLS 256-bit encryption.")}
               </p>
             </div>
 
@@ -1140,16 +1144,16 @@ function ProfileContent() {
                     <Lock className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-bold text-ink">חיבור מאומת לחשבון</h3>
+                    <h3 className="text-sm font-bold text-ink">{t("חיבור מאומת לחשבון", "Verified Account Connection")}</h3>
                     <span className="text-xs text-ink-muted">
                       {user?.auth_provider === "google"
-                        ? "מחובר באמצעות Google OAuth 2.0 מאובטח"
-                        : "משתמש רשום מקומי"}
+                        ? t("מחובר באמצעות Google OAuth 2.0 מאובטח", "Signed in via Google OAuth 2.0")
+                        : t("משתמש רשום מקומי", "Registered email account")}
                     </span>
                   </div>
                 </div>
                 <span className="px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-600/25 text-xs font-bold">
-                  פעיל ומאומת
+                  {t("פעיל ומאומת", "Active & Verified")}
                 </span>
               </div>
 
@@ -1159,9 +1163,9 @@ function ProfileContent() {
                     <Mail className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-bold text-ink">איפוס סיסמה למייל</h3>
+                    <h3 className="text-sm font-bold text-ink">{t("איפוס סיסמה למייל", "Password Reset Link")}</h3>
                     <span className="text-xs text-ink-muted">
-                      קבלת קישור איפוס מאובטח ל-60 דקות באמצעות Resend
+                      {t("קבלת קישור איפוס מאובטח ל-60 דקות באמצעות Resend", "Receive a secure 60-minute reset link via Resend")}
                     </span>
                   </div>
                 </div>
@@ -1170,7 +1174,7 @@ function ProfileContent() {
                   onClick={() => router.push("/login?action=forgot-password")}
                   className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-surface hover:bg-brand-soft border border-hairline text-ink text-xs font-semibold transition cursor-pointer"
                 >
-                  שלח קישור איפוס
+                  {t("שלח קישור איפוס", "Send reset link")}
                 </button>
               </div>
             </div>
@@ -1182,7 +1186,7 @@ function ProfileContent() {
       <MobileBottomSheet
         open={!!activeVoucher}
         onClose={() => setActiveVoucher(null)}
-        title="שובר הזמנה רשמי"
+        title={t("שובר הזמנה רשמי", "Official Booking Voucher")}
         subtitle="Official Booking Voucher"
         maxWidthClass="max-w-lg"
       >
@@ -1190,7 +1194,7 @@ function ProfileContent() {
           <div className="space-y-5 text-start">
             <div className="bg-elevated rounded-2xl p-4 sm:p-5 border border-hairline space-y-3">
               <div className="flex justify-between items-center gap-2 pb-2.5 border-b border-hairline">
-                <span className="text-xs text-ink-subtle">סימוכין בינלאומי:</span>
+                <span className="text-xs text-ink-subtle">{t("סימוכין בינלאומי:", "Reference:")}</span>
                 <span
                   dir="ltr"
                   className="font-mono font-bold text-brand text-sm bg-brand-soft px-2.5 py-1 rounded-lg border border-brand/25 tabular-nums"
@@ -1199,23 +1203,23 @@ function ProfileContent() {
                 </span>
               </div>
               <div className="flex justify-between gap-2 text-xs pb-2.5 border-b border-hairline">
-                <span className="text-ink-subtle shrink-0">יעד ומסלול:</span>
+                <span className="text-ink-subtle shrink-0">{t("יעד ומסלול:", "Destination:")}</span>
                 <span className="font-bold text-ink text-end">
-                  {activeVoucher.destination} ({activeVoucher.duration_days} ימים)
+                  {activeVoucher.destination} ({activeVoucher.duration_days} {t("ימים", "days")})
                 </span>
               </div>
               <div className="flex justify-between gap-2 text-xs pb-2.5 border-b border-hairline">
-                <span className="text-ink-subtle shrink-0">נוסע ראשי:</span>
+                <span className="text-ink-subtle shrink-0">{t("נוסע ראשי:", "Lead traveler:")}</span>
                 <span className="font-bold text-ink text-end">{activeVoucher.customer_name}</span>
               </div>
               <div className="flex justify-between gap-2 text-xs pb-2.5 border-b border-hairline">
-                <span className="text-ink-subtle shrink-0">אימייל לקבלת כרטיסים:</span>
+                <span className="text-ink-subtle shrink-0">{t("אימייל לקבלת כרטיסים:", "Ticket email:")}</span>
                 <span className="font-mono text-brand break-all text-end" dir="ltr">
                   {activeVoucher.recipient_email}
                 </span>
               </div>
               <div className="flex justify-between items-center gap-2 text-xs pt-1">
-                <span className="text-ink-subtle">סכום שחויב:</span>
+                <span className="text-ink-subtle">{t("סכום שחויב:", "Amount charged:")}</span>
                 <span
                   dir="ltr"
                   className="font-bold text-emerald-700 dark:text-emerald-300 text-lg tabular-nums"
@@ -1232,14 +1236,14 @@ function ProfileContent() {
                 className="editorial-btn-primary flex-1 min-h-[44px] py-3 rounded-2xl bg-brand hover:bg-brand-hover text-white dark:text-slate-950 text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer"
               >
                 <Send className="w-4 h-4" />
-                <span>שגר שוב למייל המזמין</span>
+                <span>{t("שגר שוב למייל המזמין", "Resend voucher email")}</span>
               </button>
               <button
                 type="button"
                 onClick={() => setActiveVoucher(null)}
                 className="min-h-[44px] px-5 py-3 rounded-2xl bg-elevated hover:bg-surface border border-hairline text-ink text-xs font-semibold transition cursor-pointer"
               >
-                סגור
+                {t("סגור", "Close")}
               </button>
             </div>
           </div>
