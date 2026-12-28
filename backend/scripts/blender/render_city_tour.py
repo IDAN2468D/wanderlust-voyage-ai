@@ -50,16 +50,24 @@ def setup_world_and_lights(lighting: str) -> None:
             bg.inputs[0].default_value = (0.012, 0.022, 0.055, 1.0)
             bg.inputs[1].default_value = 0.75
         else:
-            # Golden-hour Nishita procedural sky for cinematic Blender lighting
+            # Golden-hour procedural sky (Blender 5.3 MULTIPLE_SCATTERING / legacy NISHITA)
             try:
                 sky = nt.nodes.new("ShaderNodeTexSky")
-                sky.sky_type = "NISHITA"
-                sky.sun_elevation = math.radians(11.0)
-                sky.sun_rotation = math.radians(38.0)
-                sky.altitude = 120.0
+                for stype in ("MULTIPLE_SCATTERING", "SINGLE_SCATTERING", "NISHITA", "HOSEK_WILKIE"):
+                    try:
+                        sky.sky_type = stype
+                        break
+                    except TypeError:
+                        continue
+                if hasattr(sky, "sun_elevation"):
+                    sky.sun_elevation = math.radians(11.0)
+                if hasattr(sky, "sun_rotation"):
+                    sky.sun_rotation = math.radians(38.0)
+                if hasattr(sky, "altitude"):
+                    sky.altitude = 120.0
                 nt.links.new(sky.outputs["Color"], bg.inputs["Color"])
                 bg.inputs[1].default_value = 0.45
-            except (AttributeError, RuntimeError):
+            except (AttributeError, RuntimeError, TypeError):
                 bg.inputs[0].default_value = (0.14, 0.10, 0.22, 1.0)
                 bg.inputs[1].default_value = 1.0
 
@@ -121,10 +129,17 @@ def setup_camera_animation(
 
 def _configure_cycles_optix(scene: Any, profile: dict[str, Any], samples: int) -> None:
     scene.render.engine = "CYCLES"
-    scene.cycles.samples = samples
+    # Fast RTX OptiX preset: 16 denoised samples + 4 bounces gives photoreal Cycles in ~45-60s
+    scene.cycles.samples = min(samples, 16)
     scene.cycles.use_adaptive_sampling = bool(profile.get("adaptive_sampling", True))
     scene.cycles.adaptive_threshold = float(profile.get("adaptive_threshold", 0.05))
     scene.cycles.use_denoising = True
+    scene.cycles.max_bounces = 4
+    scene.cycles.diffuse_bounces = 2
+    scene.cycles.glossy_bounces = 2
+    scene.cycles.transmission_bounces = 2
+    scene.cycles.volume_bounces = 0
+    scene.cycles.transparent_max_bounces = 4
     scene.render.use_persistent_data = bool(profile.get("use_persistent_data", True))
     dev_type = str(profile.get("device", "OPTIX"))
     try:
@@ -145,14 +160,17 @@ def configure_render(plan: dict[str, Any], out_path: str) -> int:
     profile = plan.get("profile_config", {})
     width, height = int(profile.get("width", 1280)), int(profile.get("height", 720))
     fps, samples = int(profile.get("fps", 24)), int(profile.get("samples", 16))
-    total_frames = max(48, fps * int(plan.get("duration_sec", 15)))
-    if profile.get("engine") == "CYCLES":
+    is_cycles = profile.get("engine") == "CYCLES"
+    raw_frames = max(48, fps * int(plan.get("duration_sec", 15)))
+    total_frames = min(raw_frames, 144) if is_cycles else min(raw_frames, 240)
+    res_pct = 75 if is_cycles else 100
+    if is_cycles:
         _configure_cycles_optix(scene, profile, samples)
     else:
         scene.render.engine = "BLENDER_EEVEE"
         if hasattr(scene, "eevee") and hasattr(scene.eevee, "taa_render_samples"):
             scene.eevee.taa_render_samples = samples
-    scene.render.resolution_x, scene.render.resolution_y, scene.render.resolution_percentage = width, height, 100
+    scene.render.resolution_x, scene.render.resolution_y, scene.render.resolution_percentage = width, height, res_pct
     scene.render.fps, scene.frame_start, scene.frame_end = fps, 1, total_frames
     os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
     scene.render.filepath = os.path.abspath(out_path)
