@@ -132,7 +132,7 @@ def _configure_cycles_optix(scene: Any, profile: dict[str, Any], samples: int) -
     # Fast RTX OptiX preset: 16 denoised samples + 4 bounces gives photoreal Cycles in ~45-60s
     scene.cycles.samples = min(samples, 16)
     scene.cycles.use_adaptive_sampling = bool(profile.get("adaptive_sampling", True))
-    scene.cycles.adaptive_threshold = max(float(profile.get("adaptive_threshold", 0.05)), 0.08)
+    scene.cycles.adaptive_threshold = float(profile.get("adaptive_threshold", 0.05))
     scene.cycles.use_denoising = True
     scene.cycles.max_bounces = 4
     scene.cycles.diffuse_bounces = 2
