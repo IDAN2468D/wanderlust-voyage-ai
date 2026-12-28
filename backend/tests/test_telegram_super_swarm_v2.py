@@ -624,7 +624,8 @@ def test_mcp_tools_21_to_26_registered():
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
         and any(isinstance(d, ast.Call) and ast.unparse(d.func) == "mcp.tool" for d in node.decorator_list)
     ]
-    assert len(tools) >= 22
+    # 17 pre-existing tools (incl. generate_blender_city_tour_video) + 6 new
+    assert len(tools) == 23
     expected_new = [
         "create_price_sniper_watch",
         "trigger_gps_audio_guide",
@@ -633,7 +634,8 @@ def test_mcp_tools_21_to_26_registered():
         "compile_trip_memory_diary",
         "analyze_tourist_price_radar",
     ]
-    assert [t for t in tools if t in expected_new] == expected_new
+    assert tools[-7:-1] == expected_new
+    assert tools[-1] == "generate_blender_city_tour_video"
 
 
 def test_loc_budget_all_new_modules_le_200():
