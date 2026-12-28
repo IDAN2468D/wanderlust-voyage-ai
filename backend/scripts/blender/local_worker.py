@@ -13,6 +13,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import time
 import uuid
 from pathlib import Path
@@ -198,6 +199,15 @@ async def get_job_file(job_id: str, x_worker_secret: str | None = Header(default
 
 
 if __name__ == "__main__":
+    import logging
     import uvicorn
 
-    uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("BLENDER_WORKER_PORT", "8095")))
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    if sys.stdout is None or sys.stderr is None:
+        log_fh = (DATA_DIR / "worker.log").open("a", encoding="utf-8", buffering=1)
+        sys.stdout = log_fh
+        sys.stderr = log_fh
+        logging.basicConfig(stream=log_fh, level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
+        uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("BLENDER_WORKER_PORT", "8095")), log_config=None)
+    else:
+        uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("BLENDER_WORKER_PORT", "8095")))
