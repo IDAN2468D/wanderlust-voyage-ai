@@ -1,5 +1,6 @@
 param(
-    [switch]$InstallAutoStart
+    [switch]$InstallAutoStart,
+    [switch]$Restart
 )
 
 $ErrorActionPreference = "Stop"
@@ -14,17 +15,27 @@ if (-not (Test-Path $BlenderBin)) {
 }
 
 if ($InstallAutoStart) {
-    $TaskName = "WanderlustBlenderWorker"
-    $Action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$PSCommandPath`""
-    $Trigger = New-ScheduledTaskTrigger -AtLogOn
-    $Settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1)
-    Register-ScheduledTask -TaskName $TaskName -Action $Action -Trigger $Trigger -Settings $Settings -Description "Auto-starts Wanderlust Blender 5.3 RTX 5060 GPU Worker (port 8095)" -Force | Out-Null
-    Write-Host "[OK] Registered Windows Scheduled Task '$TaskName' (auto-starts on logon)." -ForegroundColor Green
+    $RegPath = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
+    $Cmd = "powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$PSCommandPath`""
+    Set-ItemProperty -Path $RegPath -Name "WanderlustBlenderWorker" -Value $Cmd
+    Write-Host "[OK] Auto-start enabled in Windows Startup (HKCU Run) - no Admin required." -ForegroundColor Green
+}
+
+$Existing = Get-NetTCPConnection -LocalPort 8095 -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($Existing) {
+    if ($Restart) {
+        Write-Host "[INFO] Stopping existing worker on port 8095 (PID $($Existing.OwningProcess))..." -ForegroundColor Yellow
+        Stop-Process -Id $Existing.OwningProcess -Force -ErrorAction SilentlyContinue
+        Start-Sleep -Seconds 1
+    } else {
+        Write-Host "[OK] Blender 5.3 GPU Worker is already running on port 8095 (PID $($Existing.OwningProcess))." -ForegroundColor Green
+        Write-Host "[TIP] Run with -Restart to reload it, or expose port 8095 via Tailscale Funnel / Cloudflare Tunnel for Render." -ForegroundColor Yellow
+        exit 0
+    }
 }
 
 Write-Host "[INFO] Starting Blender 5.3 GPU Worker on port 8095..." -ForegroundColor Cyan
 Write-Host "[INFO] Blender binary: $BlenderBin" -ForegroundColor Gray
-Write-Host "[TIP]  To connect Render permanently, expose port 8095 via Tailscale Funnel (tailscale funnel 8095) or Cloudflare Tunnel and set BLENDER_WORKER_URL in Render." -ForegroundColor Yellow
 
 Set-Location $RepoRoot
 $env:BLENDER_BIN_PATH = $BlenderBin
