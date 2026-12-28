@@ -17,7 +17,7 @@ from app.tools.swarm_v2.claim_tool import (
 from app.tools.swarm_v2.diary_tool import (
     build_blender_tour_payload, build_daily_rtl_summary, format_diary_card_html, render_diary_html_album,
 )
-from app.tools.swarm_v2.gps_guide_tool import MAX_VOICE_BYTES, match_nearby_poi
+from app.tools.swarm_v2.gps_guide_tool import MAX_VOICE_BYTES, match_nearby_poi_async
 from app.tools.swarm_v2.radar_tool import (
     analyze_tourist_quote, format_radar_card_html, get_negotiation_phrase, parse_radar_command,
 )
@@ -107,8 +107,8 @@ async def check_sniper_watch(watch_id: int, chat_id: int | str, candidate_price_
 
 
 async def handle_guide_location(chat_id: int | str, lat: float, lon: float) -> dict[str, Any]:
-    """Match nearby POI strictly in RAM; never logs or persists lat/lon."""
-    resp = match_nearby_poi(_chat_int(chat_id), float(lat), float(lon))
+    """Match nearby POI via 3-tier discovery strictly in RAM; never logs or persists lat/lon."""
+    resp = await match_nearby_poi_async(_chat_int(chat_id), float(lat), float(lon), allow_dynamic=True)
     voice_bytes: Optional[bytes] = None
     if resp.matched and not resp.cooldown_skipped and resp.script_he:
         voice_bytes = _tts_ogg(resp.script_he, "he-IL")["audio_bytes"]
