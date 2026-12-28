@@ -133,6 +133,12 @@ def _configure_cycles_optix(scene: Any, profile: dict[str, Any], samples: int) -
     scene.cycles.use_adaptive_sampling = bool(profile.get("adaptive_sampling", True))
     scene.cycles.adaptive_threshold = float(profile.get("adaptive_threshold", 0.05))
     scene.cycles.use_denoising = True
+    scene.cycles.max_bounces = 4
+    scene.cycles.diffuse_bounces = 2
+    scene.cycles.glossy_bounces = 2
+    scene.cycles.transmission_bounces = 2
+    scene.cycles.volume_bounces = 0
+    scene.cycles.transparent_max_bounces = 4
     scene.render.use_persistent_data = bool(profile.get("use_persistent_data", True))
     dev_type = str(profile.get("device", "OPTIX"))
     try:

@@ -29,7 +29,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 RENDER_SCRIPT = SCRIPT_DIR / "render_city_tour.py"
 DATA_DIR = SCRIPT_DIR.parent.parent / "data" / "tour_videos"
 CACHE_TTL_SEC = 7 * 24 * 3600
-RENDER_TIMEOUT_SEC = 300
+RENDER_TIMEOUT_SEC = 900
 FRAME_RE = re.compile(r"(?:Video append frame |Fra:)(\d+)")
 
 app = FastAPI(title="Wanderlust Blender 5.3 GPU Worker", version="1.0.0")
@@ -119,12 +119,14 @@ async def _run_blender_job(job_id: str, plan: dict[str, Any], geo: dict[str, Any
             await asyncio.wait_for(_read_progress(), timeout=RENDER_TIMEOUT_SEC)
             rc = await proc.wait()
             if rc != 0 or not mp4.exists():
+                mp4.unlink(missing_ok=True)
                 _jobs[job_id].update({"status": "failed", "error": f"Blender exited with {rc}"})
             else:
                 _jobs[job_id].update({"status": "completed", "progress_pct": 100, "file": str(mp4)})
         except TimeoutError:
             proc.kill()
             await proc.wait()
+            mp4.unlink(missing_ok=True)
             _jobs[job_id].update({"status": "failed", "error": "Render timed out"})
         finally:
             plan_file.unlink(missing_ok=True)
