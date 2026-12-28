@@ -34,7 +34,7 @@ import { TripForm, TripFormData } from "@/components/TripForm";
 import { HeroCommandStage } from "@/components/ui-v5/HeroCommandStage";
 import { AgentStreamLogs, StreamLogItem } from "@/components/AgentStreamLogs";
 import { TripResultView } from "@/components/TripResultView";
-import { getApiBaseUrl } from "@/utils/apiConfig";
+import { getApiBaseUrl, wakeUpBackend } from "@/utils/apiConfig";
 import { useCurrency } from "@/context/CurrencyContext";
 import { useLocale } from "@/context/LocaleContext";
 
@@ -376,6 +376,62 @@ export default function Home() {
     const streamHeaders: Record<string, string> = { "Content-Type": "application/json", Accept: "text/event-stream" };
     if (authToken) streamHeaders.Authorization = `Bearer ${authToken}`;
 
+    const wakeup = await wakeUpBackend(apiBase, {
+      onWaking: (attempt, maxAttempts) => {
+        const wakeMsg =
+          attempt === 1
+            ? "שרת ה-Backend מתעורר ממצב שינה (עשוי לקחת 30–60 שניות)..."
+            : `ממתין להתעוררות השרת (ניסיון ${attempt}/${maxAttempts})...`;
+        setActiveAgent("server_wakeup");
+        setLogs((prev) => {
+          const nextEntry: StreamLogItem = {
+            id: "backend-wakeup",
+            type: "step",
+            agent: "server_wakeup",
+            stage: "WAKEUP",
+            title: "מעיר את השרת...",
+            message: wakeMsg,
+            timestamp: new Date().toLocaleTimeString("he-IL"),
+          };
+          const exists = prev.some((item) => item.id === "backend-wakeup");
+          return exists
+            ? prev.map((item) => (item.id === "backend-wakeup" ? nextEntry : item))
+            : [...prev, nextEntry];
+        });
+      },
+    });
+
+    if (!wakeup.awake) {
+      setLogs((prev) => [
+        ...prev,
+        {
+          id: Math.random().toString(),
+          type: "error",
+          title: "שגיאת תקשורת",
+          message: `לא ניתן להעיר או להתחבר לשרת בכתובת ${apiBase} לאחר ${wakeup.attempts} ניסיונות. ודא ששרת ה-Backend פעיל.`,
+          timestamp: new Date().toLocaleTimeString("he-IL"),
+        },
+      ]);
+      setIsStreaming(false);
+      setActiveAgent(null);
+      return;
+    }
+
+    if (wakeup.wasColdStart) {
+      setLogs((prev) => [
+        ...prev,
+        {
+          id: "backend-wakeup-ready",
+          type: "step",
+          agent: "travel_orchestrator",
+          stage: "READY",
+          title: "השרת התעורר ופעיל",
+          message: "החיבור ל-Backend הושלם בהצלחה — מתחיל בתכנון הטיול...",
+          timestamp: new Date().toLocaleTimeString("he-IL"),
+        },
+      ]);
+    }
+
     try {
       let response = await fetch(streamUrl, { method: "POST", headers: streamHeaders, body: JSON.stringify(requestPayload) });
       if (!response.ok && response.status === 404) {
@@ -515,6 +571,17 @@ export default function Home() {
           try {
             localStorage.setItem("wanderlust_last_planned_trip", JSON.stringify({ destination: formData.destination, duration_days: formData.durationDays, total_estimated_usd: syncData.total_estimated || 2400, markdown_plan: syncData.markdown_plan || "" }));
           } catch {}
+        } else {
+          setLogs((prev) => [
+            ...prev,
+            {
+              id: Math.random().toString(),
+              type: "error",
+              title: "שגיאת שרת",
+              message: `השרת בכתובת ${apiBase} החזיר שגיאה (${res.status}). נסה שוב בעוד מספר שניות.`,
+              timestamp: new Date().toLocaleTimeString("he-IL"),
+            },
+          ]);
         }
       } catch {
         setLogs((prev) => [

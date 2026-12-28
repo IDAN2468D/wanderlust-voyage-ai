@@ -1,12 +1,13 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { AlertCircle, CheckCircle2, Download, Film, Loader2, Play, Sparkles, WifiOff, Zap } from "lucide-react";
+import { AlertCircle, CheckCircle2, Download, Film, Loader2, Play, Sparkles, Zap } from "lucide-react";
 import {
   formatBytesCompact, OFFLINE_CAPABILITIES, resolveProxyVideoUrl,
   TourVideoCapabilitiesSchema, TourVideoJobStatusSchema,
   type RenderProfile, type TourVideoCapabilities, type TourVideoJobStatus,
 } from "@/lib/validators/tourVideoSchemas";
+import { Browser3DCityTour } from "@/components/track-h/Browser3DCityTour";
 
 export interface BlenderCityTourCardProps { tripTitle: string; tripId?: string; destination?: string; stops: string[]; }
 const PROFILE_META: Record<RenderProfile, { label: string; hint: string }> = {
@@ -28,18 +29,22 @@ export const BlenderCityTourCard: React.FC<BlenderCityTourCardProps> = ({ tripTi
     if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; }
   }, []);
 
-  useEffect(() => {
-    let alive = true;
+  const checkCapabilities = useCallback(() => {
+    setChecking(true);
     fetch("/api/tour-videos/capabilities", { cache: "no-store" })
       .then((r) => r.json())
       .then((json) => {
         const parsed = TourVideoCapabilitiesSchema.safeParse(json);
-        if (alive) setCaps(parsed.success ? parsed.data : OFFLINE_CAPABILITIES);
+        setCaps(parsed.success ? parsed.data : OFFLINE_CAPABILITIES);
       })
-      .catch(() => { if (alive) setCaps(OFFLINE_CAPABILITIES); })
-      .finally(() => { if (alive) setChecking(false); });
-    return () => { alive = false; stopPolling(); };
-  }, [stopPolling]);
+      .catch(() => setCaps(OFFLINE_CAPABILITIES))
+      .finally(() => setChecking(false));
+  }, []);
+
+  useEffect(() => {
+    checkCapabilities();
+    return () => stopPolling();
+  }, [checkCapabilities, stopPolling]);
 
   const startPolling = useCallback((jobId: string) => {
     stopPolling();
@@ -128,13 +133,12 @@ export const BlenderCityTourCard: React.FC<BlenderCityTourCardProps> = ({ tripTi
         </div>
       )}
       {!checking && caps && !caps.available && (
-        <div className="p-3.5 rounded-2xl bg-elevated border border-hairline flex items-start gap-2.5 text-xs text-ink-muted">
-          <WifiOff className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-          <div>
-            <div className="font-bold text-ink">מנוע התלת-ממד לא מקוון כרגע</div>
-            <div>להפקת סרטון סיור 3D, הפעילו את Blender Local Worker במחשב המקומי ורעננו את העמוד.</div>
-          </div>
-        </div>
+        <Browser3DCityTour
+          tripTitle={tripTitle}
+          destination={destination}
+          stops={stops}
+          onRetryBlender={checkCapabilities}
+        />
       )}
       {!checking && caps?.available && (
         <div className="space-y-3">
