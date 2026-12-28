@@ -50,16 +50,24 @@ def setup_world_and_lights(lighting: str) -> None:
             bg.inputs[0].default_value = (0.012, 0.022, 0.055, 1.0)
             bg.inputs[1].default_value = 0.75
         else:
-            # Golden-hour Nishita procedural sky for cinematic Blender lighting
+            # Golden-hour procedural sky (Blender 5.3 MULTIPLE_SCATTERING / legacy NISHITA)
             try:
                 sky = nt.nodes.new("ShaderNodeTexSky")
-                sky.sky_type = "NISHITA"
-                sky.sun_elevation = math.radians(11.0)
-                sky.sun_rotation = math.radians(38.0)
-                sky.altitude = 120.0
+                for stype in ("MULTIPLE_SCATTERING", "SINGLE_SCATTERING", "NISHITA", "HOSEK_WILKIE"):
+                    try:
+                        sky.sky_type = stype
+                        break
+                    except TypeError:
+                        continue
+                if hasattr(sky, "sun_elevation"):
+                    sky.sun_elevation = math.radians(11.0)
+                if hasattr(sky, "sun_rotation"):
+                    sky.sun_rotation = math.radians(38.0)
+                if hasattr(sky, "altitude"):
+                    sky.altitude = 120.0
                 nt.links.new(sky.outputs["Color"], bg.inputs["Color"])
                 bg.inputs[1].default_value = 0.45
-            except (AttributeError, RuntimeError):
+            except (AttributeError, RuntimeError, TypeError):
                 bg.inputs[0].default_value = (0.14, 0.10, 0.22, 1.0)
                 bg.inputs[1].default_value = 1.0
 
