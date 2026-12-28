@@ -10,6 +10,11 @@ from typing import Any, Dict, List, Optional
 from app.bot.calendar_bridge import handle_calendar_callback, handle_calendar_command
 from app.bot.document_handler import handle_document_update
 from app.bot.group_poll_handler import handle_poll_command, handle_split_command
+from app.bot.handlers.swarm_v2_handlers import (
+    get_session_mode, handle_claim_command, handle_diary_command, handle_guide_command,
+    handle_radar_command, handle_shabbat_command, handle_sniper_command,
+    handle_swarm_v2_callback, handle_swarm_v2_location, handle_swarm_v2_media, is_guide_mode_active,
+)
 from app.bot.hitl_callbacks import create_telegram_hitl_card, handle_session_callback, handle_watch_command, resolve_hitl_callback
 from app.bot.live_translator_handler import (
     handle_phrasebook_command, handle_translate_command, handle_voice_callback, handle_voice_mode_command,
@@ -86,6 +91,8 @@ class TelegramVacationBotService:
             return await handle_calendar_callback(self.client, cb_id, chat_id, data, self._get_package_by_id)
         if data.startswith(("voice_play:", "tr_swap:", "tr_off")):
             return await handle_voice_callback(self.client, cb_id, chat_id, data)
+        if data.startswith(("sn_", "gd_", "cl_", "sh_", "dy_", "rd_")):
+            return await handle_swarm_v2_callback(self.client, cb_id, chat_id, data)
         if data.startswith("email:"):
             pid = data.split(":", 1)[1].strip()
             pkg = self._get_package_by_id(pid)
@@ -157,6 +164,13 @@ class TelegramVacationBotService:
             return await handle_voice_mode_command(self.client, chat_id, arg)
         if cmd == "/phrasebook":
             return await handle_phrasebook_command(self.client, chat_id, arg)
+        if cmd in ("/sniper", "/guide", "/claim", "/shabbat", "/diary", "/radar"):
+            dispatch = {
+                "/sniper": handle_sniper_command, "/guide": handle_guide_command,
+                "/claim": handle_claim_command, "/shabbat": handle_shabbat_command,
+                "/diary": handle_diary_command, "/radar": handle_radar_command,
+            }
+            return await dispatch[cmd](self.client, chat_id, arg)
         if cmd == "/plan" or is_swarm_planning_intent(text):
             return await run_swarm_for_telegram(self.client, chat_id, text)
 
@@ -182,12 +196,18 @@ class TelegramVacationBotService:
             return {"status": "ignored", "action": "empty_message"}
         if msg.get("location"):
             upsert_subscriber(chat_id, username=username)
+            loc = msg["location"]
+            if is_guide_mode_active(chat_id) and isinstance(loc, dict) and loc.get("latitude") is not None and loc.get("longitude") is not None:
+                return await handle_swarm_v2_location(self.client, chat_id, float(loc["latitude"]), float(loc["longitude"]))
             return await handle_location_update(self.client, msg)
         if msg.get("document"):
             upsert_subscriber(chat_id, username=username)
             return await handle_document_update(self.client, msg)
         if msg.get("photo"):
             upsert_subscriber(chat_id, username=username)
+            mode = get_session_mode(chat_id) or ""
+            if mode in ("claim_photo", "radar_photo") or mode.startswith("diary:"):
+                return await handle_swarm_v2_media(self.client, chat_id, str(msg.get("caption") or ""), "photo")
             return await handle_photo_update(self.client, msg, search_engine=self.search_engine)
         if msg.get("voice") or msg.get("audio"):
             upsert_subscriber(chat_id, username=username)

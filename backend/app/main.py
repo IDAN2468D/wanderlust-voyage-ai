@@ -20,6 +20,7 @@ from app.api.a2a_routes import (
     well_known_router as a2a_well_known_router,
 )
 from app.api.vision_scan_routes import router as vision_scan_router
+from app.api.swarm_v2_routes import router as swarm_v2_router
 from app.tools.acp_gateway_tools import get_acp_manifest
 
 # Configure structured logging
@@ -103,6 +104,7 @@ app.include_router(reservation_import_router, prefix="/api")
 app.include_router(a2a_well_known_router)
 app.include_router(a2a_router, prefix="/api")
 app.include_router(vision_scan_router, prefix="/api")
+app.include_router(swarm_v2_router, prefix="/api")
 
 
 if __name__ == "__main__":

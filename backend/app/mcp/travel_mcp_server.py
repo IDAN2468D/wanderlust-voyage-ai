@@ -380,5 +380,189 @@ def scan_menu_or_receipt_image(
     return json.dumps(result, ensure_ascii=False)
 
 
+@mcp.tool()
+def create_price_sniper_watch(
+    chat_id: int,
+    destination: str,
+    max_budget_usd: float,
+    travel_month: Optional[str] = None,
+    bags_count: int = 1,
+    persist: bool = True,
+) -> str:
+    """MCP #21 (Agent #41): Evaluate a flight fare/mistake-fare drop and optionally persist a sniper watch."""
+    import json
+    from app.tools.swarm_v2.sniper_tool import evaluate_sniper_fare, format_sniper_card_html
+
+    carry_on = 35.0 if bags_count >= 1 else 0.0
+    checked_bag = 55.0 * max(0, bags_count - 1)
+    eval_res = evaluate_sniper_fare(
+        destination=destination,
+        max_budget_usd=max_budget_usd,
+        travel_month=travel_month,
+        carry_on_usd=carry_on,
+        checked_bag_usd=checked_bag,
+    )
+    payload: Dict[str, Any] = {
+        **eval_res,
+        "chat_id": chat_id,
+        "breakdown": eval_res["breakdown"].model_dump(),
+        "persisted": False,
+    }
+    if persist:
+        try:
+            from app.services.swarm_v2.swarm_v2_store import create_sniper_watch
+
+            watch = create_sniper_watch(
+                chat_id=chat_id,
+                destination=eval_res["destination"],
+                max_budget_usd=eval_res["max_budget_usd"],
+                baseline_price_usd=eval_res["baseline_price_usd"],
+                travel_month=eval_res["travel_month"],
+                last_price_usd=eval_res["last_price_usd"],
+            )
+            payload.update({"watch": watch, "id": watch["id"], "persisted": True})
+        except Exception as exc:
+            payload["persist_error"] = type(exc).__name__
+    alert_html, _kb = format_sniper_card_html(payload)
+    payload["alert_html"] = alert_html
+    return json.dumps(payload, ensure_ascii=False, default=str)
+
+
+@mcp.tool()
+def trigger_gps_audio_guide(
+    chat_id: int,
+    lat: float,
+    lon: float,
+    radius_m: float = 250.0,
+) -> str:
+    """MCP #22 (Agent #42): Match nearest POI within 250m in RAM (NEVER logs or persists GPS coordinates)."""
+    import json
+    from app.tools.swarm_v2.gps_guide_tool import match_nearby_poi
+
+    resp = match_nearby_poi(chat_id=chat_id, lat=lat, lon=lon, radius_m=radius_m)
+    return json.dumps(resp.model_dump(), ensure_ascii=False)
+
+
+@mcp.tool()
+def evaluate_flight_compensation_claim(
+    flight_no: str,
+    delay_hours: float,
+    distance_km: float,
+    cancelled: bool = False,
+    extraordinary_circumstances: bool = False,
+    eu_carrier_or_departure: bool = True,
+    israel_departure_or_arrival: bool = True,
+    passenger_name: str = "Traveler",
+    flight_date: Optional[str] = None,
+    chat_id: int = 0,
+) -> str:
+    """MCP #23 (Agent #43): Evaluate Israeli Tibi Law & EU261 compensation with bilingual non-legal-advice disclaimer."""
+    import json
+    from app.tools.swarm_v2.claim_tool import evaluate_flight_claim
+    from app.tools.swarm_v2.schemas import ClaimRequest
+
+    req = ClaimRequest(
+        chat_id=chat_id,
+        flight_no=flight_no,
+        delay_hours=delay_hours,
+        distance_km=distance_km,
+        cancelled=cancelled,
+        extraordinary_circumstances=extraordinary_circumstances,
+        eu_carrier_or_departure=eu_carrier_or_departure,
+        israel_departure_or_arrival=israel_departure_or_arrival,
+        passenger_name=passenger_name,
+        flight_date=flight_date,
+    )
+    resp = evaluate_flight_claim(req)
+    return json.dumps(resp.model_dump(), ensure_ascii=False)
+
+
+@mcp.tool()
+def get_shabbat_kosher_concierge(
+    city: str,
+    target_date: Optional[str] = None,
+    max_walk_km: float = 1.8,
+    chat_id: int = 0,
+    remind: bool = False,
+) -> str:
+    """MCP #24 (Agent #44): Compute candle-lighting, Havdalah, nearby kosher spots, and optional T-2h reminder."""
+    import json
+    from app.tools.swarm_v2.shabbat_tool import get_shabbat_concierge
+
+    resp = get_shabbat_concierge(city=city, target_date=target_date, max_walk_km=max_walk_km)
+    if remind and chat_id:
+        try:
+            from app.services.swarm_v2.swarm_v2_store import upsert_shabbat_reminder
+
+            rem = upsert_shabbat_reminder(
+                chat_id=chat_id,
+                city=resp.city,
+                candle_lighting_iso=resp.candle_lighting_iso,
+                active=True,
+            )
+            resp.reminder_registered = True
+            resp.reminder_id = rem["id"]
+        except Exception:
+            pass
+    return json.dumps(resp.model_dump(), ensure_ascii=False)
+
+
+@mcp.tool()
+def compile_trip_memory_diary(
+    chat_id: int,
+    trip_id: str,
+    trip_title: Optional[str] = None,
+    include_html: bool = False,
+    include_blender_payload: bool = True,
+) -> str:
+    """MCP #25 (Agent #45): Compile RTL Hebrew travel diary highlights, optional HTML album, and Blender 3D payload."""
+    import json
+    from app.tools.swarm_v2.diary_tool import build_blender_tour_payload, build_daily_rtl_summary
+
+    entries = []
+    store_error: Optional[str] = None
+    try:
+        from app.services.swarm_v2.swarm_v2_store import list_diary_entries
+
+        entries = list_diary_entries(chat_id=chat_id, trip_id=trip_id)
+    except Exception as exc:
+        store_error = type(exc).__name__
+    compiled = build_daily_rtl_summary(trip_id=trip_id, entries=entries, trip_title=trip_title)
+    if not include_html:
+        compiled.export_html = ""
+    payload = compiled.model_dump()
+    if include_blender_payload:
+        payload["blender_job"] = build_blender_tour_payload(compiled)
+    if store_error:
+        payload["store_error"] = store_error
+    return json.dumps(payload, ensure_ascii=False, default=str)
+
+
+@mcp.tool()
+def analyze_tourist_price_radar(
+    city: str,
+    item_or_route: str,
+    quoted_price: float,
+    currency: str = "EUR",
+    mode: str = "item",
+    chat_id: int = 0,
+) -> str:
+    """MCP #26 (Agent #46): Compare a tourist quote/taxi/FX rate against benchmarks and return local negotiation phrase."""
+    import json
+    from app.tools.swarm_v2.radar_tool import analyze_tourist_quote
+    from app.tools.swarm_v2.schemas import RadarRequest
+
+    req = RadarRequest(
+        chat_id=chat_id,
+        city=city,
+        mode=mode if mode in ("taxi", "fx", "item") else "item",
+        item_or_route=item_or_route,
+        quoted_price=quoted_price,
+        currency=currency,
+    )
+    resp = analyze_tourist_quote(req)
+    return json.dumps(resp.model_dump(), ensure_ascii=False)
+
+
 if __name__ == "__main__":
     mcp.run()

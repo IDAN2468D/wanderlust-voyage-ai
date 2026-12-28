@@ -36,6 +36,7 @@ HELP_TEXT_HE = (
     "• <code>/translate יפנית</code> | <code>/tr it</code> | <code>/translate off</code> — מתרגם קולי חי דו-כיווני עם הגייה בעברית\n"
     "• <code>/voice on</code> | <code>/voice off</code> — הפעלה/כיבוי של תשובות קוליות אוטומטיות\n"
     "• <code>/phrasebook טוקיו allergy</code> — שיחון נסיעות קולי (כשרות, אלרגיות, מונית, מלון, רפואי, חירום)\n"
+    "• <b>Super-Swarm V2:</b> <code>/sniper</code> (ציד מחירים) · <code>/guide</code> (מדריך GPS קולי) · <code>/claim</code> (פיצוי טיסות) · <code>/shabbat</code> (זמני שבת וכשרות) · <code>/diary</code> (יומן מסע ו-3D) · <code>/radar</code> (רדאר הונאות והמרות)\n"
     "• <code>/deals</code> — 3 הדילים החמים ביותר כרגע\n"
     "• <code>/setemail name@example.com</code> — שמירת מייל לשליחת חבילות\n"
     "• <code>/alerts on</code> | <code>/alerts off</code> — הפעלה/כיבוי של התראות דילים\n"
