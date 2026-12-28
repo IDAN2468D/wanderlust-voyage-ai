@@ -14,6 +14,13 @@ import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
+from blender_landmarks import (
+    CITY_PALETTES,
+    build_city_landmark_blender,
+    detect_city_kind,
+    make_windowed_building_material,
+)
+
 
 def sanitize_label(text: str, max_len: int = 36) -> str:
     """Strip control characters and unsafe symbols from 3D text labels."""
@@ -73,40 +80,48 @@ def build_city_cluster(
     origin: tuple[float, float, float],
     materials: dict[str, bpy.types.Material],
 ) -> Vector:
-    """Build one batched bmesh skyline, ground disc, beacon pin, and 3D title."""
+    """Build one batched bmesh skyline, reflective water, iconic landmark, and 3D title."""
     ox, oy, oz = origin
     city_name = sanitize_label(stop.get("city", "City"))
     landmark = sanitize_label(stop.get("landmark", ""))
+    kind = detect_city_kind(city_name, landmark)
+    pal = CITY_PALETTES.get(kind, {"water": (0.04, 0.22, 0.48, 1.0)})
 
-    # Ground base disc
+    # Ground base disc + reflective water moat/coast ring
     bpy.ops.mesh.primitive_cylinder_add(
-        vertices=48, radius=46.0, depth=1.2, location=(ox, oy, oz - 0.6)
+        vertices=56, radius=48.0, depth=1.2, location=(ox, oy, oz - 0.6)
     )
     disc = bpy.context.active_object
     disc.name = f"Ground_{city_name}"
     disc.data.materials.append(materials["ground"])
 
+    water_mat = make_material(f"Water_{city_name}", pal["water"], roughness=0.08, metallic=0.25)
+    bpy.ops.mesh.primitive_cylinder_add(
+        vertices=56, radius=56.0, depth=0.4, location=(ox, oy, oz - 0.95)
+    )
+    water = bpy.context.active_object
+    water.name = f"Water_{city_name}"
+    water.data.materials.append(water_mat)
+
     # Glowing perimeter halo
-    bpy.ops.curve.primitive_bezier_circle_add(radius=46.5, location=(ox, oy, oz + 0.15))
+    bpy.ops.curve.primitive_bezier_circle_add(radius=48.4, location=(ox, oy, oz + 0.18))
     halo = bpy.context.active_object
     halo.name = f"Halo_{city_name}"
-    halo.data.bevel_depth = 0.25
+    halo.data.bevel_depth = 0.28
     halo.data.materials.append(materials["accent"])
 
-    # Single batched bmesh for all buildings in this city (fast + low VRAM)
+    # Single batched bmesh for all buildings (clear central 14m plaza for the iconic landmark)
     bm = bmesh.new()
     for b in buildings[:600]:
-        h = max(2.0, min(float(b.get("height", 8.0)), 42.0))
+        bx, by = float(b.get("x", 0.0)), float(b.get("y", 0.0))
+        if math.hypot(bx, by) < 13.5 and not b.get("footprint"):
+            continue
+        h = max(2.2, min(float(b.get("height", 8.0)), 38.0))
         if b.get("footprint"):
             _add_footprint_prism(bm, b["footprint"], h)
         else:
             _add_extruded_box(
-                bm,
-                float(b.get("x", 0.0)),
-                float(b.get("y", 0.0)),
-                max(1.5, float(b.get("w", 3.0))),
-                max(1.5, float(b.get("d", 3.0))),
-                h,
+                bm, bx, by, max(1.6, float(b.get("w", 3.0))), max(1.6, float(b.get("d", 3.0))), h
             )
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     mesh = bpy.data.meshes.new(f"SkylineMesh_{city_name}")
@@ -115,30 +130,25 @@ def build_city_cluster(
 
     city_obj = bpy.data.objects.new(f"Skyline_{city_name}", mesh)
     city_obj.location = (ox, oy, oz)
-    city_obj.data.materials.append(materials["building"])
+    city_obj.data.materials.append(make_windowed_building_material(kind))
     bpy.context.collection.objects.link(city_obj)
 
-    # Central glowing landmark spire/beacon
-    bpy.ops.mesh.primitive_cone_add(
-        vertices=6, radius1=2.4, radius2=0.35, depth=26.0, location=(ox, oy, oz + 13.0)
-    )
-    spire = bpy.context.active_object
-    spire.name = f"Beacon_{city_name}"
-    spire.data.materials.append(materials["beacon"])
+    # Iconic destination landmark in the central plaza
+    build_city_landmark_blender(kind, origin)
 
-    # Floating 3D title
+    # Floating 3D title above the landmark
     label_text = f"{city_name}\n{landmark}" if landmark else city_name
-    bpy.ops.object.text_add(location=(ox, oy, oz + 31.0))
+    bpy.ops.object.text_add(location=(ox, oy, oz + 40.0))
     txt = bpy.context.active_object
     txt.name = f"Title_{city_name}"
     txt.data.body = label_text
     txt.data.align_x = "CENTER"
-    txt.data.size = 4.2
-    txt.data.extrude = 0.25
+    txt.data.size = 4.5
+    txt.data.extrude = 0.28
     txt.rotation_euler = (math.radians(90.0), 0.0, 0.0)
     txt.data.materials.append(materials["text"])
 
-    return Vector((ox, oy, oz + 10.0))
+    return Vector((ox, oy, oz + 12.0))
 
 
 def build_flight_arc(
@@ -154,7 +164,7 @@ def build_flight_arc(
     spline.bezier_points.add(2)
     mid = (p1 + p2) * 0.5 + Vector((0.0, 0.0, arc_height))
 
-    pts = [p1 + Vector((0.0, 0.0, 14.0)), mid, p2 + Vector((0.0, 0.0, 14.0))]
+    pts = [p1 + Vector((0.0, 0.0, 16.0)), mid, p2 + Vector((0.0, 0.0, 16.0))]
     for bp, coord in zip(spline.bezier_points, pts):
         bp.co = coord
         bp.handle_left_type = "AUTO"

@@ -2,10 +2,11 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  CheckCircle2, Download, Loader2, Moon, Pause, Play, RefreshCw, Sparkles, Sun, Video,
+  CheckCircle2, Download, Loader2, MapPin, Moon, Pause, Play, RefreshCw, Sparkles, Sun, Video,
 } from "lucide-react";
 import { createCityTourScene, type CityTourController, type TourMood } from "@/lib/three/cityTourScene";
 import { recordCanvasClip } from "@/lib/three/cityTourHelpers";
+import { resolveCityTheme } from "@/lib/three/cityThemes";
 
 export interface Browser3DCityTourProps {
   tripTitle: string;
@@ -14,7 +15,7 @@ export interface Browser3DCityTourProps {
   onRetryBlender?: () => void;
 }
 
-const RECORD_DURATION_MS = 12000;
+const RECORD_DURATION_MS = 15000;
 
 export const Browser3DCityTour: React.FC<Browser3DCityTourProps> = ({
   tripTitle,
@@ -26,6 +27,11 @@ export const Browser3DCityTour: React.FC<Browser3DCityTourProps> = ({
     const raw = stops.length ? stops : destination ? [destination] : [tripTitle || "יעד הנסיעה"];
     return raw.map((s) => s.trim()).filter(Boolean).slice(0, 8);
   }, [stops, destination, tripTitle]);
+
+  const theme = useMemo(
+    () => resolveCityTheme(tripTitle, destination, cleanStops),
+    [tripTitle, destination, cleanStops]
+  );
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const ctrlRef = useRef<CityTourController | null>(null);
@@ -46,6 +52,7 @@ export const Browser3DCityTour: React.FC<Browser3DCityTourProps> = ({
     if (!canvas) return;
     try {
       const ctrl = createCityTourScene(canvas, {
+        theme,
         stops: cleanStops,
         mood: "sunset",
         onProgress: (pct, idx) => { setProgressPct(pct); setActiveStopIdx(idx); },
@@ -64,7 +71,7 @@ export const Browser3DCityTour: React.FC<Browser3DCityTourProps> = ({
     } catch {
       setWebglError("הדפדפן אינו תומך בהאצת WebGL כרגע.");
     }
-  }, [cleanStops]);
+  }, [cleanStops, theme]);
 
   useEffect(() => () => { if (downloadUrl) URL.revokeObjectURL(downloadUrl); }, [downloadUrl]);
 
@@ -103,9 +110,14 @@ export const Browser3DCityTour: React.FC<Browser3DCityTourProps> = ({
   return (
     <div className="space-y-3" dir="rtl">
       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 font-bold">
-          <Sparkles className="w-3 h-3" /> מנוע 3D WebGL בדפדפן • פעיל 24/7
-        </span>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 font-bold">
+            <Sparkles className="w-3 h-3" /> סיור 3D חי • {theme.labelHe}
+          </span>
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/25 font-semibold">
+            <MapPin className="w-3 h-3" /> {theme.landmarkHe}
+          </span>
+        </div>
         {onRetryBlender && (
           <button type="button" onClick={onRetryBlender} className="inline-flex items-center gap-1 text-ink-muted hover:text-ink transition cursor-pointer">
             <RefreshCw className="w-3 h-3" /> בדוק חיבור ל-Blender GPU
@@ -113,14 +125,14 @@ export const Browser3DCityTour: React.FC<Browser3DCityTourProps> = ({
         )}
       </div>
 
-      <div className="relative overflow-hidden rounded-2xl border border-hairline bg-slate-950 aspect-video w-full">
+      <div className="relative overflow-hidden rounded-2xl border border-hairline bg-slate-950 aspect-video w-full cursor-grab active:cursor-grabbing">
         <canvas ref={canvasRef} className="w-full h-full block" />
         <div className="pointer-events-none absolute top-3 right-3 left-3 flex items-center justify-between gap-2">
-          <span className="px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-white text-[11px] font-bold border border-white/15 truncate">
-            {cleanStops[activeStopIdx] || tripTitle}
+          <span className="px-2.5 py-1 rounded-full bg-black/65 backdrop-blur-md text-white text-[11px] font-bold border border-white/15 truncate">
+            {theme.labelHe} · {cleanStops[activeStopIdx] || tripTitle}
           </span>
-          <span dir="ltr" className="px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-md text-amber-300 text-[10px] font-mono border border-white/15">
-            3D FLYTHROUGH • {progressPct}%
+          <span dir="ltr" className="px-2 py-0.5 rounded-full bg-black/65 backdrop-blur-md text-amber-300 text-[10px] font-mono border border-white/15">
+            DRAG TO ORBIT • {progressPct}%
           </span>
         </div>
         <div className="pointer-events-none absolute bottom-0 inset-x-0 h-1 bg-white/10">
@@ -141,7 +153,7 @@ export const Browser3DCityTour: React.FC<Browser3DCityTourProps> = ({
         </div>
         <button type="button" onClick={handleRecordVideo} disabled={recording} className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-brand hover:bg-brand-hover text-white dark:text-slate-950 text-xs font-extrabold inline-flex items-center gap-1.5 transition disabled:opacity-60">
           {recording ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Video className="w-3.5 h-3.5" />}
-          <span>{recording ? `מקליט וידאו (${recordPct}%)...` : "הקלט והורד וידאו"}</span>
+          <span>{recording ? `מקליט סיור (${recordPct}%)...` : "הקלט והורד וידאו (15 שנ')"}</span>
         </button>
       </div>
 
@@ -159,9 +171,9 @@ export const Browser3DCityTour: React.FC<Browser3DCityTourProps> = ({
       {downloadUrl && (
         <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 text-xs">
           <span className="text-emerald-700 dark:text-emerald-300 font-semibold inline-flex items-center gap-1.5">
-            <CheckCircle2 className="w-4 h-4 shrink-0" /> סרטון ה-3D הוקלט ומוכן להורדה
+            <CheckCircle2 className="w-4 h-4 shrink-0" /> סרטון הסיור ב-{theme.labelHe} הוקלט ומוכן להורדה
           </span>
-          <a href={downloadUrl} download={`wanderlust-3d-tour.${downloadExt}`} className="px-3.5 py-1.5 rounded-xl bg-elevated hover:bg-surface border border-hairline-strong font-bold text-ink inline-flex items-center gap-1.5 transition">
+          <a href={downloadUrl} download={`wanderlust-${theme.id}-3d-tour.${downloadExt}`} className="px-3.5 py-1.5 rounded-xl bg-elevated hover:bg-surface border border-hairline-strong font-bold text-ink inline-flex items-center gap-1.5 transition">
             <Download className="w-3.5 h-3.5" /> הורד {downloadExt.toUpperCase()}
           </a>
         </div>
