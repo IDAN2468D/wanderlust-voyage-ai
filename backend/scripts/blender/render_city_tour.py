@@ -42,25 +42,36 @@ def setup_world_and_lights(lighting: str) -> None:
     world = bpy.data.worlds.new("TourWorld")
     bpy.context.scene.world = world
     world.use_nodes = True
-    bg = world.node_tree.nodes.get("Background")
+    nt = world.node_tree
+    bg = nt.nodes.get("Background")
     if bg:
         if lighting == "night":
-            bg.inputs[0].default_value = (0.015, 0.025, 0.06, 1.0)
-            bg.inputs[1].default_value = 0.7
+            bg.inputs[0].default_value = (0.012, 0.022, 0.055, 1.0)
+            bg.inputs[1].default_value = 0.75
         else:
-            bg.inputs[0].default_value = (0.04, 0.07, 0.14, 1.0)
-            bg.inputs[1].default_value = 1.0
+            # Golden-hour Nishita procedural sky for cinematic Blender lighting
+            try:
+                sky = nt.nodes.new("ShaderNodeTexSky")
+                sky.sky_type = "NISHITA"
+                sky.sun_elevation = math.radians(11.0)
+                sky.sun_rotation = math.radians(38.0)
+                sky.altitude = 120.0
+                nt.links.new(sky.outputs["Color"], bg.inputs["Color"])
+                bg.inputs[1].default_value = 0.45
+            except (AttributeError, RuntimeError):
+                bg.inputs[0].default_value = (0.14, 0.10, 0.22, 1.0)
+                bg.inputs[1].default_value = 1.0
 
     # Warm golden-hour key sun + cool rim light
     bpy.ops.object.light_add(type="SUN", location=(60.0, -80.0, 120.0))
     sun = bpy.context.active_object
-    sun.data.energy = 3.2 if lighting != "night" else 1.4
-    sun.data.color = (1.0, 0.88, 0.72)
-    sun.rotation_euler = (math.radians(52.0), math.radians(15.0), math.radians(-30.0))
+    sun.data.energy = 3.6 if lighting != "night" else 1.5
+    sun.data.color = (1.0, 0.84, 0.64)
+    sun.rotation_euler = (math.radians(56.0), math.radians(15.0), math.radians(-30.0))
 
     bpy.ops.object.light_add(type="AREA", location=(-40.0, 90.0, 80.0))
     fill = bpy.context.active_object
-    fill.data.energy = 1200.0
+    fill.data.energy = 1400.0
     fill.data.size = 60.0
     fill.data.color = (0.45, 0.72, 1.0)
 
