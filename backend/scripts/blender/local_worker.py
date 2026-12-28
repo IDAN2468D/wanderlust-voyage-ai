@@ -75,7 +75,8 @@ async def _run_blender_job(job_id: str, plan: dict[str, Any], geo: dict[str, Any
     geo_file.write_text(json.dumps(geo, ensure_ascii=False), encoding="utf-8")
 
     prof = plan.get("profile_config", {})
-    total_frames = max(48, int(prof.get("fps", 24)) * int(plan.get("duration_sec", 15)))
+    raw_frames = max(48, int(prof.get("fps", 24)) * int(plan.get("duration_sec", 15)))
+    total_frames = min(raw_frames, 144) if prof.get("engine") == "CYCLES" else min(raw_frames, 240)
     threads = max(2, (os.cpu_count() or 8) // 2)
     flags = getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0)
 
