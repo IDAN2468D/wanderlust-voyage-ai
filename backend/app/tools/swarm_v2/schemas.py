@@ -11,20 +11,17 @@ CurrencyCode = Literal["USD", "EUR", "ILS"]
 DiaryEntryType = Literal["photo", "voice", "note", "stop"]
 ClaimRegime = Literal["ISRAEL_TIBI", "EU261"]
 KosherKind = Literal["chabad", "restaurant", "bakery", "market", "synagogue"]
-
+GuidePoiSource = Literal["curated", "wikipedia_he", "wikipedia_en", "nominatim"]
 
 def sanitize_text(value: str, max_len: int = 500) -> str:
     """Strip ASCII control characters, trim whitespace, and cap length."""
     return _CTRL_RE.sub("", str(value)).strip()[:max_len]
 
-
 def _clean_opt(max_len: int):
     return BeforeValidator(lambda v: None if v is None else sanitize_text(v, max_len) if isinstance(v, str) else v)
 
-
 ShortStr = Annotated[str, _clean_opt(120)]
 LongStr = Annotated[str, _clean_opt(2000)]
-
 
 class _SwarmBase(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, from_attributes=True)
@@ -69,13 +66,15 @@ class GuideLocationRequest(_SwarmBase):
     lon: float = Field(..., ge=-180.0, le=180.0)
     city_hint: Optional[ShortStr] = Field(default=None, max_length=120)
     language: Literal["he", "en"] = "he"
+    allow_dynamic: bool = True
 
 class GuidePoiMatch(_SwarmBase):
     poi_id: str
     name: str
     city: str
-    distance_m: float = Field(..., ge=0, le=250.0)
+    distance_m: float = Field(..., ge=0, le=1000.0)
     tip: str = ""
+    source: GuidePoiSource = "curated"
 
 class GuideAudioResponse(_SwarmBase):
     matched: bool

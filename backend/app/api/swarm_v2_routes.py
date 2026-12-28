@@ -20,7 +20,7 @@ from app.services.swarm_v2.swarm_v2_store import (
 )
 from app.tools.swarm_v2.claim_tool import evaluate_flight_claim
 from app.tools.swarm_v2.diary_tool import build_blender_tour_payload, build_daily_rtl_summary
-from app.tools.swarm_v2.gps_guide_tool import match_nearby_poi
+from app.tools.swarm_v2.gps_guide_tool import match_nearby_poi_async
 from app.tools.swarm_v2.radar_tool import analyze_tourist_quote
 from app.tools.swarm_v2.schemas import (
     ClaimRequest,
@@ -98,8 +98,13 @@ async def pause_sniper_watch_endpoint(
 
 @router.post("/guide", response_model=GuideAudioResponse, status_code=200)
 async def gps_audio_guide_endpoint(payload: GuideLocationRequest) -> GuideAudioResponse:
-    """Match nearest curated POI within 250m in RAM (zero GPS persistence or logging)."""
-    return match_nearby_poi(chat_id=payload.chat_id, lat=payload.lat, lon=payload.lon)
+    """Match nearest POI via 3-tier dynamic discovery in RAM (zero GPS retention or logging)."""
+    return await match_nearby_poi_async(
+        chat_id=payload.chat_id,
+        lat=payload.lat,
+        lon=payload.lon,
+        allow_dynamic=payload.allow_dynamic,
+    )
 
 
 @router.post("/claim", response_model=ClaimResponse, status_code=200)

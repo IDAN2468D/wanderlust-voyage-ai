@@ -429,17 +429,24 @@ def create_price_sniper_watch(
 
 
 @mcp.tool()
-def trigger_gps_audio_guide(
+async def trigger_gps_audio_guide(
     chat_id: int,
     lat: float,
     lon: float,
     radius_m: float = 250.0,
+    allow_dynamic: bool = True,
 ) -> str:
-    """MCP #22 (Agent #42): Match nearest POI within 250m in RAM (NEVER logs or persists GPS coordinates)."""
+    """MCP #22 (Agent #42): Match nearest POI via 3-tier dynamic discovery in RAM (NEVER logs or persists GPS)."""
     import json
-    from app.tools.swarm_v2.gps_guide_tool import match_nearby_poi
+    from app.tools.swarm_v2.gps_guide_tool import match_nearby_poi_async
 
-    resp = match_nearby_poi(chat_id=chat_id, lat=lat, lon=lon, radius_m=radius_m)
+    resp = await match_nearby_poi_async(
+        chat_id=chat_id,
+        lat=lat,
+        lon=lon,
+        radius_m=radius_m,
+        allow_dynamic=allow_dynamic,
+    )
     return json.dumps(resp.model_dump(), ensure_ascii=False)
 
 
