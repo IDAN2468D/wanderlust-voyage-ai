@@ -257,6 +257,14 @@
       "skills": [
         "trip-expense-menu-vision"
       ]
+    },
+    {
+      "name": "blender-tour-specialist",
+      "description": "Builds schema-validated, zero-RCE 3D city tour video plans and dispatches headless Blender 5.3 EEVEE/OptiX MP4 renders locally or via the authenticated Windows GPU Worker bridge (blender_tour_agent, Agent #40).",
+      "tool_module": "backend.app.tools.blender_tour_tools",
+      "skills": [
+        "blender-city-tour-video"
+      ]
     }
   ]
 }

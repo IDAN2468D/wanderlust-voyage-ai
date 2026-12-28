@@ -48,7 +48,7 @@ try {
         throw "Docker build failed for $BackendImageTag."
     }
 
-    docker build -t $FrontendImageTag $FrontendDir
+    docker build --build-arg NEXT_PUBLIC_API_URL=http://localhost:8001 -t $FrontendImageTag $FrontendDir
     if ($LASTEXITCODE -ne 0) {
         throw "Docker build failed for $FrontendImageTag."
     }

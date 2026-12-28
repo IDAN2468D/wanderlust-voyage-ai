@@ -106,6 +106,13 @@ def test_translate_bidirectional_voice_flow_and_html_escaping(monkeypatch):
     assert tr_off_cb["action"] == "tr_off"
     assert subscriber_store.get_voice_prefs(chat_id)["translator_target_lang"] is None
 
+    # Auto-detect foreign script pasted directly after /tr (no target lang prefix)
+    auto_ja = asyncio.run(telegram_bot_service.handle_update({
+        "message": {"chat": {"id": chat_id}, "text": "/tr ナッツは入っていますか？アレルギーがあります。"}
+    }))
+    assert auto_ja["action"] == "translator_voice" and auto_ja["source_lang"] == "ja" and auto_ja["target_lang"] == "he"
+    assert "אגוזים" in auto_ja["translated_text"]
+
 
 def test_voice_mode_toggle_concierge_reply_and_size_cap():
     tg = telegram_bot_service.client
@@ -156,9 +163,45 @@ def test_phrasebook_and_voice_play_callback_plus_help_text():
     assert "ナッツ" in tg.simulated_voices[-1]["caption"]
     assert any(c.get("callback_query_id") == "cb_play_1" for c in tg.simulated_callbacks)
 
-    # Confirm all 10 languages resolve properly
-    for code in ("he", "en", "ja", "it", "fr", "es", "el", "th", "de", "ar"):
+    # Confirm all 10 languages resolve properly and have native phrasebooks for all 6 categories
+    expected_langs = ("he", "en", "ja", "it", "fr", "es", "el", "th", "de", "ar")
+    for code in expected_langs:
         assert live_translator_handler.resolve_language(code) == code
+        for cat in ("allergy", "kosher", "taxi", "hotel", "medical", "emergency"):
+            entries = live_translator_handler._get_phrasebook_entries(code, cat)
+            assert entries and entries[0][0] and entries[0][1] and entries[0][2]
+            if code != "en":
+                assert "Does this contain nuts" not in entries[0][0]
+
+    # Destination / country / native aliases and single-word /tr auto-detect
+    assert live_translator_handler.resolve_language("tokyo") == "ja"
+    assert live_translator_handler.resolve_language("rome") == "it"
+    assert live_translator_handler.resolve_language("paris") == "fr"
+    assert live_translator_handler.resolve_language("barcelona") == "es"
+    assert live_translator_handler.resolve_language("athens") == "el"
+    assert live_translator_handler.resolve_language("bangkok") == "th"
+    assert live_translator_handler.resolve_language("berlin") == "de"
+    assert live_translator_handler.resolve_language("dubai") == "ar"
+    assert live_translator_handler.resolve_language("日本語") == "ja"
+    assert live_translator_handler.resolve_language("Español") == "es"
+
+    # Negative Japanese reply must NOT flip into an allergy question
+    neg_ja = live_translator_handler._offline_translate("ナッツは入っていません", "ja", "he")
+    assert "אין" in neg_ja["translated_text"] and "?" not in neg_ja["translated_text"]
+
+    # Unknown offline sentence must NOT fabricate nut-free text
+    unk_it = live_translator_handler._offline_translate("Il conto, per favore", "it", "he")
+    assert "אגוזים" not in unk_it["translated_text"]
+
+    # Single-word /tr should auto-detect instead of rejecting as invalid language
+    single_en = asyncio.run(telegram_bot_service.handle_update({"message": {"chat": {"id": chat_id}, "text": "/tr hello"}}))
+    assert single_en["action"] == "translator_voice" and single_en["source_lang"] == "en" and single_en["target_lang"] == "he"
+
+    # Invalid /phrasebook language/category should warn explicitly instead of silently defaulting
+    bad_lang = asyncio.run(telegram_bot_service.handle_update({"message": {"chat": {"id": chat_id}, "text": "/phrasebook klingon allergy"}}))
+    assert bad_lang["status"] == "invalid_lang"
+    bad_cat = asyncio.run(telegram_bot_service.handle_update({"message": {"chat": {"id": chat_id}, "text": "/phrasebook es unknowncat"}}))
+    assert bad_cat["status"] == "invalid_category"
 
     for token in ("/translate", "/voice", "/phrasebook"):
         assert token in HELP_TEXT_HE

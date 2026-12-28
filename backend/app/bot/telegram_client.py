@@ -5,6 +5,7 @@ or a placeholder, so CI/pytest and local dev succeed without external network ca
 """
 import json
 import logging
+import re
 import uuid
 from typing import Any, Dict, List, Optional
 
@@ -13,9 +14,53 @@ import httpx
 from app.core.config import settings
 
 logger = logging.getLogger("telegram_client")
+logging.getLogger("httpx").setLevel(logging.WARNING)
 TELEGRAM_API_BASE = "https://api.telegram.org"
 
 _PLACEHOLDER_MARKERS = ("your_bot_token", "your-telegram-token", "changeme", "placeholder", "example")
+
+
+_TAG_TOKEN_RE = re.compile(r"(<[^>]+>|&[a-zA-Z0-9#]+;)")
+
+
+def _truncate_html_caption(caption: Optional[str], max_len: int = 1024) -> Optional[str]:
+    """Truncate Telegram HTML captions strictly <= max_len without breaking tags or entities."""
+    if not caption or len(caption) <= max_len:
+        return caption
+
+    def _safe_cut(limit: int) -> str:
+        cut = caption[: max(0, limit)]
+        last_lt, last_gt = cut.rfind("<"), cut.rfind(">")
+        if last_lt > last_gt:
+            cut = cut[:last_lt]
+        last_amp, last_semi = cut.rfind("&"), cut.rfind(";")
+        if last_amp > last_semi and len(cut) - last_amp <= 10:
+            cut = cut[:last_amp]
+        return cut
+
+    def _closing_for(snippet: str) -> str:
+        open_tags: List[str] = []
+        for tok in _TAG_TOKEN_RE.findall(snippet):
+            if tok.startswith("</"):
+                name = tok[2:-1].strip().split()[0].lower() if len(tok) > 3 else ""
+                for idx in range(len(open_tags) - 1, -1, -1):
+                    if open_tags[idx] == name:
+                        open_tags.pop(idx)
+                        break
+            elif tok.startswith("<") and not tok.endswith("/>"):
+                name = tok[1:-1].strip().split()[0].lower() if len(tok) > 2 else ""
+                if name in ("b", "i", "u", "s", "code", "pre", "blockquote", "tg-spoiler"):
+                    open_tags.append(name)
+        return "".join(f"</{tag}>" for tag in reversed(open_tags))
+
+    budget = max_len
+    for _ in range(8):
+        cut = _safe_cut(budget)
+        closing = _closing_for(cut)
+        if len(cut) + len(closing) <= max_len:
+            return cut + closing
+        budget -= len(closing)
+    return _safe_cut(max_len // 2)
 
 
 class TelegramBotClient:
@@ -248,7 +293,7 @@ class TelegramBotClient:
         mode = "live" if self.is_configured else "simulated"
         if not voice_bytes or len(voice_bytes) > 2 * 1024 * 1024:
             return {"ok": False, "mode": mode, "error": "Voice payload must be between 1 byte and 2 MB"}
-        safe_caption = caption[:1024] if caption else None
+        safe_caption = _truncate_html_caption(caption, 1024) if parse_mode == "HTML" else (caption[:1024] if caption else None)
         safe_duration = max(1, min(60, int(duration))) if duration is not None else None
         if not self.is_configured:
             record = {
@@ -272,19 +317,80 @@ class TelegramBotClient:
             data["duration"] = str(safe_duration)
         if reply_markup:
             data["reply_markup"] = json.dumps(reply_markup, ensure_ascii=False)
+        is_mp3 = filename.lower().endswith(".mp3") or voice_bytes.startswith((b"ID3", b"\xff\xf3", b"\xff\xfb", b"\xff\xf2"))
+        endpoint = "sendAudio" if is_mp3 else "sendVoice"
+        field = "audio" if is_mp3 else "voice"
+        mime = "audio/mpeg" if is_mp3 else "audio/ogg"
+        if is_mp3:
+            data["title"] = "Wanderlust Voice"
         try:
             async with httpx.AsyncClient(timeout=self._timeout) as client:
                 resp = await client.post(
-                    self._endpoint("sendVoice"),
+                    self._endpoint(endpoint),
                     data=data,
-                    files={"voice": (filename, voice_bytes, "audio/ogg")},
+                    files={field: (filename, voice_bytes, mime)},
                 )
                 body = resp.json() if resp.content else {}
                 if resp.status_code == 200 and body.get("ok"):
                     return {"ok": True, "mode": "live", "result": body.get("result")}
                 return {"ok": False, "mode": "live", "status_code": resp.status_code, "error": body.get("description") or resp.text}
         except Exception as exc:
-            logger.error("Telegram API sendVoice exception: %s", exc)
+            logger.error("Telegram API %s exception: %s", endpoint, exc)
+            return {"ok": False, "mode": "live", "error": str(exc)}
+
+    async def send_video(
+        self,
+        chat_id: str | int,
+        video_bytes: bytes,
+        filename: str = "city_tour.mp4",
+        caption: Optional[str] = None,
+        duration: Optional[int] = None,
+        supports_streaming: bool = True,
+        parse_mode: str = "HTML",
+    ) -> Dict[str, Any]:
+        """Send an MP4 video (<= 50 MB) via multipart POST /sendVideo."""
+        mode = "live" if self.is_configured else "simulated"
+        if not video_bytes or len(video_bytes) > 50 * 1024 * 1024:
+            return {"ok": False, "mode": mode, "error": "Video payload must be between 1 byte and 50 MB"}
+        safe_caption = caption[:1024] if caption else None
+        safe_duration = max(1, int(duration)) if duration is not None else None
+        if not self.is_configured:
+            record = {
+                "message_id": int(uuid.uuid4().int % 10_000_000),
+                "chat_id": str(chat_id),
+                "video": True,
+                "filename": filename,
+                "size_bytes": len(video_bytes),
+                "caption": safe_caption,
+                "duration": safe_duration,
+                "supports_streaming": bool(supports_streaming),
+                "parse_mode": parse_mode,
+            }
+            self.simulated_messages.append(record)
+            logger.info("[SIMULATED TELEGRAM] sendVideo chat_id=%s file=%s size=%d", chat_id, filename, len(video_bytes))
+            return {"ok": True, "mode": "simulated", "result": record}
+        data: Dict[str, Any] = {
+            "chat_id": str(chat_id),
+            "parse_mode": parse_mode,
+            "supports_streaming": "true" if supports_streaming else "false",
+        }
+        if safe_caption:
+            data["caption"] = safe_caption
+        if safe_duration is not None:
+            data["duration"] = str(safe_duration)
+        try:
+            async with httpx.AsyncClient(timeout=max(self._timeout, 60.0)) as client:
+                resp = await client.post(
+                    self._endpoint("sendVideo"),
+                    data=data,
+                    files={"video": (filename, video_bytes, "video/mp4")},
+                )
+                body = resp.json() if resp.content else {}
+                if resp.status_code == 200 and body.get("ok"):
+                    return {"ok": True, "mode": "live", "result": body.get("result")}
+                return {"ok": False, "mode": "live", "status_code": resp.status_code, "error": body.get("description") or resp.text}
+        except Exception as exc:
+            logger.error("Telegram API sendVideo exception: %s", exc)
             return {"ok": False, "mode": "live", "error": str(exc)}
 
     @staticmethod
