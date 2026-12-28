@@ -16,7 +16,7 @@ if (-not (Test-Path $BlenderBin)) {
 
 if ($InstallAutoStart) {
     $RegPath = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
-    $Cmd = "powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$PSCommandPath`""
+    $Cmd = "powershell.exe -NoProfile -WindowStyle Minimized -ExecutionPolicy Bypass -File `"$PSCommandPath`""
     Set-ItemProperty -Path $RegPath -Name "WanderlustBlenderWorker" -Value $Cmd
     Write-Host "[OK] Auto-start enabled in Windows Startup (HKCU Run) - no Admin required." -ForegroundColor Green
 }
