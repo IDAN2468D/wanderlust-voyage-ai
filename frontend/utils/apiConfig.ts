@@ -55,3 +55,80 @@ export function getServerApiBaseUrl(requestHost?: string | null): string {
 
   return PRODUCTION_API_URL;
 }
+
+export interface BackendWakeUpOptions {
+  maxAttempts?: number;
+  timeoutMs?: number;
+  retryDelayMs?: number;
+  slowThresholdMs?: number;
+  onWaking?: (attempt: number, maxAttempts: number) => void;
+}
+
+export interface BackendWakeUpResult {
+  awake: boolean;
+  wasColdStart: boolean;
+  attempts: number;
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * Probes `${apiBase}/health` with automatic retries to wake up sleeping Render Free Tier
+ * instances before issuing long-running SSE/POST requests.
+ */
+export async function wakeUpBackend(
+  apiBase: string,
+  options: BackendWakeUpOptions = {}
+): Promise<BackendWakeUpResult> {
+  const {
+    maxAttempts = 4,
+    timeoutMs = 20000,
+    retryDelayMs = 2500,
+    slowThresholdMs = 1500,
+    onWaking,
+  } = options;
+
+  const healthUrl = `${normalizeBaseUrl(apiBase)}/health`;
+  let wasColdStart = false;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const controller = new AbortController();
+    const abortTimer = setTimeout(() => controller.abort(), timeoutMs);
+    const slowTimer =
+      attempt === 1
+        ? setTimeout(() => {
+            wasColdStart = true;
+            onWaking?.(attempt, maxAttempts);
+          }, slowThresholdMs)
+        : null;
+
+    if (attempt > 1) {
+      wasColdStart = true;
+      onWaking?.(attempt, maxAttempts);
+    }
+
+    try {
+      const res = await fetch(healthUrl, {
+        method: "GET",
+        cache: "no-store",
+        signal: controller.signal,
+      });
+      if (res.ok) {
+        return { awake: true, wasColdStart, attempts: attempt };
+      }
+    } catch {
+      // Expected while Render Free Tier is booting (502/503 without CORS or timeout)
+    } finally {
+      clearTimeout(abortTimer);
+      if (slowTimer) clearTimeout(slowTimer);
+    }
+
+    if (attempt < maxAttempts) {
+      await sleep(retryDelayMs);
+    }
+  }
+
+  return { awake: false, wasColdStart: true, attempts: maxAttempts };
+}
