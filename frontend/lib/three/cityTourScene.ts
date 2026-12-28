@@ -1,15 +1,20 @@
 import * as THREE from "three";
 import {
   applyTourMood,
+  createSkyTexture,
+  createTourJetMesh,
   createWindowTexture,
   hashSeed,
   mulberry32,
   type TourMood,
 } from "./cityTourHelpers";
+import { buildCityLandmark, createStopLabelSprite } from "./cityLandmarks";
+import { createCityGroundTexture, type CityTheme } from "./cityThemes";
 
 export type { TourMood };
 
 export interface CityTourSceneOptions {
+  theme: CityTheme;
   stops: string[];
   mood: TourMood;
   onProgress?: (progressPct: number, activeStopIndex: number) => void;
@@ -28,114 +33,131 @@ export function createCityTourScene(
   canvas: HTMLCanvasElement,
   options: CityTourSceneOptions
 ): CityTourController {
-  const safeStops = options.stops.length ? options.stops : ["City Center"];
-  const seed = hashSeed(safeStops.join("|"));
+  const { theme } = options;
+  const safeStops = options.stops.length ? options.stops : [theme.labelHe];
+  const seed = hashSeed(`${theme.id}|${safeStops.join("|")}`);
   const rng = mulberry32(seed);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
+  renderer.toneMappingExposure = 1.15;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(
-    50,
-    Math.max(1, canvas.clientWidth) / Math.max(1, canvas.clientHeight),
-    0.5,
-    400
-  );
+  const camera = new THREE.PerspectiveCamera(48, Math.max(1, canvas.clientWidth) / Math.max(1, canvas.clientHeight), 0.5, 480);
 
-  const hemi = new THREE.HemisphereLight("#fdba74", "#1e1b4b", 1.15);
-  const sun = new THREE.DirectionalLight("#fb923c", 1.9);
-  sun.position.set(42, 60, 28);
+  // Sky dome + lighting
+  const skyMat = new THREE.MeshBasicMaterial({ map: createSkyTexture(options.mood), side: THREE.BackSide, fog: false });
+  scene.add(new THREE.Mesh(new THREE.SphereGeometry(220, 24, 16), skyMat));
+
+  const hemi = new THREE.HemisphereLight("#fdba74", "#1e1b4b", 1.25);
+  const sun = new THREE.DirectionalLight("#fb923c", 2.0);
+  sun.position.set(48, 72, 34);
   scene.add(hemi, sun);
-  applyTourMood(scene, hemi, sun, options.mood);
+  applyTourMood(scene, skyMat, hemi, sun, options.mood);
 
+  // City ground with streets, parks, river/coast
+  const groundTex = createCityGroundTexture(theme);
   const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(260, 260),
-    new THREE.MeshStandardMaterial({ color: "#0b1224", roughness: 0.9, metalness: 0.15 })
+    new THREE.PlaneGeometry(240, 240),
+    new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.85, metalness: 0.12 })
   );
   ground.rotation.x = -Math.PI / 2;
   scene.add(ground);
-  const grid = new THREE.GridHelper(220, 44, "#38bdf8", "#1e293b");
-  grid.position.y = 0.05;
-  scene.add(grid);
 
+  // Iconic city centerpiece landmark
+  const hero = buildCityLandmark(theme.id);
+  scene.add(hero.group);
+
+  // Stop coordinates around the iconic landmark
   const stopCoords: THREE.Vector3[] = safeStops.map((_, i) => {
     const angle = (i / Math.max(1, safeStops.length)) * Math.PI * 2;
-    const radius = safeStops.length === 1 ? 0 : 24 + (i % 2) * 8;
+    const radius = safeStops.length === 1 ? 26 : 30 + (i % 2) * 8;
     return new THREE.Vector3(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
   });
 
-  const winTex = createWindowTexture(seed);
+  // City-themed procedural buildings avoiding the central landmark & coastline
+  const winTex = createWindowTexture(seed, theme);
   const bldgMat = new THREE.MeshStandardMaterial({
     map: winTex,
-    emissive: new THREE.Color("#f59e0b"),
+    emissive: new THREE.Color(theme.windowGlow),
     emissiveMap: winTex,
-    emissiveIntensity: 0.42,
+    emissiveIntensity: 0.25,
     roughness: 0.55,
-    metalness: 0.35,
+    metalness: 0.25,
   });
-  const instanced = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), bldgMat, 240);
+  const count = theme.density;
+  const instanced = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), bldgMat, count);
   const dummy = new THREE.Object3D();
 
-  for (let i = 0; i < 240; i++) {
-    const anchor = stopCoords[i % stopCoords.length];
-    const dist = 4 + rng() * 28;
+  for (let i = 0; i < count; i++) {
     const theta = rng() * Math.PI * 2;
-    const h = 3.5 + Math.pow(rng(), 1.6) * 20;
-    dummy.position.set(anchor.x + Math.cos(theta) * dist, h / 2, anchor.z + Math.sin(theta) * dist);
-    dummy.scale.set(1.6 + rng() * 3.0, h, 1.6 + rng() * 3.0);
+    const radius = 15 + rng() * 58;
+    const x = Math.cos(theta) * radius;
+    const z = Math.sin(theta) * radius;
+    const h = 2.6 + Math.pow(rng(), 1.55) * theme.maxHeight;
+    const footprint = theme.id === "santorini" ? 2.4 + rng() * 2.2 : 1.8 + rng() * 3.2;
+    dummy.position.set(x, h / 2, theme.water === "coast" ? Math.min(z, 46) : z);
+    dummy.scale.set(footprint, h, footprint);
     dummy.updateMatrix();
     instanced.setMatrixAt(i, dummy.matrix);
   }
   instanced.instanceMatrix.needsUpdate = true;
   scene.add(instanced);
 
+  // Stop beacons, floating 3D Hebrew/English labels & flight route arcs
   const rings: THREE.Mesh[] = [];
-  const beaconMat = new THREE.MeshBasicMaterial({ color: "#fbbf24", transparent: true, opacity: 0.72 });
-  const ringGeo = new THREE.TorusGeometry(2.4, 0.14, 12, 32);
-  const beamGeo = new THREE.CylinderGeometry(0.18, 0.55, 22, 12);
+  const beaconMat = new THREE.MeshBasicMaterial({ color: theme.accentColor, transparent: true, opacity: 0.8 });
+  const ringGeo = new THREE.TorusGeometry(2.2, 0.14, 12, 32);
+  const beamGeo = new THREE.CylinderGeometry(0.16, 0.5, 16, 12);
 
-  stopCoords.forEach((pt) => {
+  stopCoords.forEach((pt, idx) => {
     const beam = new THREE.Mesh(beamGeo, beaconMat);
-    beam.position.set(pt.x, 11, pt.z);
+    beam.position.set(pt.x, 8, pt.z);
     const ring = new THREE.Mesh(ringGeo, beaconMat);
     ring.rotation.x = Math.PI / 2;
-    ring.position.set(pt.x, 2.2, pt.z);
+    ring.position.set(pt.x, 2.0, pt.z);
     rings.push(ring);
-    scene.add(beam, ring);
+    const label = createStopLabelSprite(idx, safeStops[idx]);
+    label.position.set(pt.x, 14.5, pt.z);
+    scene.add(beam, ring, label);
   });
 
-  if (stopCoords.length > 1) {
-    const arcMat = new THREE.MeshBasicMaterial({ color: "#38bdf8", transparent: true, opacity: 0.85 });
-    for (let i = 0; i < stopCoords.length; i++) {
-      const a = stopCoords[i];
-      const b = stopCoords[(i + 1) % stopCoords.length];
-      const mid = a.clone().lerp(b, 0.5).add(new THREE.Vector3(0, 14, 0));
-      const curve = new THREE.QuadraticBezierCurve3(
-        a.clone().add(new THREE.Vector3(0, 3, 0)),
-        mid,
-        b.clone().add(new THREE.Vector3(0, 3, 0))
-      );
-      scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 28, 0.18, 8, false), arcMat));
-    }
-  }
+  const routePoints = stopCoords.length >= 2
+    ? stopCoords.map((p) => p.clone().add(new THREE.Vector3(0, 11, 0)))
+    : [new THREE.Vector3(28, 12, 0), new THREE.Vector3(0, 14, 28), new THREE.Vector3(-28, 12, 0), new THREE.Vector3(0, 14, -28)];
+  const jetCurve = new THREE.CatmullRomCurve3(routePoints, true, "catmullrom", 0.5);
+  scene.add(new THREE.Mesh(
+    new THREE.TubeGeometry(jetCurve, 80, 0.18, 8, true),
+    new THREE.MeshBasicMaterial({ color: theme.accentColor, transparent: true, opacity: 0.72 })
+  ));
+  const tourJet = createTourJetMesh();
+  scene.add(tourJet);
 
-  const camPoints = stopCoords.map((pt, i) => {
-    const ang = (i / Math.max(1, stopCoords.length)) * Math.PI * 2 + 0.45;
-    return new THREE.Vector3(pt.x + Math.cos(ang) * 20, 16 + (i % 2) * 5, pt.z + Math.sin(ang) * 20);
+  // Scenic flythrough camera sweeping past the iconic landmark and every stop
+  const camPoints = routePoints.map((pt, i) => {
+    const ang = (i / routePoints.length) * Math.PI * 2 + 0.35;
+    return new THREE.Vector3(pt.x + Math.cos(ang) * 20, 18 + (i % 2) * 6, pt.z + Math.sin(ang) * 20);
   });
   if (camPoints.length < 3) {
-    camPoints.push(new THREE.Vector3(24, 18, 24), new THREE.Vector3(-24, 16, 20), new THREE.Vector3(0, 22, -26));
+    camPoints.push(new THREE.Vector3(34, 22, 26), new THREE.Vector3(-32, 18, 28), new THREE.Vector3(0, 24, -36));
   }
   const camCurve = new THREE.CatmullRomCurve3(camPoints, true, "catmullrom", 0.5);
   const lookCurve = new THREE.CatmullRomCurve3(
-    stopCoords.length >= 3
-      ? stopCoords.map((p) => p.clone().add(new THREE.Vector3(0, 5, 0)))
-      : [new THREE.Vector3(0, 6, 0), new THREE.Vector3(6, 5, 4), new THREE.Vector3(-6, 5, -4)],
+    [new THREE.Vector3(0, 10, 0), ...stopCoords.map((p) => p.clone().add(new THREE.Vector3(0, 6, 0)))],
     true
   );
+
+  // Interactive pointer drag orbit offset
+  let dragYaw = 0;
+  let dragging = false;
+  let lastX = 0;
+  const onDown = (e: PointerEvent) => { dragging = true; lastX = e.clientX; };
+  const onMove = (e: PointerEvent) => { if (dragging) { dragYaw += (e.clientX - lastX) * 0.008; lastX = e.clientX; } };
+  const onUp = () => { dragging = false; };
+  canvas.addEventListener("pointerdown", onDown);
+  window.addEventListener("pointermove", onMove);
+  window.addEventListener("pointerup", onUp);
 
   let playing = true;
   let progress = 0;
@@ -156,34 +178,41 @@ export function createCityTourScene(
     rafId = requestAnimationFrame(renderLoop);
     const dt = Math.min(0.1, (now - lastTime) / 1000);
     lastTime = now;
-    if (playing) progress = (progress + dt / 12) % 1;
+    if (playing) progress = (progress + dt / 15) % 1;
 
-    rings.forEach((r, idx) => {
-      r.position.y = 2.2 + Math.sin(now * 0.003 + idx) * 0.7;
-      r.rotation.z += dt * 0.8;
-    });
-    camera.position.copy(camCurve.getPointAt(progress));
+    hero.animate?.(dt, now);
+    rings.forEach((r, idx) => { r.position.y = 2.0 + Math.sin(now * 0.003 + idx) * 0.6; r.rotation.z += dt * 0.8; });
+
+    const jetPos = jetCurve.getPointAt(progress);
+    const jetAhead = jetCurve.getPointAt((progress + 0.015) % 1);
+    tourJet.position.copy(jetPos);
+    tourJet.lookAt(jetAhead);
+
+    const baseCam = camCurve.getPointAt(progress);
+    const cosY = Math.cos(dragYaw);
+    const sinY = Math.sin(dragYaw);
+    camera.position.set(baseCam.x * cosY - baseCam.z * sinY, baseCam.y, baseCam.x * sinY + baseCam.z * cosY);
     camera.lookAt(lookCurve.getPointAt(progress));
     renderer.render(scene, camera);
 
     if (now - lastReport > 140) {
       lastReport = now;
-      const stopIdx = Math.min(safeStops.length - 1, Math.floor(progress * safeStops.length));
-      options.onProgress?.(Math.round(progress * 100), stopIdx);
+      options.onProgress?.(Math.round(progress * 100), Math.min(safeStops.length - 1, Math.floor(progress * safeStops.length)));
     }
   };
   rafId = requestAnimationFrame(renderLoop);
 
   return {
     setPlaying: (val) => { playing = val; },
-    setMood: (m) => applyTourMood(scene, hemi, sun, m),
-    jumpToStop: (idx) => {
-      progress = (Math.max(0, Math.min(safeStops.length - 1, idx)) / Math.max(1, safeStops.length)) % 1;
-    },
-    resetTour: () => { progress = 0; },
+    setMood: (m) => applyTourMood(scene, skyMat, hemi, sun, m),
+    jumpToStop: (idx) => { progress = (Math.max(0, Math.min(safeStops.length - 1, idx)) / Math.max(1, safeStops.length)) % 1; },
+    resetTour: () => { progress = 0; dragYaw = 0; },
     resize,
     dispose: () => {
       cancelAnimationFrame(rafId);
+      canvas.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
       scene.traverse((obj) => {
         if (obj instanceof THREE.Mesh || obj instanceof THREE.InstancedMesh) {
           obj.geometry?.dispose();
@@ -191,6 +220,8 @@ export function createCityTourScene(
           else obj.material?.dispose();
         }
       });
+      skyMat.map?.dispose();
+      groundTex.dispose();
       winTex.dispose();
       renderer.dispose();
     },
