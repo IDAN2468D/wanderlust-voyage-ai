@@ -23,6 +23,7 @@ if SCRIPT_DIR not in sys.path:
     sys.path.insert(0, SCRIPT_DIR)
 
 from city_geometry_builder import build_city_cluster, build_flight_arc, make_material
+from photoreal_materials import fetch_satellite_image, setup_compositor_mist_and_glare
 
 
 def parse_args() -> argparse.Namespace:
@@ -194,12 +195,14 @@ def main() -> None:
         slug = stop.get("slug", f"stop_{idx}")
         buildings = geo.get(slug, [])
         origin = (idx * spacing, math.sin(idx * 0.9) * 28.0, 0.0)
-        centers.append(build_city_cluster(stop, buildings, origin, materials))
+        sat_img = fetch_satellite_image(stop.get("lat"), stop.get("lon"))
+        centers.append(build_city_cluster(stop, buildings, origin, materials, sat_image=sat_img))
 
     for idx in range(len(centers) - 1):
         build_flight_arc(centers[idx], centers[idx + 1], 42.0, materials["accent"], idx)
 
     total_frames = configure_render(plan, args.out)
+    setup_compositor_mist_and_glare(bpy.context.scene, plan.get("lighting", "golden_hour"))
     setup_camera_animation(centers, total_frames)
     bpy.ops.render.render(animation=True)
     print(f"RENDER_DONE: {args.out} ({total_frames} frames)")
