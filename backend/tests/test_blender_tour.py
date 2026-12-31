@@ -141,7 +141,8 @@ def test_progress_parser_and_windows_flags(monkeypatch: pytest.MonkeyPatch) -> N
     monkeypatch.setattr(os, "cpu_count", lambda: 16)
     assert blender_profiles.get_cpu_thread_cap() == 8
     monkeypatch.setattr(sys, "platform", "win32")
-    assert blender_profiles.get_windows_creation_flags() == getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0x4000)
+    expected_flags = getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0x4000) | getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
+    assert blender_profiles.get_windows_creation_flags() == expected_flags
     monkeypatch.setattr(sys, "platform", "linux")
     assert blender_profiles.get_windows_creation_flags() == 0
 

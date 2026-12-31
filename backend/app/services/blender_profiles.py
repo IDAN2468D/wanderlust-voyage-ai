@@ -83,7 +83,9 @@ def get_cpu_thread_cap() -> int:
 
 
 def get_windows_creation_flags() -> int:
-    """Return BELOW_NORMAL_PRIORITY_CLASS on Windows for quiet multitasking."""
+    """Return BELOW_NORMAL_PRIORITY_CLASS | CREATE_NO_WINDOW on Windows."""
     if sys.platform == "win32":
-        return int(getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0x00004000))
+        priority = int(getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0x00004000))
+        no_window = int(getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000))
+        return priority | no_window
     return 0
