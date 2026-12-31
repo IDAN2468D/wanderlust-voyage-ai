@@ -61,15 +61,15 @@ def setup_world_and_lights(lighting: str) -> None:
                 if hasattr(sky, "sun_disc"):
                     sky.sun_disc = False
                 if hasattr(sky, "sun_elevation"):
-                    sky.sun_elevation = math.radians(7.5)
+                    sky.sun_elevation = math.radians(10.5)
                 if hasattr(sky, "sun_rotation"):
-                    sky.sun_rotation = math.radians(126.0)
+                    sky.sun_rotation = math.radians(128.0)
                 if hasattr(sky, "air_density"):
-                    sky.air_density = 1.7
+                    sky.air_density = 1.6
                 if hasattr(sky, "dust_density"):
-                    sky.dust_density = 2.6
+                    sky.dust_density = 2.2
                 if hasattr(sky, "ozone_density"):
-                    sky.ozone_density = 1.6
+                    sky.ozone_density = 2.0
                 # Subtle procedural golden sunset clouds mixed into sky horizon
                 tc = nt.nodes.new("ShaderNodeTexCoord")
                 mp = nt.nodes.new("ShaderNodeMapping")
@@ -85,42 +85,60 @@ def setup_world_and_lights(lighting: str) -> None:
                 cr.color_ramp.elements[1].color = (0.55, 0.55, 0.55, 1.0)
                 mx = nt.nodes.new("ShaderNodeMix")
                 mx.data_type = "RGBA"
-                mx.inputs[7].default_value = (1.0, 0.58, 0.34, 1.0)
+                mx.inputs[7].default_value = (1.0, 0.62, 0.36, 1.0)
                 nt.links.new(tc.outputs["Generated"], mp.inputs["Vector"])
                 nt.links.new(mp.outputs["Vector"], cn.inputs["Vector"])
                 nt.links.new(cn.outputs["Fac"], cr.inputs["Fac"])
                 nt.links.new(cr.outputs["Color"], mx.inputs[0])
                 nt.links.new(sky.outputs["Color"], mx.inputs[6])
                 nt.links.new(mx.outputs[2], bg.inputs["Color"])
-                bg.inputs[1].default_value = 0.30
+                bg.inputs[1].default_value = 0.42
             except (AttributeError, RuntimeError, TypeError):
                 bg.inputs[0].default_value = (0.14, 0.09, 0.16, 1.0)
                 bg.inputs[1].default_value = 0.8
 
-    # Single crisp golden-hour directional sun (warm key, deep cool shadows)
+    # Warm raking golden-hour sun aligned with sky elevation for long architectural shadows
     bpy.ops.object.light_add(type="SUN", location=(65.0, -70.0, 90.0))
     sun = bpy.context.active_object
     sun.name = "KeySun"
-    sun.data.energy = 3.8 if lighting != "night" else 0.75
-    sun.data.color = (1.0, 0.74, 0.44) if lighting != "night" else (0.48, 0.66, 1.0)
+    sun.data.energy = 4.4 if lighting != "night" else 0.75
+    sun.data.color = (1.0, 0.72, 0.40) if lighting != "night" else (0.48, 0.66, 1.0)
     if hasattr(sun.data, "angle"):
-        sun.data.angle = math.radians(1.2)
-    sun.rotation_euler = (math.radians(74.0), math.radians(8.0), math.radians(54.0))
+        sun.data.angle = math.radians(2.2)
+    sun.rotation_euler = (math.radians(78.0), math.radians(6.0), math.radians(52.0))
+
+
+def _smooth_object_fcurves(obj: Any) -> None:
+    """Apply smooth AUTO_CLAMPED Bezier handles (compatible with Blender 4.x & 5.3)."""
+    anim = getattr(obj, "animation_data", None)
+    action = getattr(anim, "action", None)
+    if not action:
+        return
+    fcurves = list(getattr(action, "fcurves", []) or [])
+    for layer in getattr(action, "layers", []) or []:
+        for strip in getattr(layer, "strips", []) or []:
+            for bag in getattr(strip, "channelbags", []) or []:
+                fcurves.extend(getattr(bag, "fcurves", []) or [])
+    for fc in fcurves:
+        for kp in getattr(fc, "keyframe_points", []) or []:
+            kp.interpolation = "BEZIER"
+            kp.handle_left_type = "AUTO_CLAMPED"
+            kp.handle_right_type = "AUTO_CLAMPED"
 
 
 def setup_camera_animation(centers: list[Vector], total_frames: int) -> None:
-    bpy.ops.object.empty_add(type="PLAIN_AXES", location=centers[0])
+    bpy.ops.object.empty_add(type="PLAIN_AXES", location=(centers[0].x, centers[0].y, 12.0))
     target = bpy.context.active_object
     target.name = "CameraTarget"
 
-    bpy.ops.object.camera_add(location=centers[0] + Vector((-24.0, -78.0, 26.0)))
+    bpy.ops.object.camera_add(location=(centers[0].x - 44.0, centers[0].y - 86.0, 36.0))
     cam = bpy.context.active_object
     cam.name = "TourCamera"
     cam.data.lens = 32.0
-    cam.data.clip_end = 9000.0
+    cam.data.clip_end = 15000.0
     cam.data.dof.use_dof = True
     cam.data.dof.focus_object = target
-    cam.data.dof.aperture_fstop = 4.5
+    cam.data.dof.aperture_fstop = 8.0
     bpy.context.scene.camera = cam
 
     track = cam.constraints.new(type="TRACK_TO")
@@ -128,24 +146,27 @@ def setup_camera_animation(centers: list[Vector], total_frames: int) -> None:
     track.track_axis = "TRACK_NEGATIVE_Z"
     track.up_axis = "UP_Y"
 
+    # Smooth 5-point circular drone arc (~54 deg sweep) anchored at ground level (z=0), NOT flight-arc center.z
+    arc_steps = [
+        (0.00, -27.0, 104.0, 44.0, 11.0),
+        (0.25, -13.5, 94.0, 38.0, 12.0),
+        (0.50, 0.0, 88.0, 34.0, 13.0),
+        (0.75, 13.5, 92.0, 36.0, 12.5),
+        (1.00, 27.0, 98.0, 40.0, 11.5),
+    ]
     n = max(1, len(centers))
     seg = total_frames / n
     for idx, center in enumerate(centers):
-        focus_pt = Vector((center.x, center.y, 12.0))
-        f_start = int(idx * seg) + 1
-        f_mid = int((idx + 0.5) * seg)
-        f_end = int((idx + 1.0) * seg)
-        target.location = focus_pt
-        target.keyframe_insert(data_path="location", frame=f_start)
-        target.keyframe_insert(data_path="location", frame=f_end)
+        for t_frac, ang_deg, rad, alt, tgt_z in arc_steps:
+            frame = max(1, int(round((idx + t_frac) * seg)))
+            ang = math.radians(ang_deg)
+            cam.location = Vector((center.x + math.sin(ang) * rad, center.y - math.cos(ang) * rad, alt))
+            cam.keyframe_insert(data_path="location", frame=frame)
+            target.location = Vector((center.x, center.y, tgt_z))
+            target.keyframe_insert(data_path="location", frame=frame)
 
-        # Wide postcard sweeping drone orbit capturing full spire + waterfront boulevard
-        cam.location = focus_pt + Vector((-36.0, -78.0, 20.0))
-        cam.keyframe_insert(data_path="location", frame=f_start)
-        cam.location = focus_pt + Vector((0.0, -70.0, 17.0))
-        cam.keyframe_insert(data_path="location", frame=f_mid)
-        cam.location = focus_pt + Vector((38.0, -78.0, 22.0))
-        cam.keyframe_insert(data_path="location", frame=f_end)
+    _smooth_object_fcurves(cam)
+    _smooth_object_fcurves(target)
 
 
 def _configure_cycles_optix(scene: Any, profile: dict[str, Any], samples: int) -> None:
@@ -223,16 +244,16 @@ def main() -> None:
 
     stops = plan.get("stops", [])
     centers: list[Vector] = []
-    spacing = 140.0
+    spacing = 340.0
     for idx, stop in enumerate(stops):
         slug = stop.get("slug", f"stop_{idx}")
         buildings = geo.get(slug, [])
-        origin = (idx * spacing, math.sin(idx * 0.9) * 26.0, 0.0)
+        origin = (idx * spacing, math.sin(idx * 0.9) * 34.0, 0.0)
         sat_img = fetch_satellite_image(stop.get("lat"), stop.get("lon"))
         centers.append(build_city_cluster(stop, buildings, origin, materials, sat_image=sat_img, lighting=lighting))
 
     for idx in range(len(centers) - 1):
-        build_flight_arc(centers[idx], centers[idx + 1], 44.0, materials["accent"], idx)
+        build_flight_arc(centers[idx], centers[idx + 1], 68.0, materials["accent"], idx)
 
     total_frames = configure_render(plan, args.out)
     setup_compositor_mist_and_glare(bpy.context.scene, lighting)
