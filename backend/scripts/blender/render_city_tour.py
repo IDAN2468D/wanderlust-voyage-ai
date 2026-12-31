@@ -61,17 +61,38 @@ def setup_world_and_lights(lighting: str) -> None:
                 if hasattr(sky, "sun_disc"):
                     sky.sun_disc = False
                 if hasattr(sky, "sun_elevation"):
-                    sky.sun_elevation = math.radians(8.5)
+                    sky.sun_elevation = math.radians(7.5)
                 if hasattr(sky, "sun_rotation"):
-                    sky.sun_rotation = math.radians(122.0)
+                    sky.sun_rotation = math.radians(126.0)
                 if hasattr(sky, "air_density"):
-                    sky.air_density = 1.6
+                    sky.air_density = 1.7
                 if hasattr(sky, "dust_density"):
-                    sky.dust_density = 2.4
+                    sky.dust_density = 2.6
                 if hasattr(sky, "ozone_density"):
-                    sky.ozone_density = 1.5
-                nt.links.new(sky.outputs["Color"], bg.inputs["Color"])
-                bg.inputs[1].default_value = 0.28
+                    sky.ozone_density = 1.6
+                # Subtle procedural golden sunset clouds mixed into sky horizon
+                tc = nt.nodes.new("ShaderNodeTexCoord")
+                mp = nt.nodes.new("ShaderNodeMapping")
+                mp.inputs["Scale"].default_value = (1.6, 1.6, 9.0)
+                cn = nt.nodes.new("ShaderNodeTexNoise")
+                cn.inputs["Scale"].default_value = 3.2
+                cn.inputs["Detail"].default_value = 7.0
+                cn.inputs["Roughness"].default_value = 0.62
+                cr = nt.nodes.new("ShaderNodeValToRGB")
+                cr.color_ramp.elements[0].position = 0.50
+                cr.color_ramp.elements[0].color = (0.0, 0.0, 0.0, 1.0)
+                cr.color_ramp.elements[1].position = 0.78
+                cr.color_ramp.elements[1].color = (0.55, 0.55, 0.55, 1.0)
+                mx = nt.nodes.new("ShaderNodeMix")
+                mx.data_type = "RGBA"
+                mx.inputs[7].default_value = (1.0, 0.58, 0.34, 1.0)
+                nt.links.new(tc.outputs["Generated"], mp.inputs["Vector"])
+                nt.links.new(mp.outputs["Vector"], cn.inputs["Vector"])
+                nt.links.new(cn.outputs["Fac"], cr.inputs["Fac"])
+                nt.links.new(cr.outputs["Color"], mx.inputs[0])
+                nt.links.new(sky.outputs["Color"], mx.inputs[6])
+                nt.links.new(mx.outputs[2], bg.inputs["Color"])
+                bg.inputs[1].default_value = 0.30
             except (AttributeError, RuntimeError, TypeError):
                 bg.inputs[0].default_value = (0.14, 0.09, 0.16, 1.0)
                 bg.inputs[1].default_value = 0.8
@@ -97,6 +118,9 @@ def setup_camera_animation(centers: list[Vector], total_frames: int) -> None:
     cam.name = "TourCamera"
     cam.data.lens = 32.0
     cam.data.clip_end = 9000.0
+    cam.data.dof.use_dof = True
+    cam.data.dof.focus_object = target
+    cam.data.dof.aperture_fstop = 4.5
     bpy.context.scene.camera = cam
 
     track = cam.constraints.new(type="TRACK_TO")
@@ -107,19 +131,20 @@ def setup_camera_animation(centers: list[Vector], total_frames: int) -> None:
     n = max(1, len(centers))
     seg = total_frames / n
     for idx, center in enumerate(centers):
+        focus_pt = Vector((center.x, center.y, 12.0))
         f_start = int(idx * seg) + 1
         f_mid = int((idx + 0.5) * seg)
         f_end = int((idx + 1.0) * seg)
-        target.location = center + Vector((0.0, 0.0, 4.0))
+        target.location = focus_pt
         target.keyframe_insert(data_path="location", frame=f_start)
         target.keyframe_insert(data_path="location", frame=f_end)
 
         # Wide postcard sweeping drone orbit capturing full spire + waterfront boulevard
-        cam.location = center + Vector((-36.0, -78.0, 24.0))
+        cam.location = focus_pt + Vector((-36.0, -78.0, 20.0))
         cam.keyframe_insert(data_path="location", frame=f_start)
-        cam.location = center + Vector((0.0, -70.0, 20.0))
+        cam.location = focus_pt + Vector((0.0, -70.0, 17.0))
         cam.keyframe_insert(data_path="location", frame=f_mid)
-        cam.location = center + Vector((38.0, -78.0, 26.0))
+        cam.location = focus_pt + Vector((38.0, -78.0, 22.0))
         cam.keyframe_insert(data_path="location", frame=f_end)
 
 

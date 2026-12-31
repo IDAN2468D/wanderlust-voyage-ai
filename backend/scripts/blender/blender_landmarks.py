@@ -122,11 +122,19 @@ def _build_eiffel(origin: tuple[float, float, float], gold: bpy.types.Material) 
     _add_strut(bm, Vector((0.0, 0.0, height - 0.5)), Vector((0.0, 0.0, height + 5.8)), 0.16, 8)
     for sx, sy in corners:
         hw0 = _eiffel_half_width(0.0)
-        _add_box(bm_plinth, (sx * hw0, sy * hw0, 0.7), (2.5, 2.5, 1.4))
+        # Stepped beveled limestone pedestals instead of raw blocks
+        _add_box(bm_plinth, (sx * hw0, sy * hw0, 0.45), (3.1, 3.1, 0.9))
+        _add_box(bm_plinth, (sx * hw0, sy * hw0, 1.05), (2.4, 2.4, 0.45))
 
     _finish_mesh("EiffelTower", bm, origin, iron)
     _finish_mesh("EiffelPlinth", bm_plinth, origin, stone)
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.45, location=(origin[0], origin[1], origin[2] + height + 5.9))
+    # Champ de Mars reflecting pool directly in front of tower
+    pool_mat = make_pbr_mat("EiffelPoolWater", (0.02, 0.10, 0.22, 1.0), roughness=0.04, metallic=0.15, coat=1.0, use_ao=False)
+    bpy.ops.mesh.primitive_cube_add(size=1.0, scale=(5.8, 7.6, 0.16), location=(origin[0], origin[1] - 11.4, origin[2] + 0.20))
+    bpy.context.active_object.data.materials.append(pool_mat)
+    bpy.ops.mesh.primitive_cube_add(size=1.0, scale=(6.3, 8.1, 0.26), location=(origin[0], origin[1] - 11.4, origin[2] + 0.14))
+    bpy.context.active_object.data.materials.append(stone)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.42, location=(origin[0], origin[1], origin[2] + height + 5.9))
     bpy.context.active_object.data.materials.append(gold)
 
 
@@ -162,10 +170,15 @@ def _build_colosseum(origin: tuple[float, float, float], gold: bpy.types.Materia
             # Low parapet sill
             _add_box(bm, ((px + nx) * 0.5, (py + ny) * 0.5, z0 + 0.25), (2.45, 1.32, 0.42), rot_z=mid + math.pi * 0.5)
 
-    # Arena sand floor
+    # Arena sand floor + warm glowing interior gallery uplight ring
     bmesh.ops.create_cone(bm_in, cap_ends=True, segments=32, radius1=8.6, radius2=8.6, depth=0.3, matrix=Matrix.Translation((0.0, 0.0, 0.2)) @ Matrix.Diagonal((1.0, 0.78, 1.0, 1.0)))
     _finish_mesh("ColosseumOuter", bm, origin, travertine)
     _finish_mesh("ColosseumInner", bm_in, origin, inner_mat)
+    bpy.ops.object.light_add(type="POINT", location=(origin[0], origin[1], origin[2] + 4.2))
+    cl = bpy.context.active_object
+    cl.data.energy = 1900.0
+    cl.data.color = (1.0, 0.68, 0.30)
+    cl.data.shadow_soft_size = 5.5
 
 
 def _build_parthenon(origin: tuple[float, float, float]) -> None:
@@ -174,8 +187,16 @@ def _build_parthenon(origin: tuple[float, float, float]) -> None:
     bm = bmesh.new()
     bm_rock = bmesh.new()
 
-    # Sculpted Acropolis rocky plinth
-    bmesh.ops.create_cone(bm_rock, cap_ends=True, segments=14, radius1=19.5, radius2=13.5, depth=4.6, matrix=Matrix.Translation((0.0, 0.0, 2.3)) @ Matrix.Diagonal((1.18, 0.82, 1.0, 1.0)))
+    # Sculpted organic Acropolis limestone cliff with rocky displacement
+    bmesh.ops.create_cone(bm_rock, cap_ends=True, cap_tris=False, segments=32, radius1=20.2, radius2=13.5, depth=4.6, matrix=Matrix.Translation((0.0, 0.0, 2.3)) @ Matrix.Diagonal((1.18, 0.84, 1.0, 1.0)))
+    bmesh.ops.subdivide_edges(bm_rock, edges=bm_rock.edges[:], cuts=2, use_grid_fill=True)
+    for v in bm_rock.verts:
+        if 0.3 < v.co.z < 4.35:
+            ang = math.atan2(v.co.y, v.co.x)
+            crag = 0.85 * math.sin(ang * 7.0 + v.co.z * 1.4) + 0.55 * math.cos(ang * 13.0 - v.co.z * 2.1)
+            scale_r = 1.0 + crag * 0.065
+            v.co.x *= scale_r
+            v.co.y *= scale_r
     z_base = 4.6
     # 3-stepped stylobate platform
     for step in range(3):
@@ -215,6 +236,13 @@ def _build_parthenon(origin: tuple[float, float, float]) -> None:
 
     _finish_mesh("AcropolisRock", bm_rock, origin, rock)
     _finish_mesh("Parthenon", bm, origin, marble)
+    # Iconic golden Acropolis floodlights grazing the Doric colonnade
+    for dx in (-6.5, 6.5):
+        bpy.ops.object.light_add(type="POINT", location=(origin[0] + dx, origin[1] - 6.8, origin[2] + 6.4))
+        al = bpy.context.active_object
+        al.data.energy = 850.0
+        al.data.color = (1.0, 0.78, 0.42)
+        al.data.shadow_soft_size = 2.4
 
 
 def build_city_landmark_blender(kind: str, origin: tuple[float, float, float]) -> None:

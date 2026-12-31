@@ -222,7 +222,7 @@ def _build_facade_material(
     emit_strength: float,
     metallic_wall: float,
 ) -> bpy.types.Material:
-    """Architectural facade: matte stone walls + dark recessed glass + sparse warm lit windows."""
+    """v4 architectural facade: matte AO stone + dark glossy glass + multi-temp lit rooms."""
     mat = bpy.data.materials.new(name=name)
     mat.use_nodes = True
     nt = mat.node_tree
@@ -238,50 +238,52 @@ def _build_facade_material(
     brick.inputs["Mortar Smooth"].default_value = 0.02
     brick.inputs["Brick Width"].default_value = brick_w
     brick.inputs["Row Height"].default_value = row_h
-    brick.inputs["Color1"].default_value = (0.02, 0.04, 0.07, 1.0)
-    brick.inputs["Color2"].default_value = (0.05, 0.09, 0.14, 1.0)
+    brick.inputs["Color1"].default_value = (0.015, 0.028, 0.055, 1.0)
+    brick.inputs["Color2"].default_value = (0.04, 0.075, 0.125, 1.0)
     brick.inputs["Mortar"].default_value = wall_col
     nt.links.new(uv.outputs["UV"], brick.inputs["Vector"])
 
-    # Noise modulates matte stone weathering slightly
     noise = nt.nodes.new("ShaderNodeTexNoise")
-    noise.inputs["Scale"].default_value = 3.2
-    noise.inputs["Detail"].default_value = 5.0
+    noise.inputs["Scale"].default_value = 2.6
+    noise.inputs["Detail"].default_value = 6.0
     nt.links.new(uv.outputs["Object"], noise.inputs["Vector"])
 
-    # AO darkening in building crevices & ground contact
+    wall_var = nt.nodes.new("ShaderNodeMix")
+    wall_var.data_type = "RGBA"
+    wall_var.blend_type = "MULTIPLY"
+    wall_var.inputs[0].default_value = 0.18
+    nt.links.new(brick.outputs["Color"], wall_var.inputs[6])
+    nt.links.new(noise.outputs["Fac"], wall_var.inputs[7])
+
     ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
     ao.samples = 8
-    ao.inputs["Distance"].default_value = 3.0
+    ao.inputs["Distance"].default_value = 3.6
     ao_mul = nt.nodes.new("ShaderNodeMix")
     ao_mul.data_type = "RGBA"
     ao_mul.blend_type = "MULTIPLY"
-    ao_mul.inputs[0].default_value = 0.62
-    nt.links.new(brick.outputs["Color"], ao_mul.inputs[6])
+    ao_mul.inputs[0].default_value = 0.68
+    nt.links.new(wall_var.outputs[2], ao_mul.inputs[6])
     nt.links.new(ao.outputs["Color"], ao_mul.inputs[7])
     nt.links.new(ao_mul.outputs[2], bsdf.inputs["Base Color"])
 
-    # Roughness: 0.07 glossy glass windows (Fac=0), 0.80 matte stone walls (Fac=1)
     r_ramp = nt.nodes.new("ShaderNodeValToRGB")
     r_ramp.color_ramp.elements[0].position = 0.05
-    r_ramp.color_ramp.elements[0].color = (0.07, 0.07, 0.07, 1.0)
-    r_ramp.color_ramp.elements[1].position = 0.45
-    r_ramp.color_ramp.elements[1].color = (0.82, 0.82, 0.82, 1.0)
+    r_ramp.color_ramp.elements[0].color = (0.05, 0.05, 0.05, 1.0)
+    r_ramp.color_ramp.elements[1].position = 0.42
+    r_ramp.color_ramp.elements[1].color = (0.84, 0.84, 0.84, 1.0)
     nt.links.new(brick.outputs["Fac"], r_ramp.inputs["Fac"])
     nt.links.new(r_ramp.outputs["Color"], bsdf.inputs["Roughness"])
 
-    # Subtle recessed window bump (inverted so walls protrude)
     bump = nt.nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.42
-    bump.inputs["Distance"].default_value = 0.14
+    bump.inputs["Strength"].default_value = 0.50
+    bump.inputs["Distance"].default_value = 0.18
     nt.links.new(brick.outputs["Fac"], bump.inputs["Height"])
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
 
     bsdf.inputs["Metallic"].default_value = metallic_wall
     if "Coat Weight" in bsdf.inputs:
-        bsdf.inputs["Coat Weight"].default_value = 0.28
+        bsdf.inputs["Coat Weight"].default_value = 0.35
 
-    # Sparse warm lit windows ONLY inside glass panes (never on walls!)
     if emit_strength > 0 and "Emission Color" in bsdf.inputs:
         win_mask = nt.nodes.new("ShaderNodeMath")
         win_mask.operation = "LESS_THAN"
@@ -298,6 +300,19 @@ def _build_facade_material(
         lit_thresh.inputs[1].default_value = lit_ratio
         nt.links.new(lit_noise.outputs["Color"], lit_thresh.inputs[0])
 
+        temp_noise = nt.nodes.new("ShaderNodeTexVoronoi")
+        temp_noise.inputs["Scale"].default_value = scale * 0.9
+        temp_noise.inputs["Randomness"].default_value = 0.25
+        nt.links.new(uv.outputs["UV"], temp_noise.inputs["Vector"])
+        temp_ramp = nt.nodes.new("ShaderNodeValToRGB")
+        temp_ramp.color_ramp.elements[0].position = 0.18
+        temp_ramp.color_ramp.elements[0].color = (0.72, 0.86, 1.0, 1.0)
+        e_mid = temp_ramp.color_ramp.elements.new(0.45)
+        e_mid.color = (1.0, 0.88, 0.62, 1.0)
+        temp_ramp.color_ramp.elements[-1].position = 0.82
+        temp_ramp.color_ramp.elements[-1].color = win_glow
+        nt.links.new(temp_noise.outputs["Distance"], temp_ramp.inputs["Fac"])
+
         lit_mul = nt.nodes.new("ShaderNodeMath")
         lit_mul.operation = "MULTIPLY"
         nt.links.new(win_mask.outputs["Value"], lit_mul.inputs[0])
@@ -308,7 +323,7 @@ def _build_facade_material(
         emit_mul.inputs[1].default_value = emit_strength
         nt.links.new(lit_mul.outputs["Value"], emit_mul.inputs[0])
 
-        bsdf.inputs["Emission Color"].default_value = win_glow
+        nt.links.new(temp_ramp.outputs["Color"], bsdf.inputs["Emission Color"])
         nt.links.new(emit_mul.outputs["Value"], bsdf.inputs["Emission Strength"])
     return mat
 
