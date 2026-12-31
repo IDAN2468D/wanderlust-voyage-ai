@@ -576,15 +576,26 @@ export const TripResultView: React.FC<TripResultViewProps> = ({
   const isApproved = budgetStatus === "APPROVED";
 
   const tourVideoStops = React.useMemo(() => {
+    const baseCity = (destination || "").trim().slice(0, 80);
+    const baseLower = baseCity.toLowerCase();
     const raw: string[] = [];
-    if (destination) raw.push(destination);
+    if (baseCity) raw.push(baseCity);
     structuredDays?.forEach((d) => {
-      if (d.morning?.highlight) raw.push(d.morning.highlight);
-      else if (d.morning?.activity) raw.push(d.morning.activity);
-      if (d.afternoon?.neighborhood) raw.push(d.afternoon.neighborhood);
-      else if (d.afternoon?.activity_highlight) raw.push(d.afternoon.activity_highlight);
+      const candidates = [
+        d.morning?.highlight || d.morning?.activity,
+        d.afternoon?.neighborhood || d.afternoon?.activity_highlight,
+      ];
+      candidates.forEach((item) => {
+        const clean = (item || "").trim();
+        if (!clean) return;
+        const formatted =
+          baseCity && !clean.toLowerCase().includes(baseLower)
+            ? `${baseCity} - ${clean}`
+            : clean;
+        raw.push(formatted);
+      });
     });
-    return Array.from(new Set(raw.map((s) => s.trim().slice(0, 120)).filter(Boolean))).slice(0, 8);
+    return Array.from(new Set(raw.map((s) => s.trim().slice(0, 120)).filter(Boolean))).slice(0, 6);
   }, [destination, structuredDays]);
 
   const railSections = [
