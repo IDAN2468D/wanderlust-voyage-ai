@@ -68,8 +68,29 @@ def _add_box_mat(bm: bmesh.types.BMesh, pos: tuple[float, float, float], size: t
         f.material_index = slot
 
 
-def _add_rooftop_details(bm: bmesh.types.BMesh, cx: float, cy: float, w: float, d: float, h: float, rng: random.Random) -> None:
-    """Add crisp rooftop parapet rim, elevator core, HVAC boxes, and occasional antenna."""
+def _add_rooftop_details(
+    bm: bmesh.types.BMesh, cx: float, cy: float, w: float, d: float, h: float, rng: random.Random, pitched: bool = False
+) -> None:
+    """Add Mansard/terracotta hip roofs or parapet rims + HVAC + antennas."""
+    if pitched:
+        # Authentic sloped European hip/mansard roof cap
+        rh = min(2.4, max(1.1, min(w, d) * 0.36))
+        ov = 0.25
+        v0 = bm.verts.new((cx - w * 0.5 - ov, cy - d * 0.5 - ov, h))
+        v1 = bm.verts.new((cx + w * 0.5 + ov, cy - d * 0.5 - ov, h))
+        v2 = bm.verts.new((cx + w * 0.5 + ov, cy + d * 0.5 + ov, h))
+        v3 = bm.verts.new((cx - w * 0.5 - ov, cy + d * 0.5 + ov, h))
+        t0 = bm.verts.new((cx - w * 0.28, cy - d * 0.24, h + rh))
+        t1 = bm.verts.new((cx + w * 0.28, cy - d * 0.24, h + rh))
+        t2 = bm.verts.new((cx + w * 0.28, cy + d * 0.24, h + rh))
+        t3 = bm.verts.new((cx - w * 0.28, cy + d * 0.24, h + rh))
+        for quad in ([v0, v1, t1, t0], [v1, v2, t2, t1], [v2, v3, t3, t2], [v3, v0, t0, t3], [t0, t1, t2, t3]):
+            try:
+                f = bm.faces.new(quad)
+                f.material_index = 0
+            except ValueError:
+                pass
+        return
     rim_h, rim_t = 0.55, 0.32
     _add_box_mat(bm, (cx, cy + d * 0.5 - rim_t * 0.5, h + rim_h * 0.5), (w, rim_t, rim_h), 0)
     _add_box_mat(bm, (cx, cy - d * 0.5 + rim_t * 0.5, h + rim_h * 0.5), (w, rim_t, rim_h), 0)
@@ -82,21 +103,23 @@ def _add_rooftop_details(bm: bmesh.types.BMesh, cx: float, cy: float, w: float, 
 
 
 def _add_detailed_building(
-    bm: bmesh.types.BMesh, cx: float, cy: float, w: float, d: float, h: float, wall_slot: int, rng: random.Random
+    bm: bmesh.types.BMesh, cx: float, cy: float, w: float, d: float, h: float, wall_slot: int, rng: random.Random, pitched: bool = False
 ) -> None:
-    """Build a multi-tier building with podium base, setback tower & rooftop parapet."""
+    """Build a multi-tier building with cornice band, podium setback & pitched/parapet roof."""
     if h >= 17.5:
-        # Ground podium + narrower main tower for realistic skyline silhouettes
         podium_h = h * 0.28
-        res_p = bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((cx, cy, podium_h * 0.5)) @ Matrix.Diagonal((w * 1.1, d * 1.1, podium_h, 1.0)))
+        res_p = bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((cx, cy, podium_h * 0.5)) @ Matrix.Diagonal((w * 1.12, d * 1.12, podium_h, 1.0)))
         _assign_uvs(bm, list({f for v in res_p["verts"] for f in v.link_faces}), wall_slot)
         res_t = bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((cx, cy, h * 0.5)) @ Matrix.Diagonal((w, d, h, 1.0)))
         _assign_uvs(bm, list({f for v in res_t["verts"] for f in v.link_faces}), wall_slot)
-        _add_rooftop_details(bm, cx, cy, w, d, h, rng)
+        _add_rooftop_details(bm, cx, cy, w, d, h, rng, pitched=False)
     else:
         res = bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((cx, cy, h * 0.5)) @ Matrix.Diagonal((w, d, h, 1.0)))
         _assign_uvs(bm, list({f for v in res["verts"] for f in v.link_faces}), wall_slot)
-        _add_rooftop_details(bm, cx, cy, w, d, h, rng)
+        if pitched and h <= 15.0:
+            # Classic horizontal cornice trim band right below the roof
+            _add_box_mat(bm, (cx, cy, h - 0.12), (w + 0.34, d + 0.34, 0.28), 0)
+        _add_rooftop_details(bm, cx, cy, w, d, h, rng, pitched=pitched)
 
 
 def _add_footprint_prism(bm: bmesh.types.BMesh, pts: list[list[float]], h: float, wall_slot: int, rng: random.Random) -> None:
@@ -244,7 +267,8 @@ def build_city_cluster(
         if b.get("footprint"):
             _add_footprint_prism(bm, b["footprint"], h, wall_slot, rng)
         else:
-            _add_detailed_building(bm, bx, by, max(2.4, float(b.get("w", 3.8))), max(2.4, float(b.get("d", 3.8))), h, wall_slot, rng)
+            use_pitched = kind in ("paris", "rome", "athens", "london", "barcelona") and h <= 16.5 and wall_slot != 1
+            _add_detailed_building(bm, bx, by, max(2.4, float(b.get("w", 3.8))), max(2.4, float(b.get("d", 3.8))), h, wall_slot, rng, pitched=use_pitched)
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     mesh = bpy.data.meshes.new(f"SkylineMesh_{city_name}")
@@ -270,20 +294,21 @@ def build_city_cluster(
     txt.data.extrude = 0.25
     txt.rotation_euler = (math.radians(78.0), 0.0, 0.0)
     txt.data.materials.append(materials["text"])
-    return Vector((ox, oy, oz + 10.5))
+    anchor_z = 48.0 if kind in ("paris", "dubai", "tokyo", "newyork") else 22.0
+    return Vector((ox, oy, oz + anchor_z))
 
 
 def build_flight_arc(p1: Vector, p2: Vector, arc_height: float, mat: bpy.types.Material, idx: int) -> None:
-    """Create a sleek glowing 3D Bezier flight ribbon connecting two cities."""
+    """Create a sleek golden silk flight ribbon arcing cleanly ABOVE landmark summits."""
     curve_data = bpy.data.curves.new(name=f"FlightArc_{idx}", type="CURVE")
     curve_data.dimensions = "3D"
-    curve_data.bevel_depth = 0.28
-    curve_data.bevel_resolution = 4
-    curve_data.resolution_u = 32
+    curve_data.bevel_depth = 0.16
+    curve_data.bevel_resolution = 5
+    curve_data.resolution_u = 40
     spline = curve_data.splines.new("BEZIER")
     spline.bezier_points.add(2)
     mid = (p1 + p2) * 0.5 + Vector((0.0, 0.0, arc_height))
-    for bp, coord in zip(spline.bezier_points, [p1 + Vector((0.0, 0.0, 12.0)), mid, p2 + Vector((0.0, 0.0, 12.0))]):
+    for bp, coord in zip(spline.bezier_points, [p1, mid, p2]):
         bp.co = coord
         bp.handle_left_type = "AUTO"
         bp.handle_right_type = "AUTO"
