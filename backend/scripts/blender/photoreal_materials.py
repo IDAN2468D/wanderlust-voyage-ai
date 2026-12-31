@@ -28,35 +28,51 @@ CITY_PALETTES: dict[str, dict[str, tuple[float, float, float, float]]] = {
 
 
 def fetch_satellite_image(
-    lat: float | None, lon: float | None, radius_m: float = 580.0
+    lat: float | None, lon: float | None, radius_m: float = 1640.0, size: int = 2048
 ) -> bpy.types.Image | None:
-    """Download & cache a 1024x1024 aerial satellite image (ESRI World Imagery)."""
+    """Download & cache a high-res aerial satellite image (ESRI World Imagery) with 1024px fallback."""
     if lat is None or lon is None:
         return None
     SAT_CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    cache_file = SAT_CACHE_DIR / f"sat_{lat:.4f}_{lon:.4f}.jpg"
-    if not cache_file.is_file() or cache_file.stat().st_size < 4096:
-        dlat = radius_m / 110540.0
-        dlon = radius_m / max(15000.0, 111320.0 * math.cos(math.radians(lat)))
-        bbox = f"{lon - dlon:.6f},{lat - dlat:.6f},{lon + dlon:.6f},{lat + dlat:.6f}"
-        custom_tpl = os.getenv("SATELLITE_EXPORT_URL", "").strip()
-        host = "server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export"
+    dlat = radius_m / 110540.0
+    dlon = radius_m / max(15000.0, 111320.0 * math.cos(math.radians(lat)))
+    bbox = f"{lon - dlon:.6f},{lat - dlat:.6f},{lon + dlon:.6f},{lat + dlat:.6f}"
+    custom_tpl = os.getenv("SATELLITE_EXPORT_URL", "").strip()
+    host = "server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export"
+
+    # Try requested resolution first, then fast 1024px fallback so satellite projection never drops out
+    sizes_to_try = [size] if size <= 1024 else [size, 1024]
+    chosen_file: Path | None = None
+    for req_size in sizes_to_try:
+        cache_file = SAT_CACHE_DIR / f"sat_{lat:.4f}_{lon:.4f}_{int(radius_m)}_{req_size}.jpg"
+        if cache_file.is_file() and cache_file.stat().st_size >= 4096:
+            chosen_file = cache_file
+            break
         url = (
             custom_tpl.format(bbox=bbox, lat=lat, lon=lon)
             if custom_tpl
-            else f"{_PROTO}{host}?bbox={bbox}&bboxSR=4326&size=1024,1024&imageSR=4326&format=jpg&f=image"
+            else f"{_PROTO}{host}?bbox={bbox}&bboxSR=4326&size={req_size},{req_size}&imageSR=4326&format=jpg&f=image"
         )
+        req_timeout = 18 if req_size >= 2048 else 12
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "WanderlustBlenderTour/1.0"})
-            with urllib.request.urlopen(req, timeout=8) as resp:
+            req = urllib.request.Request(url, headers={"User-Agent": "WanderlustBlenderTour/2.0"})
+            with urllib.request.urlopen(req, timeout=req_timeout) as resp:
                 data = resp.read()
-            if len(data) > 4096:
+            if len(data) >= 4096:
                 cache_file.write_bytes(data)
+                chosen_file = cache_file
+                break
         except (OSError, ValueError):
-            return None
-    if cache_file.is_file():
+            continue
+
+    if chosen_file is None:
+        legacy_file = SAT_CACHE_DIR / f"sat_{lat:.4f}_{lon:.4f}.jpg"
+        if legacy_file.is_file() and legacy_file.stat().st_size >= 4096:
+            chosen_file = legacy_file
+
+    if chosen_file is not None and chosen_file.is_file():
         try:
-            img = bpy.data.images.load(str(cache_file), check_existing=True)
+            img = bpy.data.images.load(str(chosen_file), check_existing=True)
             img.pack()
             return img
         except (OSError, RuntimeError, ValueError):
@@ -103,7 +119,7 @@ def make_pbr_mat(
     col_out = mix_col.outputs[2]
     if use_ao:
         ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
-        ao.samples = 8
+        ao.samples = 4
         ao.inputs["Distance"].default_value = 2.8
         ao_mul = nt.nodes.new("ShaderNodeMix")
         ao_mul.data_type = "RGBA"
@@ -256,7 +272,7 @@ def _build_facade_material(
     nt.links.new(noise.outputs["Fac"], wall_var.inputs[7])
 
     ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
-    ao.samples = 8
+    ao.samples = 4
     ao.inputs["Distance"].default_value = 3.6
     ao_mul = nt.nodes.new("ShaderNodeMix")
     ao_mul.data_type = "RGBA"
