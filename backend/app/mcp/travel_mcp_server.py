@@ -597,34 +597,121 @@ async def generate_blender_city_tour_video(
 
 
 @mcp.tool()
-def optimize_multi_city_open_jaw_route(
-    cities: list[str],
-    start_date: str = "15/06/2027",
-    total_days: int = 9,
-    origin_iata: str = "TLV",
-    travelers: int = 2,
-    checked_bags: int = 1,
-    currency: str = "ILS",
-    prefer_rail: bool = True,
+def calculate_duty_free_vat_refund(
+    trip_id: str,
+    receipts: list[dict[str, Any]],
+    travelers_count: int = 1,
 ) -> str:
-    """Agent #47: 2-opt multi-city sequencing, Open-Jaw vs round-trip math, and Rail-vs-Flight comparison."""
+    """MCP #32 (Agent #52): Estimate VAT refunds (top-20 countries) and Israeli Customs $200/person status."""
     import json
 
-    from app.tools.multi_city_route_tools import (
-        optimize_multi_city_open_jaw_route as _optimize_route,
-    )
+    from app.api.vat_tracker_schemas import ShoppingReceiptItem, VatTrackerRequest
+    from app.tools.duty_free_vat_tools import calculate_vat_and_customs
 
-    resp = _optimize_route({
-        "origin_iata": origin_iata,
-        "cities": cities,
-        "start_date": start_date,
-        "total_days": total_days,
-        "travelers": travelers,
-        "checked_bags": checked_bags,
-        "currency": currency if currency in ("ILS", "USD", "EUR") else "ILS",
-        "prefer_rail": prefer_rail,
-    })
+    items = [ShoppingReceiptItem.model_validate(r) for r in receipts]
+    req = VatTrackerRequest(trip_id=trip_id, travelers_count=travelers_count, receipts=items)
+    resp = calculate_vat_and_customs(req, allow_live_fx=False)
     return json.dumps(resp.model_dump(), ensure_ascii=False)
+
+
+@mcp.tool()
+def analyze_street_transit_product_photo(
+    image_base64: str,
+    category_hint: str = "general_sign",
+    city_hint: str | None = None,
+    mime_type: str | None = None,
+) -> str:
+    """MCP #24 (Agent #49): Decode transit kiosks, ZTL signs, kosher/allergen & OTC labels in RAM (<=5MB)."""
+    import base64
+    import json
+    from app.tools.street_vision_lens_tools import analyze_street_lens_image
+
+    raw = image_base64.split(",", 1)[1] if image_base64.startswith("data:") and "," in image_base64 else image_base64
+    data = base64.b64decode(raw, validate=True)
+    res = analyze_street_lens_image(
+        image_bytes=data,
+        declared_mime=mime_type,
+        category_hint=category_hint,
+        city_hint=city_hint,
+    )
+    return json.dumps(res.model_dump(), ensure_ascii=False)
+
+
+@mcp.tool()
+def generate_travel_phrasebook(
+    destination: str,
+    categories: Optional[list[str]] = None,
+    language: str = "he",
+) -> str:
+    """Agent #37: Generate a destination-aware travel phrasebook with Hebrew phonetics and BCP-47 TTS locales."""
+    import json
+
+    from app.tools.voice_concierge_tools import build_phrasebook_response
+
+    result = build_phrasebook_response(
+        destination=destination,
+        categories=categories,
+        language=language if language in ("he", "en") else "he",
+    )
+    return json.dumps(result, ensure_ascii=False)
+
+
+@mcp.tool()
+def build_offline_survival_pack(
+    destination: str,
+    start_date: Optional[str] = None,
+    duration_days: int = 5,
+    hotel_name: Optional[str] = None,
+    hotel_address: Optional[str] = None,
+    hotel_confirmation_code: Optional[str] = None,
+    flight_number: Optional[str] = None,
+    flight_confirmation_code: Optional[str] = None,
+    airport_code: Optional[str] = None,
+    language: str = "he",
+) -> str:
+    """Agent #39: Compile a SHA-256 checksummed, PII-free OfflineSurvivalPack with local-script Taxi Cards."""
+    import json
+
+    from app.tools.offline_vault_tools import build_offline_survival_pack as _build_pack
+
+    pack = _build_pack({
+        "destination": destination,
+        "start_date": start_date,
+        "duration_days": duration_days,
+        "hotel_name": hotel_name,
+        "hotel_address": hotel_address,
+        "hotel_confirmation_code": hotel_confirmation_code,
+        "flight_number": flight_number,
+        "flight_confirmation_code": flight_confirmation_code,
+        "airport_code": airport_code,
+        "language": language if language in ("he", "en") else "he",
+    })
+    return json.dumps(pack.model_dump(), ensure_ascii=False)
+
+
+@mcp.tool()
+def optimize_airport_layover_and_lounges(
+    airport_code: str,
+    layover_hours: float = 3.0,
+    card_programs: list[str] | None = None,
+    arrival_time_hhmm: str = "10:00",
+    currency: str = "ILS",
+    language: str = "he",
+) -> str:
+    """MCP #24 (Agent #38): Match credit-card lounge tiers and compute GO/STAY layover safety."""
+    import json
+    from app.api.layover_schemas import LayoverOptimizeRequest
+    from app.tools.layover_lounge_tools import optimize_layover_and_lounges
+
+    req = LayoverOptimizeRequest(
+        airport_code=airport_code,
+        layover_hours=layover_hours,
+        card_programs=card_programs or ["amex_platinum", "priority_pass"],
+        arrival_time_hhmm=arrival_time_hhmm,
+        currency=currency if currency in ("ILS", "USD", "EUR") else "ILS",
+        language=language if language in ("he", "en") else "he",
+    )
+    return json.dumps(optimize_layover_and_lounges(req).model_dump(), ensure_ascii=False)
 
 
 if __name__ == "__main__":

@@ -15,6 +15,7 @@ from app.bot.handlers.swarm_v2_handlers import (
     handle_radar_command, handle_shabbat_command, handle_sniper_command,
     handle_swarm_v2_callback, handle_swarm_v2_location, handle_swarm_v2_media, is_guide_mode_active,
 )
+from app.bot.handlers.vat_tracker_handler import handle_add_vat_callback, handle_vat_command
 from app.bot.hitl_callbacks import create_telegram_hitl_card, handle_session_callback, handle_watch_command, resolve_hitl_callback
 from app.bot.live_translator_handler import (
     handle_phrasebook_command, handle_translate_command, handle_voice_callback, handle_voice_mode_command,
@@ -22,7 +23,8 @@ from app.bot.live_translator_handler import (
 from app.bot.location_concierge_handler import handle_location_update
 from app.bot.media_handler import contains_reel_url, handle_photo_update, handle_reel_url_update, handle_voice_update
 from app.bot.sos_briefing_handler import handle_morning_command, handle_sos_command
-from app.bot.handlers.multi_city_handler import handle_multicity_command
+from app.bot.handlers.street_lens_handler import handle_lens_command
+from app.bot.layover_handler import handle_lounge_command
 from app.bot.tour_video_handler import handle_tourvideo_command
 from app.bot.query_parser import (
     build_package_inline_keyboard, handle_visa_command, parse_vacation_query,
@@ -95,6 +97,8 @@ class TelegramVacationBotService:
             return await handle_voice_callback(self.client, cb_id, chat_id, data)
         if data.startswith(("sn_", "gd_", "cl_", "sh_", "dy_", "rd_")):
             return await handle_swarm_v2_callback(self.client, cb_id, chat_id, data)
+        if data.startswith("add_vat:"):
+            return await handle_add_vat_callback(self.client, cb_id, chat_id, data)
         if data.startswith("email:"):
             pid = data.split(":", 1)[1].strip()
             pkg = self._get_package_by_id(pid)
@@ -173,10 +177,14 @@ class TelegramVacationBotService:
                 "/diary": handle_diary_command, "/radar": handle_radar_command,
             }
             return await dispatch[cmd](self.client, chat_id, arg)
+        if cmd == "/lens":
+            return await handle_lens_command(self.client, chat_id, arg)
+        if cmd == "/lounge":
+            return await handle_lounge_command(self.client, chat_id, arg)
         if cmd == "/tourvideo":
             return await handle_tourvideo_command(self.client, chat_id, arg)
-        if cmd == "/multicity":
-            return await handle_multicity_command(self.client, chat_id, arg)
+        if cmd == "/vat":
+            return await handle_vat_command(self.client, chat_id, arg)
         if cmd == "/plan" or is_swarm_planning_intent(text):
             return await run_swarm_for_telegram(self.client, chat_id, text)
 
