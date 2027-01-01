@@ -31,6 +31,7 @@ from app.bot.media_handler import contains_reel_url, handle_photo_update, handle
 from app.bot.sos_briefing_handler import handle_morning_command, handle_sos_command
 from app.bot.handlers.multi_city_handler import handle_multicity_command
 from app.bot.handlers.street_lens_handler import handle_lens_command
+from app.bot.handlers.baggage_handler import handle_baggage_command
 from app.bot.layover_handler import handle_lounge_command
 from app.bot.tour_video_handler import handle_tourvideo_command
 from app.bot.hotel_twin_handler import handle_hoteltwin_command
@@ -193,6 +194,8 @@ class TelegramVacationBotService:
             return await handle_autoswap_command(self.client, chat_id, arg)
         if cmd == "/lens":
             return await handle_lens_command(self.client, chat_id, arg)
+        if cmd == "/baggage":
+            return await handle_baggage_command(self.client, chat_id, arg)
         if cmd == "/lounge":
             return await handle_lounge_command(self.client, chat_id, arg)
         if cmd == "/tourvideo":

@@ -162,9 +162,9 @@ def test_fastapi_routes_and_sse_contract():
 def test_mcp_tool_and_agents_registry():
     tree = ast.parse((BACKEND_DIR / "app" / "mcp" / "travel_mcp_server.py").read_text(encoding="utf-8"))
     tools = [n.name for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and any(isinstance(d, ast.Call) and ast.unparse(d.func) == "mcp.tool" for d in n.decorator_list)]
-    assert len(tools) == 36 and "generate_hotel_3d_neighborhood_twin" in tools
+    assert len(tools) == 37 and "generate_hotel_3d_neighborhood_twin" in tools
     agents = json.loads((REPO_ROOT / ".agents" / "agents.json").read_text(encoding="utf-8"))["agents"]
-    assert len(agents) == 50 and any(a["name"] == "hotel-3d-twin-specialist" for a in agents)
+    assert len(agents) == 51 and any(a["name"] == "hotel-3d-twin-specialist" for a in agents)
 
 
 def test_telegram_hoteltwin_command():

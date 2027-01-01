@@ -86,6 +86,10 @@ const OfflineVaultDrawer = dynamic(
   { ssr: false }
 );
 import { LayoverLoungeCard } from "@/components/track-h/LayoverLoungeCard";
+const BaggageAuditorCard = dynamic(
+  () => import("@/components/track-h/BaggageAuditorCard").then((m) => m.BaggageAuditorCard),
+  { ssr: false }
+);
 import { BentoTripOverview } from "@/components/ui-v5/BentoTripOverview";
 import TripDayRail from "@/components/ui-v6/TripDayRail";
 
@@ -2676,6 +2680,8 @@ export const TripResultView: React.FC<TripResultViewProps> = ({
               initialLayoverHours={3.0}
               travelDate={startDateFormatted}
             />
+            {/* Airline Baggage Tetris & Carry-On Vision Auditor (Agent #54) */}
+            <BaggageAuditorCard initialDate={startDateFormatted} />
 
             {/* Meta-Critic Audit Card */}
             {criticAudit && (
