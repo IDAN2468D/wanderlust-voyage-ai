@@ -265,6 +265,14 @@
       "skills": [
         "blender-city-tour-video"
       ]
+    },
+    {
+      "name": "multi-city-route-specialist",
+      "description": "Computes 2-opt multi-city ordering, Open-Jaw vs. Round-Trip flight savings, and door-to-door High-Speed Rail vs. Internal Flight scoring with baggage fees and deterministic offline corridor fallback (multi_city_route_agent, Agent #47).",
+      "tool_module": "backend.app.tools.multi_city_route_tools",
+      "skills": [
+        "multi-city-open-jaw-optimizer"
+      ]
     }
   ]
 }

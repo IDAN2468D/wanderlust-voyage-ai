@@ -58,6 +58,7 @@ import { getApiBaseUrl } from "@/utils/apiConfig";
 import { BookingPaymentModal } from "@/components/BookingPaymentModal";
 import { VisaComplianceCard } from "@/components/track-h/VisaComplianceCard";
 import { BlenderCityTourCard } from "@/components/track-h/BlenderCityTourCard";
+import { MultiCityRouteCard } from "@/components/track-h/MultiCityRouteCard";
 import { BentoTripOverview } from "@/components/ui-v5/BentoTripOverview";
 import TripDayRail from "@/components/ui-v6/TripDayRail";
 
@@ -982,6 +983,14 @@ export const TripResultView: React.FC<TripResultViewProps> = ({
               tripId={sessionId}
               destination={destination}
               stops={tourVideoStops}
+            />
+
+            {/* Multi-City Open-Jaw & Rail-vs-Flight Optimizer (Agent #47) */}
+            <MultiCityRouteCard
+              initialCities={destination.includes(",") ? destination.split(",").map((c) => c.trim()) : undefined}
+              startDate={startDateFormatted}
+              totalDays={durationDays}
+              travelers={travelers || 2}
             />
 
             {/* Structured Daily Schedule Accordion */}

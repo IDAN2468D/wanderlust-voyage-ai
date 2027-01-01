@@ -596,5 +596,36 @@ async def generate_blender_city_tour_video(
     return json.dumps(result, ensure_ascii=False)
 
 
+@mcp.tool()
+def optimize_multi_city_open_jaw_route(
+    cities: list[str],
+    start_date: str = "15/06/2027",
+    total_days: int = 9,
+    origin_iata: str = "TLV",
+    travelers: int = 2,
+    checked_bags: int = 1,
+    currency: str = "ILS",
+    prefer_rail: bool = True,
+) -> str:
+    """Agent #47: 2-opt multi-city sequencing, Open-Jaw vs round-trip math, and Rail-vs-Flight comparison."""
+    import json
+
+    from app.tools.multi_city_route_tools import (
+        optimize_multi_city_open_jaw_route as _optimize_route,
+    )
+
+    resp = _optimize_route({
+        "origin_iata": origin_iata,
+        "cities": cities,
+        "start_date": start_date,
+        "total_days": total_days,
+        "travelers": travelers,
+        "checked_bags": checked_bags,
+        "currency": currency if currency in ("ILS", "USD", "EUR") else "ILS",
+        "prefer_rail": prefer_rail,
+    })
+    return json.dumps(resp.model_dump(), ensure_ascii=False)
+
+
 if __name__ == "__main__":
     mcp.run()

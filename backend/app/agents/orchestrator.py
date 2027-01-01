@@ -1275,6 +1275,25 @@ async def stream_multi_agent_execution(
             "summary": f"תוכנית סיור 3D מוכנה ({_tour_plan.get('total_frames', 0)} פריימים, profile={_tour_plan.get('profile', 'preview')}).",
         })
 
+    # Stage 15.11: Multi-City Open-Jaw & Rail-vs-Flight Optimizer (Agent #47)
+    _mc_cities = [c.strip() for c in str(destination).split(",") if c.strip()]
+    if len(_mc_cities) >= 2:
+        _mc_start = format_israeli_date(start_date)
+        _mc_res = multi_city_route_agent(
+            cities=_mc_cities[:5],
+            start_date=_mc_start if "/" in _mc_start else "15/06/2027",
+            total_days=max(3, min(30, duration_days)),
+        )
+        yield format_sse("step", {
+            "agent": "multi_city_route_agent",
+            "stage": "MULTI_CITY_ROUTE",
+            "status": "done",
+            "cities": _mc_res.get("ordered_cities", []),
+            "savings_ils": _mc_res.get("savings_ils", 0),
+            "title": "[STAGE: MULTI_CITY_ROUTE] אופטימיזציית Open-Jaw ורכבת מול טיסה",
+            "message": f"סדר מומלץ: {' → '.join(_mc_res.get('ordered_cities', []))} (חיסכון ₪{_mc_res.get('savings_ils', 0):,.0f}).",
+        })
+
     # Stage 16: Final Synthesis & Markdown Stream
     yield format_sse("step", {
         "agent": "travel_orchestrator",
@@ -1668,6 +1687,31 @@ def blender_tour_agent(
         lighting=lighting,
     )
     return plan.model_dump()
+
+
+def multi_city_route_agent(
+    cities: List[str],
+    origin_iata: str = "TLV",
+    start_date: str = "15/06/2027",
+    total_days: int = 9,
+    travelers: int = 2,
+    checked_bags: int = 1,
+    currency: str = "ILS",
+    prefer_rail: bool = True,
+) -> Dict[str, Any]:
+    """Agent #47 thin hook: optimize multi-city sequence, open-jaw savings & rail vs flight."""
+    from app.tools.multi_city_route_tools import optimize_multi_city_open_jaw_route
+
+    return optimize_multi_city_open_jaw_route({
+        "origin_iata": origin_iata,
+        "cities": cities,
+        "start_date": start_date,
+        "total_days": total_days,
+        "travelers": travelers,
+        "checked_bags": checked_bags,
+        "currency": currency,
+        "prefer_rail": prefer_rail,
+    }).model_dump()
 
 
 # Global instances for export
