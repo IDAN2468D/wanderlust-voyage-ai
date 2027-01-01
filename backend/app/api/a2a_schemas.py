@@ -135,6 +135,10 @@ class A2ATaskRequest(BaseModel):
     start_date: Optional[str] = Field(default=None, description="Trip start date (DD/MM/YYYY).")
     end_date: Optional[str] = Field(default=None, description="Trip end date (DD/MM/YYYY).")
     currency: CurrencyCode = Field(default="ILS")
+    traveler_dna: Optional[Dict[str, Any]] = Field(
+        default=None,
+        description="Optional verified zero-PII Portable Traveler DNA passport context.",
+    )
     metadata: Dict[str, Any] = Field(default_factory=dict)
 
     @field_validator("start_date", "end_date")

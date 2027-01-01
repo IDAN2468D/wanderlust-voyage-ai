@@ -872,5 +872,41 @@ def balance_family_accessibility_trip(
     )
     return json.dumps(balance_family_accessibility(req).model_dump(), ensure_ascii=False)
 
+@mcp.tool()
+def export_portable_traveler_dna(
+    pace_score: int = 60,
+    luxury_score: int = 55,
+    culinary_score: int = 70,
+    quiet_sleep_priority: int = 75,
+    max_daily_walk_km: float = 8.0,
+    kosher_level: str = "none",
+    shabbat_observant: bool = False,
+    preferred_currency: str = "ILS",
+    allergies_tags: Optional[list[str]] = None,
+) -> str:
+    """MCP #35 (Agent #55): Export a zero-PII, HMAC-SHA256 signed JSON-LD Traveler DNA passport."""
+    import json
+    from app.api.traveler_dna_schemas import TravelerDnaInput
+    from app.tools.traveler_dna_tools import (
+        export_portable_traveler_dna as _export_dna,
+        to_jsonld_passport,
+    )
+
+    safe_kosher = kosher_level if kosher_level in ("none", "kosher_style", "strict_glatt") else "none"
+    safe_currency = preferred_currency if preferred_currency in ("ILS", "USD", "EUR") else "ILS"
+    req = TravelerDnaInput(
+        pace_score=pace_score,
+        luxury_score=luxury_score,
+        culinary_score=culinary_score,
+        quiet_sleep_priority=quiet_sleep_priority,
+        max_daily_walk_km=max_daily_walk_km,
+        kosher_level=safe_kosher,  # type: ignore[arg-type]
+        shabbat_observant=shabbat_observant,
+        preferred_currency=safe_currency,  # type: ignore[arg-type]
+        allergies_tags=allergies_tags or [],
+    )
+    passport = _export_dna(req)
+    return json.dumps(to_jsonld_passport(passport), ensure_ascii=False)
+
 if __name__ == "__main__":
     mcp.run()
