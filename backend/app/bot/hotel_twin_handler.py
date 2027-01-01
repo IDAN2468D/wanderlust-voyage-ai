@@ -88,7 +88,7 @@ async def handle_hoteltwin_command(
     video_sent = False
     if analysis.job_id and analysis.render_status in ("queued", "rendering", "completed"):
         job = None
-        for _ in range(60):
+        for _ in range(150):
             job = await get_hotel_twin_job(analysis.job_id)
             if job is None or job.render_status in ("completed", "webgl_fallback"):
                 break
@@ -102,7 +102,7 @@ async def handle_hoteltwin_command(
                     caption = ("🎥 תאום 3D למלון — סרטון CPU בענן (לא Blender)" if job.render_engine == "cpu_fallback"
                                else "🎥 תאום 3D למלון — Blender GPU")
                     res = await client.send_video(cid, data, filename=f"hotel_twin_{analysis.job_id}.mp4",
-                                                  caption=caption, duration=3)
+                                                  caption=caption, duration=6)
                     video_sent = bool(res.get("ok")) if isinstance(res, dict) else False
                     analysis.render_status = "completed"
     return {
