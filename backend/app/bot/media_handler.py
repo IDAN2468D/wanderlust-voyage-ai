@@ -12,6 +12,7 @@ from typing import Any, Awaitable, Callable, Dict, List, Optional
 
 from app.bot.handlers.vat_tracker_handler import build_receipt_vat_markup
 from app.bot.live_translator_handler import handle_translator_voice_note
+from app.bot.handlers.street_lens_handler import handle_lens_photo, is_lens_caption
 from app.bot.reel_media_handler import contains_reel_url, handle_reel_url_update  # noqa: F401
 from app.bot.subscriber_store import get_voice_prefs
 from app.bot.voice_tts_engine import synthesize_speech_ogg
@@ -112,6 +113,9 @@ async def handle_photo_update(client: Any, msg: Dict[str, Any], search_engine: A
     file_info = await client.get_file(file_id)
     file_path = str((file_info.get("result") or {}).get("file_path") or f"sim/{file_id}.jpg")
     image_bytes = await client.download_file_bytes(file_path)
+
+    if is_lens_caption(caption):
+        return await handle_lens_photo(client, chat_id, image_bytes, caption=caption, file_id=file_id)
 
     scan_mode = _detect_scan_mode(caption)
     if scan_mode:

@@ -1,0 +1,20 @@
+{
+  "name": "Wanderlust Voyage AI — Offline Trip Vault",
+  "short_name": "Wanderlust",
+  "description": "כספת טיולים אופליין עם כרטיסי מונית בשפה מקומית, מספרי חירום ומסלול ללא צורך באינטרנט.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "dir": "rtl",
+  "lang": "he",
+  "background_color": "#FAF8F5",
+  "theme_color": "#0B0F17",
+  "icons": [
+    {
+      "src": "/vault-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
