@@ -28,9 +28,11 @@ BLENDER_BIN = os.getenv("BLENDER_BIN_PATH", DEFAULT_BLENDER)
 WORKER_SECRET = os.getenv("BLENDER_WORKER_SECRET", "")
 SCRIPT_DIR = Path(__file__).resolve().parent
 RENDER_SCRIPT = SCRIPT_DIR / "render_city_tour.py"
+HOTEL_TWIN_SCRIPT = SCRIPT_DIR / "render_hotel_twin.py"
 DATA_DIR = SCRIPT_DIR.parent.parent / "data" / "tour_videos"
 CACHE_TTL_SEC = 7 * 24 * 3600
 RENDER_TIMEOUT_SEC = 900
+HOTEL_TWIN_TIMEOUT_SEC = 180
 FRAME_RE = re.compile(r"(?:Video append frame |Fra:)(\d+)")
 
 app = FastAPI(title="Wanderlust Blender 5.3 GPU Worker", version="1.0.0")
@@ -41,6 +43,10 @@ _jobs: dict[str, dict[str, Any]] = {}
 class WorkerRenderRequest(BaseModel):
     plan: dict[str, Any] = Field(..., description="Validated TourVideoPlan JSON")
     geo: dict[str, Any] = Field(default_factory=dict, description="City geometry JSON")
+
+
+class WorkerHotelTwinRequest(BaseModel):
+    scene: dict[str, Any] = Field(..., description="Validated HotelTwinSceneJSON (Zero-RCE)")
 
 
 def _verify_secret(x_worker_secret: str | None) -> None:
@@ -175,6 +181,64 @@ async def enqueue_render(
     }
     asyncio.create_task(_run_blender_job(job_id, req.plan, req.geo, cached_mp4))
     return _jobs[job_id]
+
+
+@app.post("/render-hotel-twin")
+async def enqueue_hotel_twin(
+    req: WorkerHotelTwinRequest,
+    x_worker_secret: str | None = Header(default=None),
+) -> dict[str, Any]:
+    _verify_secret(x_worker_secret)
+    if req.scene.get("schema_version") != "1.0":
+        raise HTTPException(status_code=400, detail="Invalid HotelTwinSceneJSON schema_version")
+    if not Path(BLENDER_BIN).exists() or not HOTEL_TWIN_SCRIPT.exists():
+        raise HTTPException(status_code=503, detail="Hotel twin Blender renderer unavailable")
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    job_id = uuid.uuid4().hex[:12]
+    mp4 = DATA_DIR / f"hotel_twin_{job_id}.mp4"
+    _jobs[job_id] = {"job_id": job_id, "status": "queued", "progress_pct": 0, "cached": False, "file": str(mp4)}
+
+    async def _run_twin() -> None:
+        scene_file = DATA_DIR / f"{job_id}_scene.json"
+        scene_file.write_text(json.dumps(req.scene, ensure_ascii=True), encoding="utf-8")
+        threads = max(2, (os.cpu_count() or 8) // 2)
+        flags = getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0) | getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        cmd = [
+            BLENDER_BIN, "--background", "--factory-startup", "--python-exit-code", "1",
+            "--threads", str(threads), "--python", str(HOTEL_TWIN_SCRIPT),
+            "--", "--scene", str(scene_file), "--out", str(mp4),
+        ]
+        async with _render_sem:
+            _jobs[job_id]["status"] = "rendering"
+            proc = await asyncio.create_subprocess_exec(
+                *cmd, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT, creationflags=flags
+            )
+            try:
+                async def _read() -> None:
+                    assert proc.stdout is not None
+                    async for raw in proc.stdout:
+                        m = FRAME_RE.search(raw.decode("utf-8", errors="ignore"))
+                        if m:
+                            _jobs[job_id]["progress_pct"] = min(99, int(int(m.group(1)) * 100 / 144))
+
+                await asyncio.wait_for(_read(), timeout=HOTEL_TWIN_TIMEOUT_SEC)
+                rc = await proc.wait()
+                if rc != 0 or not mp4.exists():
+                    mp4.unlink(missing_ok=True)
+                    _jobs[job_id].update({"status": "failed", "error": f"Blender exited with {rc}"})
+                else:
+                    _jobs[job_id].update({"status": "completed", "progress_pct": 100, "file": str(mp4)})
+            except TimeoutError:
+                proc.kill()
+                await proc.wait()
+                mp4.unlink(missing_ok=True)
+                _jobs[job_id].update({"status": "failed", "error": "Hotel twin render timed out"})
+            finally:
+                scene_file.unlink(missing_ok=True)
+                _cleanup_old_cache()
+
+    asyncio.create_task(_run_twin())
+    return {k: v for k, v in _jobs[job_id].items() if k != "file"}
 
 
 @app.get("/jobs/{job_id}")
