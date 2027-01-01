@@ -1029,6 +1029,7 @@ export const TripResultView: React.FC<TripResultViewProps> = ({
               startDate={startDateFormatted}
               totalDays={durationDays}
               travelers={travelers || 2}
+            />
             {/* Live Voice Concierge & Spatial Audio Phrasebook (Agent #37) */}
             <VoiceConciergeOrb
               destination={destination}
