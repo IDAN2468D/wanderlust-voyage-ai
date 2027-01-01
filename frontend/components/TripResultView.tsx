@@ -57,7 +57,13 @@ import { useAuth } from "@/context/AuthContext";
 import { getApiBaseUrl } from "@/utils/apiConfig";
 import { BookingPaymentModal } from "@/components/BookingPaymentModal";
 import { VisaComplianceCard } from "@/components/track-h/VisaComplianceCard";
+import dynamic from "next/dynamic";
 import { BlenderCityTourCard } from "@/components/track-h/BlenderCityTourCard";
+
+const DisruptionSwapBanner = dynamic(
+  () => import("@/components/track-h/DisruptionSwapBanner").then((m) => m.DisruptionSwapBanner),
+  { ssr: false }
+);
 import { BentoTripOverview } from "@/components/ui-v5/BentoTripOverview";
 import TripDayRail from "@/components/ui-v6/TripDayRail";
 
@@ -982,6 +988,15 @@ export const TripResultView: React.FC<TripResultViewProps> = ({
               tripId={sessionId}
               destination={destination}
               stops={tourVideoStops}
+            />
+
+            {/* Proactive Rain/Heat/Strike HITL Auto-Swapper (Agent #51) */}
+            <DisruptionSwapBanner
+              tripId={sessionId || "default_trip"}
+              city={destination}
+              targetDate={startDateFormatted && /^\d{2}\/\d{2}\/\d{4}$/.test(startDateFormatted) ? startDateFormatted : "15/10/2027"}
+              plannedActivity={structuredDays?.[0]?.morning?.activity || `סיור בוקר פתוח ב${destination}`}
+              shabbatObservant={Boolean(travelerMemory?.shabbat_observant)}
             />
 
             {/* Structured Daily Schedule Accordion */}

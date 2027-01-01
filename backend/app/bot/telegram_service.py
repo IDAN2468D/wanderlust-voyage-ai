@@ -10,6 +10,7 @@ from typing import Any, Dict, List, Optional
 from app.bot.calendar_bridge import handle_calendar_callback, handle_calendar_command
 from app.bot.document_handler import handle_document_update
 from app.bot.group_poll_handler import handle_poll_command, handle_split_command
+from app.bot.handlers.disruption_swap_handler import handle_autoswap_command, handle_swap_callback
 from app.bot.handlers.swarm_v2_handlers import (
     get_session_mode, handle_claim_command, handle_diary_command, handle_guide_command,
     handle_radar_command, handle_shabbat_command, handle_sniper_command,
@@ -92,6 +93,8 @@ class TelegramVacationBotService:
             return await handle_calendar_callback(self.client, cb_id, chat_id, data, self._get_package_by_id)
         if data.startswith(("voice_play:", "tr_swap:", "tr_off")):
             return await handle_voice_callback(self.client, cb_id, chat_id, data)
+        if data.startswith(("sw_ok:", "sw_no:")):
+            return await handle_swap_callback(self.client, cb_id, chat_id, data)
         if data.startswith(("sn_", "gd_", "cl_", "sh_", "dy_", "rd_")):
             return await handle_swarm_v2_callback(self.client, cb_id, chat_id, data)
         if data.startswith("email:"):
@@ -172,6 +175,8 @@ class TelegramVacationBotService:
                 "/diary": handle_diary_command, "/radar": handle_radar_command,
             }
             return await dispatch[cmd](self.client, chat_id, arg)
+        if cmd == "/autoswap":
+            return await handle_autoswap_command(self.client, chat_id, arg)
         if cmd == "/tourvideo":
             return await handle_tourvideo_command(self.client, chat_id, arg)
         if cmd == "/plan" or is_swarm_planning_intent(text):

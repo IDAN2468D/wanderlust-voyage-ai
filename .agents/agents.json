@@ -265,6 +265,14 @@
       "skills": [
         "blender-city-tour-video"
       ]
+    },
+    {
+      "name": "disruption-auto-swapper-specialist",
+      "description": "Proactively monitors active trips for heavy rain, extreme heat, and transit strikes, drafting Shabbat- and budget-safe indoor replacement proposals gated by mandatory HITL confirmation with double-tap idempotency (disruption_auto_swapper_agent, Agent #51).",
+      "tool_module": "backend.app.tools.disruption_swap_tools",
+      "skills": [
+        "live-disruption-auto-swapper"
+      ]
     }
   ]
 }
