@@ -35,6 +35,7 @@ from app.api.trip_studio_routes import router as trip_studio_router
 from app.api.family_balancer_routes import router as family_balancer_router
 from app.api.traveler_dna_routes import router as traveler_dna_router
 from app.api.fine_print_routes import router as fine_print_router
+from app.api.baggage_auditor_routes import router as baggage_auditor_router
 from app.tools.acp_gateway_tools import get_acp_manifest
 
 # Configure structured logging
@@ -140,6 +141,7 @@ app.include_router(trip_studio_router, prefix="/api")
 app.include_router(family_balancer_router, prefix="/api")
 app.include_router(traveler_dna_router, prefix="/api")
 app.include_router(fine_print_router, prefix="/api")
+app.include_router(baggage_auditor_router, prefix="/api")
 
 
 if __name__ == "__main__":
