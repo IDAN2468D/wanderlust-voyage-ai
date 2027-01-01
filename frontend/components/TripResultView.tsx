@@ -58,8 +58,13 @@ import { getApiBaseUrl } from "@/utils/apiConfig";
 import { BookingPaymentModal } from "@/components/BookingPaymentModal";
 import dynamic from "next/dynamic";
 import { VisaComplianceCard } from "@/components/track-h/VisaComplianceCard";
+import dynamic from "next/dynamic";
 import { BlenderCityTourCard } from "@/components/track-h/BlenderCityTourCard";
 
+const VoiceConciergeOrb = dynamic(
+  () => import("@/components/track-h/VoiceConciergeOrb").then((m) => m.VoiceConciergeOrb),
+  { ssr: false }
+);
 const OfflineVaultDrawer = dynamic(
   () => import("@/components/track-h/OfflineVaultDrawer").then((m) => m.OfflineVaultDrawer),
   { ssr: false }
@@ -1000,6 +1005,13 @@ export const TripResultView: React.FC<TripResultViewProps> = ({
               tripId={sessionId}
               destination={destination}
               stops={tourVideoStops}
+            />
+
+            {/* Live Voice Concierge & Spatial Audio Phrasebook (Agent #37) */}
+            <VoiceConciergeOrb
+              destination={destination}
+              currency={currencyConfig.code === "EUR" ? "EUR" : currencyConfig.code === "USD" ? "USD" : "ILS"}
+              sessionId={sessionId}
             />
 
             {/* Structured Daily Schedule Accordion */}
