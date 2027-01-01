@@ -51,6 +51,10 @@ async def lifespan(app: FastAPI):
     logger.info(f"Target Gemini Model: {settings.GEMINI_MODEL}")
     init_db()
     logger.info(f"Active database backend: {get_active_db_backend()}")
+    # Point Telegram at this deployment (no-op without token/public URL).
+    from app.bot.webhook_setup import ensure_telegram_webhook
+
+    await ensure_telegram_webhook()
     yield
     logger.info("Shutting down AI Multi-Agent Travel Planner...")
 

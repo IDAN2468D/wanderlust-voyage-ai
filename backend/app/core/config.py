@@ -74,6 +74,10 @@ class Settings(BaseSettings):
         default="",
         description="Shared secret token for X-Telegram-Bot-Api-Secret-Token webhook verification",
     )
+    TELEGRAM_WEBHOOK_URL: str = Field(
+        default="",
+        description="Public https base or full webhook URL for setWebhook; falls back to RENDER_EXTERNAL_URL",
+    )
     TELEGRAM_DEFAULT_CHAT_ID: str = Field(
         default="",
         description="Optional default Telegram chat_id for broadcast or smoke-test alerts",

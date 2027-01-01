@@ -112,6 +112,19 @@ class TelegramBotClient:
             }}
         return await self._post("getMe", {})
 
+    async def set_webhook(
+        self, url: str, secret_token: Optional[str] = None
+    ) -> Dict[str, Any]:
+        """Register the Bot API webhook (drops pending updates from polling)."""
+        payload: Dict[str, Any] = {"url": url, "drop_pending_updates": True}
+        if secret_token:
+            payload["secret_token"] = secret_token
+        if not self.is_configured:
+            record = {"url": url, "secret_configured": bool(secret_token)}
+            self.simulated_actions.append({"method": "setWebhook", **record})
+            return {"ok": True, "mode": "simulated", "result": True}
+        return await self._post("setWebhook", payload)
+
     async def send_message(
         self, chat_id: str | int, text: str, reply_markup: Optional[Dict[str, Any]] = None, parse_mode: str = "HTML"
     ) -> Dict[str, Any]:
