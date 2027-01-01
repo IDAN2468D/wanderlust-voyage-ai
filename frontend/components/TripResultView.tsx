@@ -58,6 +58,7 @@ import { getApiBaseUrl } from "@/utils/apiConfig";
 import { BookingPaymentModal } from "@/components/BookingPaymentModal";
 import { VisaComplianceCard } from "@/components/track-h/VisaComplianceCard";
 import { BlenderCityTourCard } from "@/components/track-h/BlenderCityTourCard";
+import { HotelTwinCard } from "@/components/track-h/HotelTwinCard";
 import { BentoTripOverview } from "@/components/ui-v5/BentoTripOverview";
 import TripDayRail from "@/components/ui-v6/TripDayRail";
 
@@ -983,6 +984,15 @@ export const TripResultView: React.FC<TripResultViewProps> = ({
               destination={destination}
               stops={tourVideoStops}
             />
+
+            {/* Hotel 3D Sun, Noise & Walkability Digital Twin (Agent #48) */}
+            {selectedHotel && (
+              <HotelTwinCard
+                hotelName={selectedHotel.name}
+                city={destination}
+                checkInDate={startDateFormatted}
+              />
+            )}
 
             {/* Structured Daily Schedule Accordion */}
             <div className="space-y-4">

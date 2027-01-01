@@ -596,5 +596,32 @@ async def generate_blender_city_tour_video(
     return json.dumps(result, ensure_ascii=False)
 
 
+@mcp.tool()
+async def generate_hotel_3d_neighborhood_twin(
+    hotel_name: str,
+    city: str,
+    check_in_date: str,
+    lat: Optional[float] = None,
+    lon: Optional[float] = None,
+    render_mode: str = "auto_gpu",
+) -> str:
+    """MCP #28 (Agent #48): Analyze hotel sun, nightlife noise & DEM slope with Zero-RCE 3D twin."""
+    import json
+
+    from app.api.hotel_twin_schemas import HotelTwinRequest
+    from app.services.hotel_twin_service import create_hotel_twin
+
+    req = HotelTwinRequest(
+        hotel_name=hotel_name,
+        city=city,
+        check_in_date=check_in_date,
+        lat=lat,
+        lon=lon,
+        render_mode=render_mode if render_mode in ("auto_gpu", "webgl_only") else "auto_gpu",
+    )
+    result = await create_hotel_twin(req)
+    return json.dumps(result.model_dump(), ensure_ascii=False)
+
+
 if __name__ == "__main__":
     mcp.run()

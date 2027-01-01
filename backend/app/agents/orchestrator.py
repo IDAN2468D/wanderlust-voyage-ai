@@ -1275,6 +1275,17 @@ async def stream_multi_agent_execution(
             "summary": f"תוכנית סיור 3D מוכנה ({_tour_plan.get('total_frames', 0)} פריימים, profile={_tour_plan.get('profile', 'preview')}).",
         })
 
+    # Stage 15.11: Hotel 3D Sun, Noise & Walkability Twin (Agent #48)
+    _hotel_twin_keywords = ("hotel twin", "noise", "sunlight", "sun shadow", "walkability", "תאום מלון", "שקט", "שמש", "שיפוע")
+    if any(kw in str(item).lower() for item in (interests or []) for kw in _hotel_twin_keywords):
+        yield format_sse("step", {
+            "agent": "hotel_3d_twin_agent",
+            "stage": "HOTEL_3D_TWIN",
+            "status": "running",
+            "title": "[STAGE: HOTEL_3D_TWIN] תאום 3D לשמש, רעש ונגישות המלון",
+            "message": f"מנתח זוויות שמש, רעש חיי לילה ושיפועים עבור המלון ב-{destination}...",
+        })
+
     # Stage 16: Final Synthesis & Markdown Stream
     yield format_sse("step", {
         "agent": "travel_orchestrator",
@@ -1668,6 +1679,29 @@ def blender_tour_agent(
         lighting=lighting,
     )
     return plan.model_dump()
+
+
+async def hotel_3d_twin_agent(
+    hotel_name: str,
+    city: str,
+    check_in_date: str,
+    lat: Optional[float] = None,
+    lon: Optional[float] = None,
+    render_mode: str = "auto_gpu",
+) -> Dict[str, Any]:
+    """Agent #48 thin hook: analyze hotel sun, noise & walkability with WebGL fallback."""
+    from app.api.hotel_twin_schemas import HotelTwinRequest
+    from app.services.hotel_twin_service import create_hotel_twin
+
+    req = HotelTwinRequest(
+        hotel_name=hotel_name,
+        city=city,
+        check_in_date=check_in_date,
+        lat=lat,
+        lon=lon,
+        render_mode=render_mode if render_mode in ("auto_gpu", "webgl_only") else "auto_gpu",
+    )
+    return (await create_hotel_twin(req)).model_dump()
 
 
 # Global instances for export

@@ -265,6 +265,14 @@
       "skills": [
         "blender-city-tour-video"
       ]
+    },
+    {
+      "name": "hotel-3d-twin-specialist",
+      "description": "Analyzes hotel sunlight orientation, OSM nightlife noise index, and DEM walking slope grades with Zero-RCE Blender 5.3 RTX 5060 turntable rendering and automatic Three.js WebGL fallback (hotel_3d_twin_agent, Agent #48).",
+      "tool_module": "backend.app.tools.hotel_twin_tools",
+      "skills": [
+        "blender-city-tour-video"
+      ]
     }
   ]
 }
