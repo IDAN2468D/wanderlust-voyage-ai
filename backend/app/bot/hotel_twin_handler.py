@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import html
 import re
 from datetime import datetime, timedelta
@@ -9,7 +10,7 @@ from typing import Any
 
 from app.api.hotel_twin_schemas import HotelTwinRequest
 from app.bot.telegram_client import TelegramBotClient
-from app.services.hotel_twin_service import create_hotel_twin
+from app.services.hotel_twin_service import create_hotel_twin, get_hotel_twin_job, stream_hotel_twin_video
 
 _DATE_RE = re.compile(r"\b(\d{2}/\d{2}/\d{4})\b")
 _RISK_LABELS_HE = {
@@ -67,11 +68,14 @@ async def handle_hoteltwin_command(
         f"• {html.escape(a.name)}: {a.distance_m}מ׳ (~{a.walk_minutes} דק׳, עלייה {a.elevation_gain_m}מ׳)"
         for a in analysis.anchors[:3]
     ]
-    mode_note = (
-        "🎥 רינדור MP4 בתור ב-GPU Worker (Blender 5.3)"
-        if analysis.render_status in ("queued", "rendering")
-        else ("🎥 סרטון 3D מוכן לצפייה" if analysis.render_status == "completed" else "🌐 תצוגת WebGL אינטראקטיבית זמינה באפליקציה (GPU Worker אופליין)")
-    )
+    engine = getattr(analysis, "render_engine", "webgl")
+    if analysis.render_status in ("queued", "rendering"):
+        mode_note = ("🎥 מרנדר סרטון 3D בענן (CPU) ושולח כאן…" if engine == "cpu_fallback"
+                     else "🎥 רינדור MP4 בתור ב-GPU Worker (Blender 5.3)")
+    elif analysis.render_status == "completed":
+        mode_note = "🎥 סרטון 3D מוכן לצפייה"
+    else:
+        mode_note = "🌐 תצוגת WebGL אינטראקטיבית זמינה באפליקציה"
     msg = (
         f"🏨 <b>תאום 3D למלון — {html.escape(analysis.hotel_name)}</b> ({html.escape(analysis.city)})\n"
         f"📅 צ׳ק-אין: <code>{html.escape(req.check_in_date)}</code>\n\n"
@@ -81,6 +85,26 @@ async def handle_hoteltwin_command(
         f"📍 <b>עוגנים קרובים:</b>\n" + "\n".join(anchor_lines) + f"\n\n{mode_note}"
     )
     await client.send_message(cid, msg)
+    video_sent = False
+    if analysis.job_id and analysis.render_status in ("queued", "rendering", "completed"):
+        job = None
+        for _ in range(60):
+            job = await get_hotel_twin_job(analysis.job_id)
+            if job is None or job.render_status in ("completed", "webgl_fallback"):
+                break
+            await asyncio.sleep(1.0)
+        if job is not None and job.render_status == "completed" and hasattr(client, "send_video"):
+            resp = await stream_hotel_twin_video(analysis.job_id)
+            if resp is not None:
+                chunks = [c async for c in resp.body_iterator]
+                data = b"".join(c if isinstance(c, bytes) else c.encode() for c in chunks)
+                if data:
+                    caption = ("🎥 תאום 3D למלון — סרטון CPU בענן (לא Blender)" if job.render_engine == "cpu_fallback"
+                               else "🎥 תאום 3D למלון — Blender GPU")
+                    res = await client.send_video(cid, data, filename=f"hotel_twin_{analysis.job_id}.mp4",
+                                                  caption=caption, duration=3)
+                    video_sent = bool(res.get("ok")) if isinstance(res, dict) else False
+                    analysis.render_status = "completed"
     return {
         "status": "ok",
         "action": "hoteltwin",
@@ -89,4 +113,6 @@ async def handle_hoteltwin_command(
         "fallback_used": analysis.fallback_used,
         "quietness_score": analysis.quietness_score,
         "walkability_score": analysis.walkability_score,
+        "video_sent": video_sent,
+        "render_engine": getattr(analysis, "render_engine", "webgl"),
     }

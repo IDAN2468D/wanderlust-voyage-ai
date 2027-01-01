@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const NoiseRiskLevelSchema = z.enum(["QUIET", "MODERATE", "HIGH_NIGHTLIFE"]);
 export const RenderModeSchema = z.enum(["auto_gpu", "webgl_only"]);
+export const RenderEngineSchema = z.enum(["blender_gpu", "cpu_fallback", "webgl"]);
 export const RenderStatusSchema = z.enum(["queued", "rendering", "completed", "webgl_fallback"]);
 export const AnchorCategorySchema = z.enum(["metro", "chabad_kosher", "landmark", "nightlife"]);
 
@@ -53,6 +54,7 @@ export const HotelTwinAnalysisSchema = z.object({
   render_status: RenderStatusSchema,
   video_url: z.string().nullable().optional(),
   fallback_used: z.boolean().default(false),
+  render_engine: RenderEngineSchema.default("webgl"),
   job_id: z.string().nullable().optional(),
   check_in_date: z.string().nullable().optional(),
   solar_keyframes: z.array(SolarKeyframeSchema).default([]),
@@ -66,6 +68,7 @@ export const HotelTwinJobResponseSchema = z.object({
   video_url: z.string().nullable().optional(),
   error: z.string().nullable().optional(),
   fallback_used: z.boolean().default(false),
+  render_engine: RenderEngineSchema.default("webgl"),
 });
 
 export type NoiseRiskLevel = z.infer<typeof NoiseRiskLevelSchema>;

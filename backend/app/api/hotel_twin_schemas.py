@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 NoiseRiskLevel = Literal["QUIET", "MODERATE", "HIGH_NIGHTLIFE"]
 RenderMode = Literal["auto_gpu", "webgl_only"]
 RenderStatus = Literal["queued", "rendering", "completed", "webgl_fallback"]
+RenderEngine = Literal["blender_gpu", "cpu_fallback", "webgl"]
 AnchorCategory = Literal["metro", "chabad_kosher", "landmark", "nightlife"]
 
 _DDMMYYYY_RE = re.compile(r"^\d{2}/\d{2}/\d{4}$")
@@ -161,6 +162,7 @@ class HotelTwinAnalysis(BaseModel):
     render_status: RenderStatus
     video_url: Optional[str] = None
     fallback_used: bool = False
+    render_engine: RenderEngine = "webgl"
     job_id: Optional[str] = None
     check_in_date: Optional[str] = None
     solar_keyframes: list[SolarKeyframe] = Field(default_factory=list)
@@ -177,3 +179,4 @@ class HotelTwinJobResponse(BaseModel):
     video_url: Optional[str] = None
     error: Optional[str] = None
     fallback_used: bool = False
+    render_engine: RenderEngine = "webgl"
