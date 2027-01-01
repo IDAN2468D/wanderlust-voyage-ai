@@ -70,6 +70,7 @@ const CircadianPacerTimeline = dynamic(
   { ssr: false }
 );
 import { MultiCityRouteCard } from "@/components/track-h/MultiCityRouteCard";
+import { FamilyBalancerCard } from "@/components/track-h/FamilyBalancerCard";
 import { DutyFreeVatTrackerCard } from "@/components/track-h/DutyFreeVatTrackerCard";
 const StreetVisionLensModal = dynamic(
   () => import("@/components/track-h/StreetVisionLensModal").then((m) => m.StreetVisionLensModal),
@@ -1060,6 +1061,11 @@ export const TripResultView: React.FC<TripResultViewProps> = ({
               startDate={startDateFormatted}
               totalDays={durationDays}
               travelers={travelers || 2}
+            />
+            {/* Family, Stroller & Multi-Generational Accessibility Balancer (Agent #56) */}
+            <FamilyBalancerCard
+              initialCity={destination}
+              initialActivities={structuredDays?.map((d) => d?.morning?.activity).filter((a): a is string => Boolean(a)).slice(0, 6)}
             />
             {/* Live Voice Concierge & Spatial Audio Phrasebook (Agent #37) */}
             <VoiceConciergeOrb
