@@ -37,6 +37,7 @@ from app.api.traveler_dna_routes import router as traveler_dna_router
 from app.api.fine_print_routes import router as fine_print_router
 from app.api.baggage_auditor_routes import router as baggage_auditor_router
 from app.api.bleisure_routes import router as bleisure_router
+from app.api.aircraft_seat_routes import router as aircraft_seat_router
 from app.tools.acp_gateway_tools import get_acp_manifest
 
 # Configure structured logging
@@ -144,6 +145,7 @@ app.include_router(traveler_dna_router, prefix="/api")
 app.include_router(fine_print_router, prefix="/api")
 app.include_router(baggage_auditor_router, prefix="/api")
 app.include_router(bleisure_router, prefix="/api")
+app.include_router(aircraft_seat_router, prefix="/api")
 
 
 if __name__ == "__main__":

@@ -49,6 +49,7 @@ HELP_TEXT_HE = (
     "• <code>/bleisure [שם טיול]</code> — פיצול הוצאות עבודה מול פנאי, תקרות אש״ל/מלון ודוח CSV\n"
     "• <code>/jetlag Tokyo 10/04/2027</code> — תוכנית הסתגלות לג׳ט-לג + קובץ <code>.ics</code>\n"
     "• <code>/family Athens toddler senior stroller</code> — איזון הליכה, מנוחה ונגישות עגלות למשפחה\n"
+    "• <code>/seats LY001 legroom</code> — מדריך מושבים חכם לפי דגם מטוס, צד שמש ו-Wi-Fi\n"
     "• <code>/hoteltwin Hotel Eden, Rome 15/07/2027</code> — תאום 3D למלון: שמש, רעש ונגישות רגלית\n"
     "• <code>/dna [בוטיק שקט שומר שבת]</code> — ייצוא דרכון Traveler DNA חתום (ללא PII) לשיתוף A2A\n"
     "• <code>/deals</code> — 3 הדילים החמים ביותר כרגע\n"

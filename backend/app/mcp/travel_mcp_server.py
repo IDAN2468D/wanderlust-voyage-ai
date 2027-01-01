@@ -982,5 +982,27 @@ def split_bleisure_corporate_expenses(
     )
     return json.dumps(evaluate_bleisure_split(req).model_dump(), ensure_ascii=False)
 
+@mcp.tool()
+def recommend_aircraft_seats(
+    aircraft_or_flight: str,
+    priority: str = "quiet_sleep",
+    direction: str = "westbound_europe_us",
+    travel_date: Optional[str] = None,
+) -> str:
+    """MCP #38 (Agent #58): Recommend best/avoid seat zones, sun side, and Wi-Fi/power for TLV fleet."""
+    import json
+    from app.api.aircraft_seat_schemas import SeatAdvisorRequest
+    from app.tools.aircraft_seat_tools import recommend_aircraft_seats as _recommend_seats
+
+    valid_priorities = ("legroom", "quiet_sleep", "window_view", "couple_two_seater", "fast_exit")
+    valid_directions = ("westbound_europe_us", "eastbound_asia", "short_haul")
+    req = SeatAdvisorRequest(
+        aircraft_or_flight=aircraft_or_flight,
+        priority=priority if priority in valid_priorities else "quiet_sleep",
+        direction=direction if direction in valid_directions else "westbound_europe_us",
+        travel_date=travel_date,
+    )
+    return json.dumps(_recommend_seats(req).model_dump(), ensure_ascii=False)
+
 if __name__ == "__main__":
     mcp.run()
