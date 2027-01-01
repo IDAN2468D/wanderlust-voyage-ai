@@ -131,6 +131,12 @@ async def telegram_webhook_endpoint(
             _seen_update_ids.clear()
             _seen_update_ids.add(update_id)
 
+    # Only long-running commands go to background; fast commands stay
+    # synchronous so their result/side effects are immediate.
+    text = str((payload.get("message") or {}).get("text") or "")
+    if not text.strip().lower().startswith("/hoteltwin"):
+        return await telegram_bot_service.handle_update(payload)
+
     async def _run() -> None:
         try:
             await telegram_bot_service.handle_update(payload)
