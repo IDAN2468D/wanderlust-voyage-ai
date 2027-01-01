@@ -849,5 +849,28 @@ def recalculate_drag_drop_itinerary(
     return json.dumps(_recalc_studio(req).model_dump(mode="json"), ensure_ascii=False)
 
 
+@mcp.tool()
+def balance_family_accessibility_trip(
+    city: str,
+    age_groups: list[str],
+    planned_activities: list[str],
+    needs_stroller_or_step_free: bool = False,
+    trip_date: Optional[str] = None,
+) -> str:
+    """MCP #36 (Agent #56): Balance mixed-age walking caps, nap windows, and step-free flags."""
+    import json
+
+    from app.api.family_balancer_schemas import FamilyBalanceRequest
+    from app.tools.family_accessibility_tools import balance_family_accessibility
+
+    req = FamilyBalanceRequest(
+        city=city,
+        age_groups=age_groups,  # type: ignore[arg-type]
+        needs_stroller_or_step_free=needs_stroller_or_step_free,
+        planned_activities=planned_activities,
+        trip_date=trip_date,
+    )
+    return json.dumps(balance_family_accessibility(req).model_dump(), ensure_ascii=False)
+
 if __name__ == "__main__":
     mcp.run()
