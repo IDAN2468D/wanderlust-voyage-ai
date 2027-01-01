@@ -20,7 +20,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 from app.api.hotel_twin_schemas import HotelTwinSceneJSON
 
-WIDTH, HEIGHT, FPS, FRAMES = 1280, 720, 24, 144  # 720p, 6 seconds
+WIDTH, HEIGHT, FPS, FRAMES = 1280, 720, 15, 90  # 720p, 6 seconds (fewer frames: free-tier CPU)
 _RISK_COLORS = {"QUIET": (46, 204, 113), "MODERATE": (241, 196, 15), "HIGH_NIGHTLIFE": (231, 76, 60)}
 _SCALE = 1.45  # world units -> pixels (isometric)
 
@@ -243,9 +243,10 @@ def _frame(scene: HotelTwinSceneJSON, buildings: list[dict], idx: int) -> Image.
     return img
 
 
-def render_cpu_mp4(scene: HotelTwinSceneJSON) -> bytes:
+def render_cpu_mp4(scene: HotelTwinSceneJSON, progress_cb=None) -> bytes:
     """Render the realistic orbital scene to MP4 bytes.
 
+    ``progress_cb(pct)`` is called as frames complete (20..95).
     Raises RuntimeError if ffmpeg is missing or encoding fails.
     """
     ffmpeg = shutil.which("ffmpeg")
@@ -257,13 +258,15 @@ def render_cpu_mp4(scene: HotelTwinSceneJSON) -> bytes:
         proc = subprocess.Popen(
             [ffmpeg, "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{WIDTH}x{HEIGHT}",
              "-r", str(FPS), "-i", "-", "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p",
-             "-preset", "veryfast", "-crf", "23", "-movflags", "+faststart", str(out)],
+             "-preset", "ultrafast", "-crf", "24", "-threads", "1", "-movflags", "+faststart", str(out)],
             stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         )
         try:
             assert proc.stdin is not None
             for i in range(FRAMES):
                 proc.stdin.write(_frame(scene, buildings, i).tobytes())
+                if progress_cb is not None and (i % 6 == 0 or i == FRAMES - 1):
+                    progress_cb(20 + int(75 * (i + 1) / FRAMES))
             proc.stdin.close()
             proc.wait(timeout=180)
         except Exception:

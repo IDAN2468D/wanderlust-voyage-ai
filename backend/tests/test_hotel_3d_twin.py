@@ -189,7 +189,8 @@ def test_telegram_hoteltwin_command():
         res = asyncio.run(mod.handle_hoteltwin_command(FakeClient(), "12345", "Hotel Eden, Rome 15/07/2027", live_network=False))
     assert res["status"] == "ok" and res["render_status"] == "completed" and res["video_sent"] is True
     assert res["render_engine"] == "cpu_fallback" and len(videos) == 1
-    assert len(sent) == 1 and "Hotel Eden" in sent[0][1] and "15/07/2027" in sent[0][1]
+    assert len(sent) == 2 and "יוצר תאום 3D" in sent[0][1]  # immediate ack, then report
+    assert "Hotel Eden" in sent[1][1] and "15/07/2027" in sent[1][1]
 
 
 def test_cpu_render_produces_real_mp4():
@@ -201,3 +202,31 @@ def test_cpu_render_produces_real_mp4():
     assert (WIDTH, HEIGHT) == (1280, 720) and FRAMES / FPS == 6  # 720p, 6 seconds
     data = render_cpu_mp4(HotelTwinSceneJSON(**_sample_scene()))
     assert len(data) > 100_000 and b"ftyp" in data[:16]
+
+
+def test_cpu_job_cache_single_flight():
+    """Same hotel+date reuses one render (site + Telegram share the job)."""
+    from unittest.mock import MagicMock
+    from app.api.hotel_twin_schemas import HotelTwinRequest
+    from app.services import hotel_twin_service as svc
+
+    async def _run():
+        req = HotelTwinRequest(hotel_name="Cache Hotel", city="Rome",
+                               check_in_date="01/08/2027", render_mode="auto_gpu")
+        render = MagicMock(return_value=b"\x00\x00\x00\x18ftypmp42fake")
+        with patch.object(svc, "render_cpu_mp4", render), \
+             patch.object(svc, "probe_worker_online", new=AsyncMock(return_value=False)):
+            a1 = await svc.create_hotel_twin(req, live_network=False)
+            a2 = await svc.create_hotel_twin(req, live_network=False)
+            assert a1.job_id and a1.job_id == a2.job_id  # single-flight
+            for _ in range(50):
+                job = await svc.get_hotel_twin_job(a1.job_id)
+                if job and job.render_status == "completed":
+                    break
+                await asyncio.sleep(0.05)
+            assert job.render_status == "completed" and job.progress_pct == 100
+            a3 = await svc.create_hotel_twin(req, live_network=False)
+            assert a3.job_id == a1.job_id and a3.render_status == "completed"  # cache hit
+        assert render.call_count == 1
+
+    asyncio.run(_run())

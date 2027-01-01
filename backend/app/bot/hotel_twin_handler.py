@@ -62,6 +62,8 @@ async def handle_hoteltwin_command(
         )
         return {"status": "invalid_args", "action": "hoteltwin", "chat_id": cid}
 
+    # Immediate ack: never leave the user in silence while analysis/render runs.
+    await client.send_message(cid, "⏳ יוצר תאום 3D למלון… הסרטון יישלח כאן כשיהיה מוכן (עד כשתי דקות).")
     analysis = await create_hotel_twin(req, live_network=live_network)
     risk_txt = _RISK_LABELS_HE.get(analysis.noise_risk_level, analysis.noise_risk_level)
     anchor_lines = [
@@ -88,7 +90,7 @@ async def handle_hoteltwin_command(
     video_sent = False
     if analysis.job_id and analysis.render_status in ("queued", "rendering", "completed"):
         job = None
-        for _ in range(150):
+        for _ in range(240):
             job = await get_hotel_twin_job(analysis.job_id)
             if job is None or job.render_status in ("completed", "webgl_fallback"):
                 break
@@ -105,6 +107,10 @@ async def handle_hoteltwin_command(
                                                   caption=caption, duration=6)
                     video_sent = bool(res.get("ok")) if isinstance(res, dict) else False
                     analysis.render_status = "completed"
+        if not video_sent:
+            await client.send_message(
+                cid, "⚠️ הסרטון עדיין מתרנדר או נכשל הפעם — נסו שוב בעוד רגע, "
+                     "או צפו בתאום ה־3D באתר: https://wanderlust-frontend-rvw9.onrender.com/demo")
     return {
         "status": "ok",
         "action": "hoteltwin",

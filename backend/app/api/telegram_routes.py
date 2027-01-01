@@ -2,7 +2,9 @@
 FastAPI Router for Sprint 12-13 — Telegram-to-Swarm Concierge, Multimodal & HITL (Agent #33).
 Mounted under `/api` in `app.main` -> `/api/telegram/*`.
 """
+import asyncio
 import hmac
+import logging
 from typing import Any, Dict, Literal, Optional, Union
 
 from fastapi import APIRouter, Body, Header, HTTPException, status
@@ -11,7 +13,12 @@ from pydantic import BaseModel, Field, field_validator
 from app.bot import telegram_bot_service
 from app.core.config import settings
 
+logger = logging.getLogger("telegram_routes")
 router = APIRouter(prefix="/telegram", tags=["Telegram Vacation Bot"])
+# Long handlers (e.g. /hoteltwin render) must not hold the webhook open:
+# Telegram times out and RETRIES the update, spawning duplicate work.
+_seen_update_ids: set[int] = set()
+_background_tasks: set[asyncio.Task] = set()
 telegram_router = router
 
 
@@ -115,7 +122,31 @@ async def telegram_webhook_endpoint(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Invalid Telegram webhook secret token.",
             )
-    return await telegram_bot_service.handle_update(payload)
+    update_id = payload.get("update_id")
+    if isinstance(update_id, int):
+        if update_id in _seen_update_ids:
+            return {"ok": True, "duplicate": True}
+        _seen_update_ids.add(update_id)
+        if len(_seen_update_ids) > 500:
+            _seen_update_ids.clear()
+            _seen_update_ids.add(update_id)
+
+    # Only long-running commands go to background; fast commands stay
+    # synchronous so their result/side effects are immediate.
+    text = str((payload.get("message") or {}).get("text") or "")
+    if not text.strip().lower().startswith("/hoteltwin"):
+        return await telegram_bot_service.handle_update(payload)
+
+    async def _run() -> None:
+        try:
+            await telegram_bot_service.handle_update(payload)
+        except Exception:  # noqa: BLE001 - background: log, never crash webhook
+            logger.exception("telegram update handling failed")
+
+    task = asyncio.create_task(_run())
+    _background_tasks.add(task)
+    task.add_done_callback(_background_tasks.discard)
+    return {"ok": True}
 
 
 @router.post("/send-vacation", status_code=status.HTTP_200_OK)
