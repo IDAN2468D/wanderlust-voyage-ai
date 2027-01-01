@@ -265,6 +265,14 @@
       "skills": [
         "blender-city-tour-video"
       ]
+    },
+    {
+      "name": "street-vision-lens-specialist",
+      "description": "RAM-only (<=5MB, magic-byte checked) visual decoder for foreign transit ticket kiosks, parking/ZTL signs, supermarket kosher/allergen ingredients, and OTC pharmacy labels with mandatory Hebrew disclaimers (street_vision_lens_agent, Agent #49).",
+      "tool_module": "backend.app.tools.street_vision_lens_tools",
+      "skills": [
+        "street-transit-vision-lens"
+      ]
     }
   ]
 }

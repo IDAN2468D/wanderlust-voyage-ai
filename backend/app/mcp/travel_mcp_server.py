@@ -596,5 +596,28 @@ async def generate_blender_city_tour_video(
     return json.dumps(result, ensure_ascii=False)
 
 
+@mcp.tool()
+def analyze_street_transit_product_photo(
+    image_base64: str,
+    category_hint: str = "general_sign",
+    city_hint: str | None = None,
+    mime_type: str | None = None,
+) -> str:
+    """MCP #24 (Agent #49): Decode transit kiosks, ZTL signs, kosher/allergen & OTC labels in RAM (<=5MB)."""
+    import base64
+    import json
+    from app.tools.street_vision_lens_tools import analyze_street_lens_image
+
+    raw = image_base64.split(",", 1)[1] if image_base64.startswith("data:") and "," in image_base64 else image_base64
+    data = base64.b64decode(raw, validate=True)
+    res = analyze_street_lens_image(
+        image_bytes=data,
+        declared_mime=mime_type,
+        category_hint=category_hint,
+        city_hint=city_hint,
+    )
+    return json.dumps(res.model_dump(), ensure_ascii=False)
+
+
 if __name__ == "__main__":
     mcp.run()

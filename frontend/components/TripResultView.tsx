@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import dynamic from "next/dynamic";
 import {
   Plane,
   Calendar,
@@ -58,6 +59,10 @@ import { getApiBaseUrl } from "@/utils/apiConfig";
 import { BookingPaymentModal } from "@/components/BookingPaymentModal";
 import { VisaComplianceCard } from "@/components/track-h/VisaComplianceCard";
 import { BlenderCityTourCard } from "@/components/track-h/BlenderCityTourCard";
+const StreetVisionLensModal = dynamic(
+  () => import("@/components/track-h/StreetVisionLensModal").then((m) => m.StreetVisionLensModal),
+  { ssr: false }
+);
 import { BentoTripOverview } from "@/components/ui-v5/BentoTripOverview";
 import TripDayRail from "@/components/ui-v6/TripDayRail";
 
@@ -228,6 +233,7 @@ export const TripResultView: React.FC<TripResultViewProps> = ({
   const [copied, setCopied] = useState(false);
   const [copiedBriefingIndex, setCopiedBriefingIndex] = useState<number | null>(null);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+  const [isLensModalOpen, setIsLensModalOpen] = useState(false);
   const [isStickyDockDismissed, setIsStickyDockDismissed] = useState(false);
   const [openDays, setOpenDays] = useState<Record<number, boolean>>({ 1: true, 2: true });
   const [activeDay, setActiveDay] = useState<number | null>(1);
@@ -977,6 +983,16 @@ export const TripResultView: React.FC<TripResultViewProps> = ({
             )}
 
             {/* On-Demand Blender 3D City Tour Video (Agent #40) */}
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setIsLensModalOpen(true)}
+                className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-elevated hover:bg-brand-soft border border-hairline-strong text-xs font-semibold text-ink transition"
+              >
+                📷 עדשת רחוב AR (כרטיסים / ZTL / תרופות)
+              </button>
+            </div>
+            <StreetVisionLensModal isOpen={isLensModalOpen} onClose={() => setIsLensModalOpen(false)} />
             <BlenderCityTourCard
               tripTitle={`חופשת החלומות ב${destination}`}
               tripId={sessionId}

@@ -1256,6 +1256,16 @@ async def stream_multi_agent_execution(
     })
     await asyncio.sleep(0.1)
 
+    # Stage 15.95: Street Sign, Transit Machine & Product AR Vision Lens (Agent #49)
+    yield format_sse("step", {
+        "agent": "street_vision_lens_agent",
+        "stage": "STREET_VISION_LENS",
+        "status": "running",
+        "title": "[STAGE: STREET_VISION_LENS] עדשת רחוב, מכונות כרטיסים ותרופות (RAM-only)",
+        "message": "מוכן לפענוח שלטי ZTL, קיוסקי מטרו, תוויות סופר ותרופות OTC בזיכרון בלבד (עד 5MB)...",
+    })
+    await asyncio.sleep(0.08)
+
     # Stage 15.10: Blender 3D City Tour Video (Agent #40 — explicit requests only)
     _video_keywords = ("video tour", "3d tour", "city tour video", "blender", "סרטון", "וידאו", "סיור תלת")
     if include_tour_video or any(
@@ -1648,6 +1658,21 @@ def receipt_menu_vision_agent(
         language=language,
         mime_type=mime_type,
     )
+
+
+def street_vision_lens_agent(
+    image_bytes: bytes,
+    category_hint: Optional[str] = None,
+    city_hint: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Agent #49 thin hook: decode street sign/transit/product image bytes in RAM."""
+    from app.tools.street_vision_lens_tools import analyze_street_lens_image
+
+    return analyze_street_lens_image(
+        image_bytes=image_bytes,
+        category_hint=category_hint,
+        city_hint=city_hint,
+    ).model_dump()
 
 
 def blender_tour_agent(
