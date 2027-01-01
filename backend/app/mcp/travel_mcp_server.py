@@ -597,6 +597,25 @@ async def generate_blender_city_tour_video(
 
 
 @mcp.tool()
+def generate_travel_phrasebook(
+    destination: str,
+    categories: Optional[list[str]] = None,
+    language: str = "he",
+) -> str:
+    """Agent #37: Generate a destination-aware travel phrasebook with Hebrew phonetics and BCP-47 TTS locales."""
+    import json
+
+    from app.tools.voice_concierge_tools import build_phrasebook_response
+
+    result = build_phrasebook_response(
+        destination=destination,
+        categories=categories,
+        language=language if language in ("he", "en") else "he",
+    )
+    return json.dumps(result, ensure_ascii=False)
+
+
+@mcp.tool()
 def build_offline_survival_pack(
     destination: str,
     start_date: Optional[str] = None,

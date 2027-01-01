@@ -1256,6 +1256,24 @@ async def stream_multi_agent_execution(
     })
     await asyncio.sleep(0.1)
 
+    # Stage 15.95: Live Voice Concierge & Spatial Audio Phrasebook (Agent #37)
+    yield format_sse("step", {
+        "agent": "voice_concierge_agent",
+        "stage": "VOICE_CONCIERGE",
+        "status": "running",
+        "title": "[STAGE: VOICE_CONCIERGE] קונסיירז' קולי חי ושיחון פונטי",
+        "message": f"מכין שיחון פונטי בעברית ותמיכה קולית חיה עבור {destination}...",
+    })
+    try:
+        _vc_pb = voice_concierge_agent(destination=destination, categories=["taxi", "allergy_kosher"])
+        _vc_count = len(_vc_pb.get("cards", []))
+    except Exception:
+        _vc_count = 0
+    yield format_sse("tool_call", {
+        "agent": "voice_concierge_agent",
+        "tool": "generate_travel_phrasebook",
+        "summary": f"שיחון קולי מוכן ({_vc_count} כרטיסי דיבור עם תעתיק עברי ו-BCP-47 TTS).",
+    })
     # Stage 15.95: Smart Layover & Airport Lounge Navigator (Agent #38)
     yield format_sse("step", {
         "agent": "layover_lounge_agent",
@@ -1722,6 +1740,19 @@ def blender_tour_agent(
     return plan.model_dump()
 
 
+def voice_concierge_agent(
+    destination: str,
+    categories: Optional[List[str]] = None,
+    language: str = "he",
+) -> Dict[str, Any]:
+    """Agent #37 thin hook: build bilingual travel phrasebook with Hebrew phonetics."""
+    from app.tools.voice_concierge_tools import build_phrasebook_response
+
+    return build_phrasebook_response(
+        destination=destination,
+        categories=categories,
+        language=language,
+    )
 def offline_vault_agent(
     destination: str,
     start_date: Optional[str] = None,

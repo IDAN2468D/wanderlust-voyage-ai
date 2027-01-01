@@ -267,6 +267,14 @@
       ]
     },
     {
+      "name": "voice-concierge-specialist",
+      "description": "Provides real-time browser voice concierge SSE streaming, spatial Web Audio cues, and destination-aware bilingual travel phrasebooks with Hebrew phonetics and BCP-47 TTS locales (voice_concierge_agent, Agent #37).",
+      "tool_module": "backend.app.tools.voice_concierge_tools",
+      "skills": [
+        "live-voice-concierge"
+      ]
+    },
+    {
       "name": "offline-vault-specialist",
       "description": "Packages trips into SHA-256 checksummed, PII-free OfflineSurvivalPack bundles (<= 256 KB) with Local-Script Taxi Cards, emergency/embassy contacts, and currency cheat sheets synced to PWA IndexedDB (offline_vault_agent, Agent #39).",
       "tool_module": "backend.app.tools.offline_vault_tools",

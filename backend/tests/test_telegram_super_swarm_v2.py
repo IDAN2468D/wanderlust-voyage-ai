@@ -624,8 +624,8 @@ def test_mcp_tools_21_to_26_registered():
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
         and any(isinstance(d, ast.Call) and ast.unparse(d.func) == "mcp.tool" for d in node.decorator_list)
     ]
-    # 17 pre-existing tools + 6 swarm_v2 tools + 1 offline_vault tool = 24
-    assert len(tools) == 25
+    # 17 pre-existing tools (incl. generate_blender_city_tour_video) + 6 swarm v2 + generate_travel_phrasebook (Agent #37)
+    assert len(tools) == 26
     expected_new = [
         "create_price_sniper_watch",
         "trigger_gps_audio_guide",
@@ -634,14 +634,14 @@ def test_mcp_tools_21_to_26_registered():
         "compile_trip_memory_diary",
         "analyze_tourist_price_radar",
     ]
-    assert tools[-10] == "scan_menu_or_receipt_image"
-    assert tools[-9] == "create_price_sniper_watch"
-    assert tools[-8] == "trigger_gps_audio_guide"
-    assert tools[-7] == "evaluate_flight_compensation_claim"
-    assert tools[-6] == "get_shabbat_kosher_concierge"
-    assert tools[-5] == "compile_trip_memory_diary"
-    assert tools[-4] == "analyze_tourist_price_radar"
-    assert tools[-3] == "generate_blender_city_tour_video"
+    assert tools[-10] == "create_price_sniper_watch"
+    assert tools[-9] == "trigger_gps_audio_guide"
+    assert tools[-8] == "evaluate_flight_compensation_claim"
+    assert tools[-7] == "get_shabbat_kosher_concierge"
+    assert tools[-6] == "compile_trip_memory_diary"
+    assert tools[-5] == "analyze_tourist_price_radar"
+    assert tools[-4] == "generate_blender_city_tour_video"
+    assert tools[-3] == "generate_travel_phrasebook"
     assert tools[-2] == "build_offline_survival_pack"
     assert tools[-1] == "optimize_airport_layover_and_lounges"
 
