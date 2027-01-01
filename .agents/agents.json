@@ -267,6 +267,14 @@
       ]
     },
     {
+      "name": "street-vision-lens-specialist",
+      "description": "RAM-only (<=5MB, magic-byte checked) visual decoder for foreign transit ticket kiosks, parking/ZTL signs, supermarket kosher/allergen ingredients, and OTC pharmacy labels with mandatory Hebrew disclaimers (street_vision_lens_agent, Agent #49).",
+      "tool_module": "backend.app.tools.street_vision_lens_tools",
+      "skills": [
+        "street-transit-vision-lens"
+      ]
+    },
+    {
       "name": "voice-concierge-specialist",
       "description": "Provides real-time browser voice concierge SSE streaming, spatial Web Audio cues, and destination-aware bilingual travel phrasebooks with Hebrew phonetics and BCP-47 TTS locales (voice_concierge_agent, Agent #37).",
       "tool_module": "backend.app.tools.voice_concierge_tools",
