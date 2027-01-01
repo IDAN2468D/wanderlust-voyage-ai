@@ -59,6 +59,11 @@ import { getApiBaseUrl } from "@/utils/apiConfig";
 import { BookingPaymentModal } from "@/components/BookingPaymentModal";
 import { VisaComplianceCard } from "@/components/track-h/VisaComplianceCard";
 import { BlenderCityTourCard } from "@/components/track-h/BlenderCityTourCard";
+
+const CircadianPacerTimeline = dynamic(
+  () => import("@/components/track-h/CircadianPacerTimeline").then((m) => m.CircadianPacerTimeline),
+  { ssr: false }
+);
 import { MultiCityRouteCard } from "@/components/track-h/MultiCityRouteCard";
 import { DutyFreeVatTrackerCard } from "@/components/track-h/DutyFreeVatTrackerCard";
 const StreetVisionLensModal = dynamic(
@@ -1023,6 +1028,11 @@ export const TripResultView: React.FC<TripResultViewProps> = ({
               stops={tourVideoStops}
             />
 
+            {/* Jet-Lag & Circadian Pacer Timeline (Agent #50) */}
+            <CircadianPacerTimeline
+              destinationCity={destination}
+              departureDate={startDateFormatted}
+            />
             {/* Multi-City Open-Jaw & Rail-vs-Flight Optimizer (Agent #47) */}
             <MultiCityRouteCard
               initialCities={destination.includes(",") ? destination.split(",").map((c) => c.trim()) : undefined}

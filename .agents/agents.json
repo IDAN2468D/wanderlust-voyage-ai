@@ -267,6 +267,14 @@
       ]
     },
     {
+      "name": "circadian-pacer-specialist",
+      "description": "Computes DST-safe eastward/westward circadian schedules, light/caffeine/sleep windows, Day 1-2 itinerary pacing rules, RFC 5545 .ics exports, and Telegram /jetlag cards with general-wellness disclaimer (circadian_pacer_agent, Agent #50).",
+      "tool_module": "backend.app.tools.circadian_pacer_tools",
+      "skills": [
+        "jet-lag-circadian-pacer"
+      ]
+    },
+    {
       "name": "multi-city-route-specialist",
       "description": "Computes 2-opt multi-city ordering, Open-Jaw vs. Round-Trip flight savings, and door-to-door High-Speed Rail vs. Internal Flight scoring with baggage fees and deterministic offline corridor fallback (multi_city_route_agent, Agent #47).",
       "tool_module": "backend.app.tools.multi_city_route_tools",
