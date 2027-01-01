@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(parsed.data),
       cache: "no-store",
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(60000),
     });
     const data = await res.json().catch(() => null);
     if (!res.ok || !data) {
@@ -89,7 +89,7 @@ export async function GET(req: NextRequest) {
   try {
     const res = await fetch(`${base}/api/v1/hotels/3d-twin/${encodeURIComponent(jobId)}`, {
       cache: "no-store",
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(15000),
     });
     const data = await res.json().catch(() => null);
     if (!res.ok || !data) {
