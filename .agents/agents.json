@@ -265,6 +265,14 @@
       "skills": [
         "blender-city-tour-video"
       ]
+    },
+    {
+      "name": "offline-vault-specialist",
+      "description": "Packages trips into SHA-256 checksummed, PII-free OfflineSurvivalPack bundles (<= 256 KB) with Local-Script Taxi Cards, emergency/embassy contacts, and currency cheat sheets synced to PWA IndexedDB (offline_vault_agent, Agent #39).",
+      "tool_module": "backend.app.tools.offline_vault_tools",
+      "skills": [
+        "offline-pwa-trip-vault"
+      ]
     }
   ]
 }
