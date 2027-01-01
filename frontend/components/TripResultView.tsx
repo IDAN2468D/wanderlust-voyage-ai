@@ -59,6 +59,7 @@ import { getApiBaseUrl } from "@/utils/apiConfig";
 import { BookingPaymentModal } from "@/components/BookingPaymentModal";
 import { VisaComplianceCard } from "@/components/track-h/VisaComplianceCard";
 import { BlenderCityTourCard } from "@/components/track-h/BlenderCityTourCard";
+import { MultiCityRouteCard } from "@/components/track-h/MultiCityRouteCard";
 import { DutyFreeVatTrackerCard } from "@/components/track-h/DutyFreeVatTrackerCard";
 const StreetVisionLensModal = dynamic(
   () => import("@/components/track-h/StreetVisionLensModal").then((m) => m.StreetVisionLensModal),
@@ -1022,6 +1023,12 @@ export const TripResultView: React.FC<TripResultViewProps> = ({
               stops={tourVideoStops}
             />
 
+            {/* Multi-City Open-Jaw & Rail-vs-Flight Optimizer (Agent #47) */}
+            <MultiCityRouteCard
+              initialCities={destination.includes(",") ? destination.split(",").map((c) => c.trim()) : undefined}
+              startDate={startDateFormatted}
+              totalDays={durationDays}
+              travelers={travelers || 2}
             {/* Live Voice Concierge & Spatial Audio Phrasebook (Agent #37) */}
             <VoiceConciergeOrb
               destination={destination}
