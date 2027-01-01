@@ -1039,6 +1039,7 @@ export const TripResultView: React.FC<TripResultViewProps> = ({
               targetDate={startDateFormatted && /^\d{2}\/\d{2}\/\d{4}$/.test(startDateFormatted) ? startDateFormatted : "15/10/2027"}
               plannedActivity={structuredDays?.[0]?.morning?.activity || `סיור בוקר פתוח ב${destination}`}
               shabbatObservant={Boolean(travelerMemory?.shabbat_observant)}
+            />
             {/* Jet-Lag & Circadian Pacer Timeline (Agent #50) */}
             <CircadianPacerTimeline
               destinationCity={destination}
