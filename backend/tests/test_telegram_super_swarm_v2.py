@@ -624,8 +624,9 @@ def test_mcp_tools_21_to_26_registered():
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
         and any(isinstance(d, ast.Call) and ast.unparse(d.func) == "mcp.tool" for d in node.decorator_list)
     ]
+    # 17 pre-existing tools (incl. generate_blender_city_tour_video) + 6 new + hotel 3D twin + family balancer
     # 17 pre-existing tools (incl. generate_blender_city_tour_video) + 6 new + hotel 3D twin + V16/V17 tools
-    assert len(tools) == 33
+    assert len(tools) == 34
     expected_new = [
         "create_price_sniper_watch",
         "trigger_gps_audio_guide",
@@ -642,8 +643,9 @@ def test_mcp_tools_21_to_26_registered():
     assert tools[-6] == "calculate_duty_free_vat_refund"
     assert tools[-5] == "analyze_street_transit_product_photo"
     assert tools[-4] == "generate_travel_phrasebook"
-    assert tools[-3] == "build_offline_survival_pack"
-    assert tools[-2] == "optimize_airport_layover_and_lounges"
+    assert tools[-3] == "optimize_airport_layover_and_lounges"
+    assert tools[-2] == "balance_family_accessibility_trip"
+    assert tools[-1] == "recalculate_drag_drop_itinerary"
     assert tools[-1] == "recalculate_drag_drop_itinerary"
 
 
