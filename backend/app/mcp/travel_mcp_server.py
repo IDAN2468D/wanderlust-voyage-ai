@@ -872,5 +872,137 @@ def balance_family_accessibility_trip(
     )
     return json.dumps(balance_family_accessibility(req).model_dump(), ensure_ascii=False)
 
+@mcp.tool()
+def export_portable_traveler_dna(
+    pace_score: int = 60,
+    luxury_score: int = 55,
+    culinary_score: int = 70,
+    quiet_sleep_priority: int = 75,
+    max_daily_walk_km: float = 8.0,
+    kosher_level: str = "none",
+    shabbat_observant: bool = False,
+    preferred_currency: str = "ILS",
+    allergies_tags: Optional[list[str]] = None,
+) -> str:
+    """MCP #35 (Agent #55): Export a zero-PII, HMAC-SHA256 signed JSON-LD Traveler DNA passport."""
+    import json
+    from app.api.traveler_dna_schemas import TravelerDnaInput
+    from app.tools.traveler_dna_tools import (
+        export_portable_traveler_dna as _export_dna,
+        to_jsonld_passport,
+    )
+
+    safe_kosher = kosher_level if kosher_level in ("none", "kosher_style", "strict_glatt") else "none"
+    safe_currency = preferred_currency if preferred_currency in ("ILS", "USD", "EUR") else "ILS"
+    req = TravelerDnaInput(
+        pace_score=pace_score,
+        luxury_score=luxury_score,
+        culinary_score=culinary_score,
+        quiet_sleep_priority=quiet_sleep_priority,
+        max_daily_walk_km=max_daily_walk_km,
+        kosher_level=safe_kosher,  # type: ignore[arg-type]
+        shabbat_observant=shabbat_observant,
+        preferred_currency=safe_currency,  # type: ignore[arg-type]
+        allergies_tags=allergies_tags or [],
+    )
+    passport = _export_dna(req)
+    return json.dumps(to_jsonld_passport(passport), ensure_ascii=False)
+
+@mcp.tool()
+def audit_booking_fine_print(
+    raw_text: str,
+    booking_type: str = "hotel",
+    nights_or_days: int = 3,
+    travelers: int = 2,
+    currency: str = "EUR",
+) -> str:
+    """MCP #33 (Agent #53): Audit booking terms for hidden fees (ILS), cancellation cutoffs, and T-48h alerts."""
+    from app.api.fine_print_schemas import FinePrintAuditRequest
+    from app.tools.fine_print_guardian_tools import (
+        audit_booking_fine_print as _audit_fp,
+        format_audit_json,
+    )
+
+    safe_type = booking_type if booking_type in ("hotel", "car_rental", "activity", "flight") else "hotel"
+    safe_cur = currency.upper() if currency.upper() in ("ILS", "USD", "EUR") else "EUR"
+    req = FinePrintAuditRequest(
+        booking_type=safe_type,  # type: ignore[arg-type]
+        raw_text=raw_text,
+        nights_or_days=nights_or_days,
+        travelers=travelers,
+        currency=safe_cur,  # type: ignore[arg-type]
+    )
+    return format_audit_json(_audit_fp(req, allow_live_ai=False))
+
+@mcp.tool()
+def audit_airline_baggage_rules(
+    airline: str,
+    length_cm: float,
+    width_cm: float,
+    depth_cm: float,
+    weight_kg: float,
+    fare_tier: str = "basic_personal",
+    flight_date: Optional[str] = None,
+) -> str:
+    """MCP #34 (Agent #54): Sorted-axis carry-on/checked audit & gate-fine savings in ILS across 15 TLV airlines."""
+    import json
+    from app.api.baggage_auditor_schemas import BaggageAuditRequest
+    from app.tools.baggage_auditor_tools import audit_baggage
+
+    tier = fare_tier if fare_tier in ("basic_personal", "cabin_priority", "checked_20kg") else "basic_personal"
+    req = BaggageAuditRequest(
+        airline=airline,
+        fare_tier=tier,  # type: ignore[arg-type]
+        length_cm=length_cm,
+        width_cm=width_cm,
+        depth_cm=depth_cm,
+        weight_kg=weight_kg,
+        flight_date=flight_date,
+    )
+    return json.dumps(audit_baggage(req).model_dump(), ensure_ascii=False)
+
+@mcp.tool()
+def split_bleisure_corporate_expenses(
+    trip_name: str,
+    items: list[dict[str, Any]],
+    daily_per_diem_ils: float = 320.0,
+    max_hotel_night_ils: float = 900.0,
+) -> str:
+    """MCP #37 (Agent #57): Enforce corporate per-diem/hotel caps and split work vs. personal bleisure expenses."""
+    import json
+    from app.api.bleisure_schemas import BleisureExpenseItem, BleisureSplitRequest
+    from app.tools.bleisure_expense_tools import evaluate_bleisure_split
+
+    parsed_items = [BleisureExpenseItem.model_validate(item) for item in items]
+    req = BleisureSplitRequest(
+        trip_name=trip_name,
+        daily_per_diem_ils=daily_per_diem_ils,
+        max_hotel_night_ils=max_hotel_night_ils,
+        items=parsed_items,
+    )
+    return json.dumps(evaluate_bleisure_split(req).model_dump(), ensure_ascii=False)
+
+@mcp.tool()
+def recommend_aircraft_seats(
+    aircraft_or_flight: str,
+    priority: str = "quiet_sleep",
+    direction: str = "westbound_europe_us",
+    travel_date: Optional[str] = None,
+) -> str:
+    """MCP #38 (Agent #58): Recommend best/avoid seat zones, sun side, and Wi-Fi/power for TLV fleet."""
+    import json
+    from app.api.aircraft_seat_schemas import SeatAdvisorRequest
+    from app.tools.aircraft_seat_tools import recommend_aircraft_seats as _recommend_seats
+
+    valid_priorities = ("legroom", "quiet_sleep", "window_view", "couple_two_seater", "fast_exit")
+    valid_directions = ("westbound_europe_us", "eastbound_asia", "short_haul")
+    req = SeatAdvisorRequest(
+        aircraft_or_flight=aircraft_or_flight,
+        priority=priority if priority in valid_priorities else "quiet_sleep",
+        direction=direction if direction in valid_directions else "westbound_europe_us",
+        travel_date=travel_date,
+    )
+    return json.dumps(_recommend_seats(req).model_dump(), ensure_ascii=False)
+
 if __name__ == "__main__":
     mcp.run()
