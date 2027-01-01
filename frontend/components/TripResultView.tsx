@@ -58,6 +58,7 @@ import { getApiBaseUrl } from "@/utils/apiConfig";
 import { BookingPaymentModal } from "@/components/BookingPaymentModal";
 import { VisaComplianceCard } from "@/components/track-h/VisaComplianceCard";
 import { BlenderCityTourCard } from "@/components/track-h/BlenderCityTourCard";
+import { LayoverLoungeCard } from "@/components/track-h/LayoverLoungeCard";
 import { BentoTripOverview } from "@/components/ui-v5/BentoTripOverview";
 import TripDayRail from "@/components/ui-v6/TripDayRail";
 
@@ -2575,6 +2576,13 @@ export const TripResultView: React.FC<TripResultViewProps> = ({
                 )}
               </div>
             </div>
+
+            {/* Smart Layover & Airport Lounge Navigator (Agent #38) */}
+            <LayoverLoungeCard
+              initialAirport="TLV"
+              initialLayoverHours={3.0}
+              travelDate={startDateFormatted}
+            />
 
             {/* Meta-Critic Audit Card */}
             {criticAudit && (
