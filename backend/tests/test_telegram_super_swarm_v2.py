@@ -635,17 +635,16 @@ def test_mcp_tools_21_to_26_registered():
         "compile_trip_memory_diary",
         "analyze_tourist_price_radar",
     ]
-    assert tools[-11] == "generate_blender_city_tour_video"
-    assert tools[-10] == "generate_hotel_3d_neighborhood_twin"
-    assert tools[-9] == "evaluate_live_disruption_swap"
-    assert tools[-8] == "build_jet_lag_circadian_plan"
-    assert tools[-7] == "optimize_multi_city_open_jaw_route"
-    assert tools[-6] == "calculate_duty_free_vat_refund"
-    assert tools[-5] == "analyze_street_transit_product_photo"
-    assert tools[-4] == "generate_travel_phrasebook"
+    assert tools[-12] == "generate_blender_city_tour_video"
+    assert tools[-11] == "generate_hotel_3d_neighborhood_twin"
+    assert tools[-10] == "evaluate_live_disruption_swap"
+    assert tools[-9] == "build_jet_lag_circadian_plan"
+    assert tools[-8] == "optimize_multi_city_open_jaw_route"
+    assert tools[-7] == "calculate_duty_free_vat_refund"
+    assert tools[-6] == "analyze_street_transit_product_photo"
+    assert tools[-5] == "generate_travel_phrasebook"
     assert tools[-3] == "optimize_airport_layover_and_lounges"
     assert tools[-2] == "balance_family_accessibility_trip"
-    assert tools[-1] == "recalculate_drag_drop_itinerary"
     assert tools[-1] == "recalculate_drag_drop_itinerary"
 
 
