@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import {
   Mountain,
@@ -17,6 +17,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { useLocale } from "@/context/LocaleContext";
+import { HotelTwinCard } from "@/components/track-h/HotelTwinCard";
 
 const FEATURES = [
   {
@@ -78,6 +79,10 @@ const SAMPLE_DAYS = [
 
 export default function DemoPage() {
   const { locale, dir, t } = useLocale();
+  const [hotelName, setHotelName] = useState("Hotel Eden");
+  const [city, setCity] = useState("Rome");
+  const [checkIn, setCheckIn] = useState("2027-07-15");
+  const checkInDdMmYyyy = (() => { const [y, m, d] = checkIn.split("-"); return d && m && y ? `${d}/${m}/${y}` : undefined; })();
   const DirArrow = locale === "en" ? ArrowRight : ArrowLeft;
 
   return (
@@ -144,6 +149,25 @@ export default function DemoPage() {
             <span className="inline-flex items-center gap-1.5"><Users className="w-4 h-4 text-brand" /> {t("חדר קבוצתי לחלוקת הוצאות", "Group room expense split")}</span>
             <span className="inline-flex items-center gap-1.5"><ShieldCheck className="w-4 h-4 text-brand" /> {t("בדיקת ויזה אוטומטית", "Automated visa check")}</span>
           </div>
+        </div>
+
+        <div className="mb-10 space-y-4">
+          <div>
+            <h2 className="font-serif font-bold text-xl mb-1">{t("תאום 3D למלון — נסו עכשיו", "Hotel 3D Twin — Try It Now")}</h2>
+            <p className="text-xs text-ink-muted">{t("הזינו מלון, עיר ותאריך, ולחצו נתח סביבת מלון. תקבלו שמש, רעש, נגישות וסרטון 3D.", "Enter a hotel, city and date, then analyze to get sun, noise, walkability and a 3D video.")}</p>
+          </div>
+          <div className="grid sm:grid-cols-3 gap-3">
+            <label className="text-xs font-bold space-y-1 block">{t("שם המלון", "Hotel name")}
+              <input value={hotelName} onChange={(e) => setHotelName(e.target.value)} className="w-full min-h-[44px] px-3 rounded-xl border border-hairline bg-surface text-sm font-normal" />
+            </label>
+            <label className="text-xs font-bold space-y-1 block">{t("עיר", "City")}
+              <input value={city} onChange={(e) => setCity(e.target.value)} className="w-full min-h-[44px] px-3 rounded-xl border border-hairline bg-surface text-sm font-normal" />
+            </label>
+            <label className="text-xs font-bold space-y-1 block">{t("תאריך צ׳ק־אין", "Check-in date")}
+              <input type="date" value={checkIn} onChange={(e) => setCheckIn(e.target.value)} className="w-full min-h-[44px] px-3 rounded-xl border border-hairline bg-surface text-sm font-normal" />
+            </label>
+          </div>
+          <HotelTwinCard key={`${hotelName}|${city}|${checkInDdMmYyyy}`} hotelName={hotelName.trim() || "Hotel Eden"} city={city.trim() || "Rome"} checkInDate={checkInDdMmYyyy} dir={dir} />
         </div>
 
         <div className="flex flex-wrap items-center gap-3">

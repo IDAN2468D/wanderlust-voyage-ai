@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { Footprints, Loader2, MapPin, Sun, Volume2, VolumeX } from "lucide-react";
 import {
@@ -40,6 +40,29 @@ export const HotelTwinCard: React.FC<HotelTwinCardProps> = ({
   const [analysis, setAnalysis] = useState<HotelTwinAnalysis | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [progress, setProgress] = useState<number | null>(null);
+
+  useEffect(() => {
+    const jobId = analysis?.job_id;
+    if (!jobId || (analysis.render_status !== "rendering" && analysis.render_status !== "queued")) return;
+    let cancelled = false;
+    let attempts = 0;
+    const timer = setInterval(async () => {
+      attempts += 1;
+      if (attempts > 40) { clearInterval(timer); return; }
+      try {
+        const res = await fetch(`/api/hotels/3d-twin?job_id=${encodeURIComponent(jobId)}`, { cache: "no-store" });
+        const job = await res.json().catch(() => null);
+        if (cancelled || !job) return;
+        if (typeof job.progress_pct === "number") setProgress(job.progress_pct);
+        if (job.render_status === "completed" || job.render_status === "webgl_fallback") {
+          clearInterval(timer);
+          setAnalysis((prev) => prev ? { ...prev, render_status: job.render_status, video_url: job.video_url ?? prev.video_url, render_engine: job.render_engine ?? prev.render_engine, fallback_used: job.fallback_used ?? prev.fallback_used } : prev);
+        }
+      } catch { /* keep polling */ }
+    }, 3000);
+    return () => { cancelled = true; clearInterval(timer); };
+  }, [analysis?.job_id, analysis?.render_status]);
   const isRtl = dir === "rtl";
 
   const handleAnalyze = async () => {
@@ -135,6 +158,12 @@ export const HotelTwinCard: React.FC<HotelTwinCardProps> = ({
             </div>
           </div>
 
+          {(analysis.render_status === "rendering" || analysis.render_status === "queued") && (
+            <div className="flex items-center gap-2 text-xs opacity-80">
+              <Loader2 className="w-4 h-4 animate-spin" />
+              <span>{isRtl ? "מרנדר סרטון 3D בענן…" : "Rendering 3D video…"} {progress !== null ? `${progress}%` : ""}</span>
+            </div>
+          )}
           {analysis.render_status === "completed" && analysis.video_url ? (
             <video controls playsInline src={analysis.video_url} className="w-full rounded-2xl border border-[#0B0F17]/15 dark:border-[#FAF8F5]/15 bg-[#0B0F17]" />
           ) : (

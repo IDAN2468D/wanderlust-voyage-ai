@@ -8,6 +8,13 @@ import {
 
 export const dynamic = "force-dynamic";
 
+function absolutizeVideoUrl<T extends { video_url?: string | null }>(data: T, base: string): T {
+  if (data.video_url && data.video_url.startsWith("/")) {
+    return { ...data, video_url: `${base}${data.video_url}` };
+  }
+  return data;
+}
+
 export async function POST(req: NextRequest) {
   const rawBody = await req.json().catch(() => null);
   if (!rawBody) {
@@ -34,7 +41,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(data ?? { detail: "Upstream error" }, { status: res.status || 502 });
     }
     const validated = HotelTwinAnalysisSchema.safeParse(data);
-    return NextResponse.json(validated.success ? validated.data : data, { status: 200 });
+    return NextResponse.json(absolutizeVideoUrl(validated.success ? validated.data : data, base), { status: 200 });
   } catch {
     return NextResponse.json(
       {
@@ -89,7 +96,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json(data ?? { detail: "Job not found" }, { status: res.status || 404 });
     }
     const validated = HotelTwinJobResponseSchema.safeParse(data);
-    return NextResponse.json(validated.success ? validated.data : data, { status: 200 });
+    return NextResponse.json(absolutizeVideoUrl(validated.success ? validated.data : data, base), { status: 200 });
   } catch {
     return NextResponse.json(
       { job_id: jobId, render_status: "webgl_fallback", progress_pct: 0, fallback_used: true },
