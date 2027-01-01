@@ -597,6 +597,24 @@ async def generate_blender_city_tour_video(
 
 
 @mcp.tool()
+def calculate_duty_free_vat_refund(
+    trip_id: str,
+    receipts: list[dict[str, Any]],
+    travelers_count: int = 1,
+) -> str:
+    """MCP #32 (Agent #52): Estimate VAT refunds (top-20 countries) and Israeli Customs $200/person status."""
+    import json
+
+    from app.api.vat_tracker_schemas import ShoppingReceiptItem, VatTrackerRequest
+    from app.tools.duty_free_vat_tools import calculate_vat_and_customs
+
+    items = [ShoppingReceiptItem.model_validate(r) for r in receipts]
+    req = VatTrackerRequest(trip_id=trip_id, travelers_count=travelers_count, receipts=items)
+    resp = calculate_vat_and_customs(req, allow_live_fx=False)
+    return json.dumps(resp.model_dump(), ensure_ascii=False)
+
+
+@mcp.tool()
 def analyze_street_transit_product_photo(
     image_base64: str,
     category_hint: str = "general_sign",
