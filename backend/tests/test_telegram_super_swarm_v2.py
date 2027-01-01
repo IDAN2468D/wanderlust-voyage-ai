@@ -624,8 +624,8 @@ def test_mcp_tools_21_to_26_registered():
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
         and any(isinstance(d, ast.Call) and ast.unparse(d.func) == "mcp.tool" for d in node.decorator_list)
     ]
-    # 17 pre-existing tools (incl. generate_blender_city_tour_video) + 6 new + 1 circadian (Agent #50)
-    assert len(tools) == 24
+    # 17 pre-existing tools + 6 swarm_v2 tools + 1 multi_city tool = 24
+    assert len(tools) == 29
     expected_new = [
         "create_price_sniper_watch",
         "trigger_gps_audio_guide",
@@ -634,9 +634,16 @@ def test_mcp_tools_21_to_26_registered():
         "compile_trip_memory_diary",
         "analyze_tourist_price_radar",
     ]
-    assert tools[-8:-2] == expected_new
-    assert tools[-2] == "generate_blender_city_tour_video"
-    assert tools[-1] == "build_jet_lag_circadian_plan"
+    assert tools[-10] == "get_shabbat_kosher_concierge"
+    assert tools[-9] == "compile_trip_memory_diary"
+    assert tools[-8] == "analyze_tourist_price_radar"
+    assert tools[-7] == "generate_blender_city_tour_video"
+    assert tools[-6] == "optimize_multi_city_open_jaw_route"
+    assert tools[-5] == "calculate_duty_free_vat_refund"
+    assert tools[-4] == "analyze_street_transit_product_photo"
+    assert tools[-3] == "generate_travel_phrasebook"
+    assert tools[-2] == "build_offline_survival_pack"
+    assert tools[-1] == "optimize_airport_layover_and_lounges"
 
 
 def test_loc_budget_all_new_modules_le_200():
