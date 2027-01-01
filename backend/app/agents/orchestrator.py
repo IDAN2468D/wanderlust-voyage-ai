@@ -1291,6 +1291,25 @@ async def stream_multi_agent_execution(
             "summary": f"תוכנית סיור 3D מוכנה ({_tour_plan.get('total_frames', 0)} פריימים, profile={_tour_plan.get('profile', 'preview')}).",
         })
 
+    # Stage 15.11: Offline PWA Trip Vault (Agent #39)
+    yield format_sse("step", {
+        "agent": "offline_vault_agent",
+        "stage": "OFFLINE_VAULT",
+        "status": "running",
+        "title": "[STAGE: OFFLINE_VAULT] כספת אופליין וכרטיסי מונית בשפה מקומית",
+        "message": f"מייצר חבילת OfflineSurvivalPack חתומת SHA-256 עבור {destination}...",
+    })
+    _vault_pack = offline_vault_agent(
+        destination=destination,
+        start_date=start_date,
+        duration_days=duration_days,
+    )
+    yield format_sse("tool_call", {
+        "agent": "offline_vault_agent",
+        "tool": "build_offline_survival_pack",
+        "summary": f"כספת אופליין מוכנה ({_vault_pack.get('payload_bytes', 0)}B, SHA-256: {_vault_pack.get('sha256_checksum', '')[:12]}…).",
+    })
+
     # Stage 16: Final Synthesis & Markdown Stream
     yield format_sse("step", {
         "agent": "travel_orchestrator",
@@ -1701,6 +1720,32 @@ def blender_tour_agent(
         lighting=lighting,
     )
     return plan.model_dump()
+
+
+def offline_vault_agent(
+    destination: str,
+    start_date: Optional[str] = None,
+    duration_days: int = 5,
+    hotel_name: Optional[str] = None,
+    hotel_address: Optional[str] = None,
+    hotel_confirmation_code: Optional[str] = None,
+    flight_number: Optional[str] = None,
+    flight_confirmation_code: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Agent #39 thin hook: compile a SHA-256 checksummed OfflineSurvivalPack."""
+    from app.tools.offline_vault_tools import build_offline_survival_pack
+
+    pack = build_offline_survival_pack({
+        "destination": destination,
+        "start_date": start_date,
+        "duration_days": duration_days,
+        "hotel_name": hotel_name,
+        "hotel_address": hotel_address,
+        "hotel_confirmation_code": hotel_confirmation_code,
+        "flight_number": flight_number,
+        "flight_confirmation_code": flight_confirmation_code,
+    })
+    return pack.model_dump()
 
 
 # Global instances for export

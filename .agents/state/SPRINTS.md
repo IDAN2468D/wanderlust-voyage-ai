@@ -22,3 +22,6 @@
 
 ## Sprint 13: V13.0 — Telegram-to-Swarm Concierge, Multimodal & HITL (In Progress)
 - Deep Swarm integration for Agent #33: `telegram_client.py` streaming/media extensions, `swarm_bridge.py` (`/plan` -> `orchestrator.run_trip_chat`), `media_handler.py` (photo Lookbook Agent #28 + voice transcription), `hitl_callbacks.py` (`PendingActionModel` `hitl_ok:`/`hitl_no:` + `POST /api/telegram/hitl-push`), and `/watch` watchdog alerts (`<= 200 LOC` per bot module).
+
+## Sprint 16 (Wave 1): `offline-pwa-trip-vault` — Agent #39 (Completed on Branch)
+- SHA-256 checksummed, PII-free `OfflineSurvivalPack` (`<= 256 KB`), 8+ local-script Taxi Card templates (`ja`, `th`, `el`, `it`, `fr`, `es`, `ar`, `en`), Israeli Embassy/Chabad/SOS quick-dial, `ILS/USD/EUR` cheat sheet, `POST /api/v1/trips/offline-pack` (`json` & escaped `html`) + `/verify`, MCP tool #24 (`build_offline_survival_pack`), IndexedDB + `localStorage` fallback, `manifest.json` + `sw-vault.js`, and Editorial Luxury V6 RTL `OfflineVaultDrawer` + fullscreen `TaxiCardModal`. (38 registered agents in `.agents/agents.json`, 24 MCP tools on branch.)
