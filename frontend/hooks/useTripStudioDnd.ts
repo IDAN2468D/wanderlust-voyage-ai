@@ -34,8 +34,15 @@ export function useTripStudioDnd(
   const [isSyncing, setIsSyncing] = useState(false);
   const [usedFallback, setUsedFallback] = useState(false);
   const [recalcMs, setRecalcMs] = useState(0);
+  const daysRef = useRef<StudioDayPlan[]>(days);
+  const historyRef = useRef<StudioDayPlan[][]>(history);
+  const shabbatRef = useRef<boolean>(shabbatObservant);
   const abortRef = useRef<AbortController | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => { daysRef.current = days; }, [days]);
+  useEffect(() => { historyRef.current = history; }, [history]);
+  useEffect(() => { shabbatRef.current = shabbatObservant; }, [shabbatObservant]);
 
   const recalc = useCallback((nextDays: StudioDayPlan[], nextShabbat: boolean) => {
     const t0 = typeof performance !== "undefined" ? performance.now() : 0;
@@ -73,14 +80,16 @@ export function useTripStudioDnd(
   }, []);
 
   const commit = useCallback((transform: (cur: StudioDayPlan[]) => StudioDayPlan[] | null) => {
-    setDays((prev) => {
-      const next = transform(prev);
-      if (!next) return prev;
-      setHistory((h) => [...h.slice(-(MAX_UNDO_HISTORY - 1)), cloneStudioDays(prev)]);
-      recalc(next, shabbatObservant);
-      return next;
-    });
-  }, [recalc, shabbatObservant]);
+    const prev = daysRef.current;
+    const next = transform(prev);
+    if (!next) return;
+    const nextHistory = [...historyRef.current.slice(-(MAX_UNDO_HISTORY - 1)), cloneStudioDays(prev)];
+    daysRef.current = next;
+    historyRef.current = nextHistory;
+    setDays(next);
+    setHistory(nextHistory);
+    recalc(next, shabbatRef.current);
+  }, [recalc]);
 
   const moveActivity = useCallback((id: string, fromDay: number, toDay: number, slot?: StudioSlot, idx?: number) => {
     commit((cur) => moveActivityInDays(cur, id, fromDay, toDay, slot, idx));
@@ -89,24 +98,30 @@ export function useTripStudioDnd(
     commit((cur) => nudgeActivityInDays(cur, dayNumber, id, dir));
   }, [commit]);
   const moveActivityByDayOffset = useCallback((id: string, fromDay: number, delta: -1 | 1) => {
-    const target = days[days.findIndex((d) => d.day_number === fromDay) + delta];
+    const curDays = daysRef.current;
+    const target = curDays[curDays.findIndex((d) => d.day_number === fromDay) + delta];
     if (target) moveActivity(id, fromDay, target.day_number);
-  }, [days, moveActivity]);
+  }, [moveActivity]);
   const changeActivitySlot = useCallback((dayNumber: number, id: string, slot: StudioSlot) => {
     commit((cur) => changeActivitySlotInDays(cur, dayNumber, id, slot));
   }, [commit]);
   const undo = useCallback(() => {
-    setHistory((h) => {
-      if (h.length === 0) return h;
-      const prev = h[h.length - 1];
-      setDays(prev);
-      recalc(prev, shabbatObservant);
-      return h.slice(0, -1);
-    });
-  }, [recalc, shabbatObservant]);
+    const curHistory = historyRef.current;
+    if (curHistory.length === 0) return;
+    const prev = curHistory[curHistory.length - 1];
+    const nextHistory = curHistory.slice(0, -1);
+    daysRef.current = prev;
+    historyRef.current = nextHistory;
+    setDays(prev);
+    setHistory(nextHistory);
+    recalc(prev, shabbatRef.current);
+  }, [recalc]);
   const toggleShabbat = useCallback(() => {
-    setShabbatObservant((prev) => { recalc(days, !prev); return !prev; });
-  }, [days, recalc]);
+    const next = !shabbatRef.current;
+    shabbatRef.current = next;
+    setShabbatObservant(next);
+    recalc(daysRef.current, next);
+  }, [recalc]);
 
   const onDragStart = useCallback((e: DragEvent, activityId: string, fromDay: number) => {
     setDragging({ activityId, fromDay });
