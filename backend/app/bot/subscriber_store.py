@@ -46,6 +46,7 @@ HELP_TEXT_HE = (
     "• <code>/vat</code> — מעקב החזר מע״מ (Duty-Free) על קבלות\n"
     "• <code>/jetlag Tokyo 10/04/2027</code> — תוכנית הסתגלות לג׳ט-לג + קובץ <code>.ics</code>\n"
     "• <code>/hoteltwin Hotel Eden, Rome 15/07/2027</code> — תאום 3D למלון: שמש, רעש ונגישות רגלית\n"
+    "• <code>/dna [בוטיק שקט שומר שבת]</code> — ייצוא דרכון Traveler DNA חתום (ללא PII) לשיתוף A2A\n"
     "• <code>/deals</code> — 3 הדילים החמים ביותר כרגע\n"
     "• <code>/setemail name@example.com</code> — שמירת מייל לשליחת חבילות\n"
     "• <code>/alerts on</code> | <code>/alerts off</code> — הפעלה/כיבוי של התראות דילים\n"

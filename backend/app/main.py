@@ -31,6 +31,7 @@ from app.api.street_lens_routes import router as street_lens_router
 from app.api.voice_routes import router as voice_router
 from app.api.offline_vault_routes import router as offline_vault_router
 from app.api.layover_routes import router as layover_router
+from app.api.traveler_dna_routes import router as traveler_dna_router
 from app.tools.acp_gateway_tools import get_acp_manifest
 
 # Configure structured logging
@@ -132,6 +133,7 @@ app.include_router(street_lens_router, prefix="/api")
 app.include_router(voice_router, prefix="/api")
 app.include_router(offline_vault_router, prefix="/api")
 app.include_router(layover_router, prefix="/api")
+app.include_router(traveler_dna_router, prefix="/api")
 
 
 if __name__ == "__main__":

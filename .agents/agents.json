@@ -335,6 +335,12 @@
       "skills": [
         "layover-lounge-optimizer"
       ]
+    },
+    {
+      "name": "traveler-dna-specialist",
+      "description": "Synthesizes non-PII traveler taste vectors into HMAC-SHA256 signed JSON-LD Portable Traveler DNA passports (urn:wanderlust:traveler-dna:v1) for internal RAG and external A2A handshakes with strict Zero-PII scrubbing and Telegram /dna (traveler_dna_agent, Agent #55).",
+      "tool_module": "backend.app.tools.traveler_dna_tools",
+      "stage": "[STAGE: TRAVELER_DNA]"
     }
   ]
 }

@@ -104,10 +104,24 @@ async def get_agent_card() -> AgentCard:
 
 
 def _create_or_403(payload: A2ATaskRequest, tenant_id: str) -> A2ATaskResponse:
+    if payload.traveler_dna is not None:
+        from app.api.traveler_dna_schemas import TravelerDnaPassport
+        from app.tools.traveler_dna_tools import verify_traveler_dna_passport
+
+        passport = TravelerDnaPassport.model_validate(payload.traveler_dna)
+        check = verify_traveler_dna_passport(passport)
+        if not check.valid:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Invalid traveler_dna passport: {check.reason}",
+            )
     try:
+        extra_meta = {**payload.metadata, "destination": payload.destination, "currency": payload.currency}
+        if payload.traveler_dna is not None:
+            extra_meta["traveler_dna_persona"] = payload.traveler_dna.get("persona_label_he")
         return a2a_task_store.create_task(
             tenant_id=tenant_id, message=payload.message, task_id=payload.id, session_id=payload.sessionId,
-            metadata={**payload.metadata, "destination": payload.destination, "currency": payload.currency},
+            metadata=extra_meta,
         )
     except TaskAccessDeniedError as exc:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
