@@ -21,6 +21,7 @@ from app.tools.events_tools import search_seasonal_events_and_gems
 from app.tools.transit_tools import get_transit_guide
 from app.tools.culinary_tools import get_culinary_guide
 from app.tools.shopping_tools import get_shopping_and_tax_free
+from app.tools.duty_free_vat_tools import summarize_vat_for_orchestrator
 from app.tools.calendar_tools import generate_trip_calendar_pack
 from app.tools.sentinel_tools import get_ground_sentinel_alerts
 from app.tools.briefing_tools import generate_whatsapp_daily_briefings
@@ -1026,6 +1027,24 @@ async def stream_multi_agent_execution(
     })
     await asyncio.sleep(0.2)
 
+    vat_summary = summarize_vat_for_orchestrator(
+        destination=destination,
+        estimated_spend_usd=float(shopping_taxfree.get("projected_shopping_budget_usd") or 350.0),
+        travelers=travelers,
+    )
+    yield format_sse("step", {
+        "agent": "duty_free_vat_tracker_agent",
+        "stage": "VAT_CUSTOMS_TRACKER",
+        "status": "completed",
+        "title": "[STAGE: VAT_CUSTOMS_TRACKER] מעקב החזר מע\"מ וסף מכס ($200 לאדם)",
+        "message": (
+            f"סטטוס מכס: {vat_summary['customs_status']} | "
+            f"החזר מע\"מ נטו משוער: ₪{vat_summary['total_estimated_vat_refund_ils']:.2f}"
+        ),
+        **vat_summary,
+    })
+    await asyncio.sleep(0.1)
+
     # Stage 11: Calendar & Workspace Specialist
     calendar_events = plan_data.get("calendar_events") or generate_trip_calendar_pack(
         destination,
@@ -1256,15 +1275,48 @@ async def stream_multi_agent_execution(
     })
     await asyncio.sleep(0.1)
 
-    # Stage 15.95: Live Disruption Proactive Auto-Swapper (Agent #51, HITL-gated)
+    # Stage 15.95: Street Sign, Transit Machine & Product AR Vision Lens (Agent #49)
     yield format_sse("step", {
-        "agent": "disruption_auto_swapper_agent",
-        "stage": "DISRUPTION_SWAP",
+        "agent": "street_vision_lens_agent",
+        "stage": "STREET_VISION_LENS",
         "status": "running",
-        "title": "[STAGE: DISRUPTION_SWAP] סריקת גשם/חום/שביתות להצעות החלפה (HITL)",
-        "message": f"בודק הפרעות צפויות ב-{destination} (אינו משנה מסלול ללא אישור)...",
+        "title": "[STAGE: STREET_VISION_LENS] עדשת רחוב, מכונות כרטיסים ותרופות (RAM-only)",
+        "message": "מוכן לפענוח שלטי ZTL, קיוסקי מטרו, תוויות סופר ותרופות OTC בזיכרון בלבד (עד 5MB)...",
     })
-    await asyncio.sleep(0.05)
+    await asyncio.sleep(0.08)
+    # Stage 15.95: Live Voice Concierge & Spatial Audio Phrasebook (Agent #37)
+    yield format_sse("step", {
+        "agent": "voice_concierge_agent",
+        "stage": "VOICE_CONCIERGE",
+        "status": "running",
+        "title": "[STAGE: VOICE_CONCIERGE] קונסיירז' קולי חי ושיחון פונטי",
+        "message": f"מכין שיחון פונטי בעברית ותמיכה קולית חיה עבור {destination}...",
+    })
+    try:
+        _vc_pb = voice_concierge_agent(destination=destination, categories=["taxi", "allergy_kosher"])
+        _vc_count = len(_vc_pb.get("cards", []))
+    except Exception:
+        _vc_count = 0
+    yield format_sse("tool_call", {
+        "agent": "voice_concierge_agent",
+        "tool": "generate_travel_phrasebook",
+        "summary": f"שיחון קולי מוכן ({_vc_count} כרטיסי דיבור עם תעתיק עברי ו-BCP-47 TTS).",
+    })
+    # Stage 15.95: Smart Layover & Airport Lounge Navigator (Agent #38)
+    yield format_sse("step", {
+        "agent": "layover_lounge_agent",
+        "stage": "LAYOVER_LOUNGE",
+        "status": "running",
+        "title": "[STAGE: LAYOVER_LOUNGE] סוכן טרקלינים וקונקשן חכם",
+        "message": f"בודק זכאות לטרקלינים ב-{origin.upper()} ובמרכזי קונקשן וזמני GO/STAY...",
+    })
+    _layover_res = layover_lounge_agent(airport_code=origin.upper() or "TLV", layover_hours=3.0)
+    yield format_sse("tool_call", {
+        "agent": "layover_lounge_agent",
+        "tool": "optimize_airport_layover_and_lounges",
+        "summary": f"{_layover_res.get('airport_code', 'TLV')}: {_layover_res.get('eligible_lounges_count', 0)} טרקלינים זכאים ({_layover_res.get('verdict_label_he', '')}).",
+    })
+    await asyncio.sleep(0.1)
 
     # Stage 15.10: Blender 3D City Tour Video (Agent #40 — explicit requests only)
     _video_keywords = ("video tour", "3d tour", "city tour video", "blender", "סרטון", "וידאו", "סיור תלת")
@@ -1284,6 +1336,60 @@ async def stream_multi_agent_execution(
             "tool": "build_tour_video_plan",
             "summary": f"תוכנית סיור 3D מוכנה ({_tour_plan.get('total_frames', 0)} פריימים, profile={_tour_plan.get('profile', 'preview')}).",
         })
+
+    # Stage 15.11: Jet-Lag & Circadian Pacer (Agent #50 — triggered when |tz_delta| >= 4h)
+    _circadian = circadian_pacer_agent(destination=destination, start_date=start_date)
+    if abs(float(_circadian.get("tz_delta_hours", 0.0))) >= 4.0:
+        yield format_sse("step", {
+            "agent": "circadian_pacer_agent",
+            "stage": "CIRCADIAN_PACER",
+            "status": "running",
+            "title": "[STAGE: CIRCADIAN_PACER] סוכן הסתגלות לג'ט-לג ושעון ביולוגי",
+            "tz_delta_hours": _circadian["tz_delta_hours"],
+            "direction": _circadian["direction"],
+            "message": f"מחשב חלונות אור, קפאין וקצב ימים 1–2 ({_circadian['tz_delta_hours']:+.1f}h, {_circadian['direction']})...",
+        })
+        yield format_sse("tool_call", {
+            "agent": "circadian_pacer_agent",
+            "tool": "build_jet_lag_circadian_plan",
+            "summary": f"תוכנית ג'ט-לג מוכנה ({_circadian['estimated_adaptation_days']} ימי הסתגלות).",
+        })
+    # Stage 15.11: Multi-City Open-Jaw & Rail-vs-Flight Optimizer (Agent #47)
+    _mc_cities = [c.strip() for c in str(destination).split(",") if c.strip()]
+    if len(_mc_cities) >= 2:
+        _mc_start = format_israeli_date(start_date)
+        _mc_res = multi_city_route_agent(
+            cities=_mc_cities[:5],
+            start_date=_mc_start if "/" in _mc_start else "15/06/2027",
+            total_days=max(3, min(30, duration_days)),
+        )
+        yield format_sse("step", {
+            "agent": "multi_city_route_agent",
+            "stage": "MULTI_CITY_ROUTE",
+            "status": "done",
+            "cities": _mc_res.get("ordered_cities", []),
+            "savings_ils": _mc_res.get("savings_ils", 0),
+            "title": "[STAGE: MULTI_CITY_ROUTE] אופטימיזציית Open-Jaw ורכבת מול טיסה",
+            "message": f"סדר מומלץ: {' → '.join(_mc_res.get('ordered_cities', []))} (חיסכון ₪{_mc_res.get('savings_ils', 0):,.0f}).",
+        })
+    # Stage 15.11: Offline PWA Trip Vault (Agent #39)
+    yield format_sse("step", {
+        "agent": "offline_vault_agent",
+        "stage": "OFFLINE_VAULT",
+        "status": "running",
+        "title": "[STAGE: OFFLINE_VAULT] כספת אופליין וכרטיסי מונית בשפה מקומית",
+        "message": f"מייצר חבילת OfflineSurvivalPack חתומת SHA-256 עבור {destination}...",
+    })
+    _vault_pack = offline_vault_agent(
+        destination=destination,
+        start_date=start_date,
+        duration_days=duration_days,
+    )
+    yield format_sse("tool_call", {
+        "agent": "offline_vault_agent",
+        "tool": "build_offline_survival_pack",
+        "summary": f"כספת אופליין מוכנה ({_vault_pack.get('payload_bytes', 0)}B, SHA-256: {_vault_pack.get('sha256_checksum', '')[:12]}…).",
+    })
 
     # Stage 16: Final Synthesis & Markdown Stream
     yield format_sse("step", {
@@ -1660,6 +1766,36 @@ def receipt_menu_vision_agent(
     )
 
 
+def street_vision_lens_agent(
+    image_bytes: bytes,
+    category_hint: Optional[str] = None,
+    city_hint: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Agent #49 thin hook: decode street sign/transit/product image bytes in RAM."""
+    from app.tools.street_vision_lens_tools import analyze_street_lens_image
+
+    return analyze_street_lens_image(
+        image_bytes=image_bytes,
+        category_hint=category_hint,
+        city_hint=city_hint,
+    ).model_dump()
+def layover_lounge_agent(
+    airport_code: str,
+    layover_hours: float = 3.0,
+    card_programs: Optional[List[str]] = None,
+    currency: str = "ILS",
+) -> Dict[str, Any]:
+    """Agent #38 thin hook: optimize airport lounge entitlements and GO/STAY layover safety."""
+    from app.tools.layover_lounge_tools import get_layover_summary_for_orchestrator
+
+    return get_layover_summary_for_orchestrator(
+        airport_code=airport_code,
+        layover_hours=layover_hours,
+        card_programs=card_programs,
+        currency=currency,
+    )
+
+
 def blender_tour_agent(
     stops: List[Any],
     profile: str = "preview",
@@ -1680,31 +1816,92 @@ def blender_tour_agent(
     return plan.model_dump()
 
 
-def disruption_swap_agent(
-    trip_id: str,
-    city: str,
-    target_date: str,
-    planned_activity: str,
-    is_outdoor: bool = True,
-    shabbat_observant: bool = False,
-    max_delta_ils: float = 150.0,
+def circadian_pacer_agent(
+    destination: str,
+    start_date: Optional[str] = None,
+    origin_tz: str = "Asia/Jerusalem",
+    arrival_local_hour: int = 10,
+    chronotype: str = "balanced",
 ) -> Dict[str, Any]:
-    """Agent #51 thin hook: evaluate disruptions and persist pending_hitl swap proposal."""
-    from app.api.disruption_swap_schemas import DisruptionCheckRequest
-    from app.tools.disruption_swap_tools import evaluate_live_disruption_swap
+    """Agent #50 thin hook: compute DST-safe circadian plan for long-haul trips."""
+    from datetime import datetime as _dt
+    from app.tools.circadian_pacer_tools import plan_jet_lag_for_orchestrator
 
-    prop = evaluate_live_disruption_swap(
-        DisruptionCheckRequest(
-            trip_id=trip_id,
-            city=city,
-            target_date=target_date,
-            planned_activity=planned_activity,
-            is_outdoor=is_outdoor,
-            shabbat_observant=shabbat_observant,
-            max_delta_ils=max_delta_ils,
-        )
+    dep_dmy: Optional[str] = None
+    if start_date:
+        for fmt in ("%d/%m/%Y", "%Y-%m-%d"):
+            try:
+                dep_dmy = _dt.strptime(start_date.strip(), fmt).strftime("%d/%m/%Y")
+                break
+            except ValueError:
+                continue
+    return plan_jet_lag_for_orchestrator(
+        destination=destination,
+        departure_date=dep_dmy,
+        origin_tz=origin_tz,
+        arrival_local_hour=arrival_local_hour,
+        chronotype=chronotype if chronotype in ("early_bird", "balanced", "night_owl") else "balanced",
     )
-    return prop.model_dump()
+def multi_city_route_agent(
+    cities: List[str],
+    origin_iata: str = "TLV",
+    start_date: str = "15/06/2027",
+    total_days: int = 9,
+    travelers: int = 2,
+    checked_bags: int = 1,
+    currency: str = "ILS",
+    prefer_rail: bool = True,
+) -> Dict[str, Any]:
+    """Agent #47 thin hook: optimize multi-city sequence, open-jaw savings & rail vs flight."""
+    from app.tools.multi_city_route_tools import optimize_multi_city_open_jaw_route
+
+    return optimize_multi_city_open_jaw_route({
+        "origin_iata": origin_iata,
+        "cities": cities,
+        "start_date": start_date,
+        "total_days": total_days,
+        "travelers": travelers,
+        "checked_bags": checked_bags,
+        "currency": currency,
+        "prefer_rail": prefer_rail,
+    }).model_dump()
+def voice_concierge_agent(
+    destination: str,
+    categories: Optional[List[str]] = None,
+    language: str = "he",
+) -> Dict[str, Any]:
+    """Agent #37 thin hook: build bilingual travel phrasebook with Hebrew phonetics."""
+    from app.tools.voice_concierge_tools import build_phrasebook_response
+
+    return build_phrasebook_response(
+        destination=destination,
+        categories=categories,
+        language=language,
+    )
+def offline_vault_agent(
+    destination: str,
+    start_date: Optional[str] = None,
+    duration_days: int = 5,
+    hotel_name: Optional[str] = None,
+    hotel_address: Optional[str] = None,
+    hotel_confirmation_code: Optional[str] = None,
+    flight_number: Optional[str] = None,
+    flight_confirmation_code: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Agent #39 thin hook: compile a SHA-256 checksummed OfflineSurvivalPack."""
+    from app.tools.offline_vault_tools import build_offline_survival_pack
+
+    pack = build_offline_survival_pack({
+        "destination": destination,
+        "start_date": start_date,
+        "duration_days": duration_days,
+        "hotel_name": hotel_name,
+        "hotel_address": hotel_address,
+        "hotel_confirmation_code": hotel_confirmation_code,
+        "flight_number": flight_number,
+        "flight_confirmation_code": flight_confirmation_code,
+    })
+    return pack.model_dump()
 
 
 # Global instances for export
