@@ -596,5 +596,30 @@ async def generate_blender_city_tour_video(
     return json.dumps(result, ensure_ascii=False)
 
 
+@mcp.tool()
+def optimize_airport_layover_and_lounges(
+    airport_code: str,
+    layover_hours: float = 3.0,
+    card_programs: list[str] | None = None,
+    arrival_time_hhmm: str = "10:00",
+    currency: str = "ILS",
+    language: str = "he",
+) -> str:
+    """MCP #24 (Agent #38): Match credit-card lounge tiers and compute GO/STAY layover safety."""
+    import json
+    from app.api.layover_schemas import LayoverOptimizeRequest
+    from app.tools.layover_lounge_tools import optimize_layover_and_lounges
+
+    req = LayoverOptimizeRequest(
+        airport_code=airport_code,
+        layover_hours=layover_hours,
+        card_programs=card_programs or ["amex_platinum", "priority_pass"],
+        arrival_time_hhmm=arrival_time_hhmm,
+        currency=currency if currency in ("ILS", "USD", "EUR") else "ILS",
+        language=language if language in ("he", "en") else "he",
+    )
+    return json.dumps(optimize_layover_and_lounges(req).model_dump(), ensure_ascii=False)
+
+
 if __name__ == "__main__":
     mcp.run()
