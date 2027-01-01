@@ -908,5 +908,31 @@ def export_portable_traveler_dna(
     passport = _export_dna(req)
     return json.dumps(to_jsonld_passport(passport), ensure_ascii=False)
 
+@mcp.tool()
+def audit_booking_fine_print(
+    raw_text: str,
+    booking_type: str = "hotel",
+    nights_or_days: int = 3,
+    travelers: int = 2,
+    currency: str = "EUR",
+) -> str:
+    """MCP #33 (Agent #53): Audit booking terms for hidden fees (ILS), cancellation cutoffs, and T-48h alerts."""
+    from app.api.fine_print_schemas import FinePrintAuditRequest
+    from app.tools.fine_print_guardian_tools import (
+        audit_booking_fine_print as _audit_fp,
+        format_audit_json,
+    )
+
+    safe_type = booking_type if booking_type in ("hotel", "car_rental", "activity", "flight") else "hotel"
+    safe_cur = currency.upper() if currency.upper() in ("ILS", "USD", "EUR") else "EUR"
+    req = FinePrintAuditRequest(
+        booking_type=safe_type,  # type: ignore[arg-type]
+        raw_text=raw_text,
+        nights_or_days=nights_or_days,
+        travelers=travelers,
+        currency=safe_cur,  # type: ignore[arg-type]
+    )
+    return format_audit_json(_audit_fp(req, allow_live_ai=False))
+
 if __name__ == "__main__":
     mcp.run()
