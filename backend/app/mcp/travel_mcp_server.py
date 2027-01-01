@@ -828,5 +828,27 @@ def optimize_airport_layover_and_lounges(
     return json.dumps(optimize_layover_and_lounges(req).model_dump(), ensure_ascii=False)
 
 
+@mcp.tool()
+def split_bleisure_corporate_expenses(
+    trip_name: str,
+    items: list[dict[str, Any]],
+    daily_per_diem_ils: float = 320.0,
+    max_hotel_night_ils: float = 900.0,
+) -> str:
+    """MCP #37 (Agent #57): Enforce corporate per-diem/hotel caps and split work vs. personal bleisure expenses."""
+    import json
+    from app.api.bleisure_schemas import BleisureExpenseItem, BleisureSplitRequest
+    from app.tools.bleisure_expense_tools import evaluate_bleisure_split
+
+    parsed_items = [BleisureExpenseItem.model_validate(item) for item in items]
+    req = BleisureSplitRequest(
+        trip_name=trip_name,
+        daily_per_diem_ils=daily_per_diem_ils,
+        max_hotel_night_ils=max_hotel_night_ils,
+        items=parsed_items,
+    )
+    return json.dumps(evaluate_bleisure_split(req).model_dump(), ensure_ascii=False)
+
+
 if __name__ == "__main__":
     mcp.run()

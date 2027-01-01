@@ -335,6 +335,15 @@
       "skills": [
         "layover-lounge-optimizer"
       ]
+    },
+    {
+      "name": "bleisure-per-diem-split-specialist",
+      "description": "Enforces corporate hotel-night and daily meal per-diem caps, builds exact penny-balanced Work vs. Personal expense ledgers, and exports formula-safe UTF-8-BOM CSV reports with Telegram /bleisure support (bleisure_expense_agent, Agent #57).",
+      "tool_module": "backend.app.tools.bleisure_expense_tools",
+      "stage": "[STAGE: BLEISURE_SPLIT]",
+      "skills": [
+        "bleisure-per-diem-split"
+      ]
     }
   ]
 }

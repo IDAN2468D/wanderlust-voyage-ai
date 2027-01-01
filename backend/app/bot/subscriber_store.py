@@ -44,6 +44,7 @@ HELP_TEXT_HE = (
     "• <code>/lounge LHR</code> | <code>/lounge DXB 8</code> — טרקליני כרטיס אשראי וחישוב יציאה לעיר בקונקשן\n"
     "• <code>/vault רומא 15/07/2027 5</code> — כספת אופליין להורדה: כרטיסי מונית, חירום והמרת מטבע בלי רשת\n"
     "• <code>/vat</code> — מעקב החזר מע״מ (Duty-Free) על קבלות\n"
+    "• <code>/bleisure [שם טיול]</code> — פיצול הוצאות עבודה מול פנאי, תקרות אש״ל/מלון ודוח CSV\n"
     "• <code>/jetlag Tokyo 10/04/2027</code> — תוכנית הסתגלות לג׳ט-לג + קובץ <code>.ics</code>\n"
     "• <code>/hoteltwin Hotel Eden, Rome 15/07/2027</code> — תאום 3D למלון: שמש, רעש ונגישות רגלית\n"
     "• <code>/deals</code> — 3 הדילים החמים ביותר כרגע\n"
