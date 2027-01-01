@@ -267,11 +267,19 @@
       ]
     },
     {
-      "name": "voice-concierge-specialist",
-      "description": "Provides real-time browser voice concierge SSE streaming, spatial Web Audio cues, and destination-aware bilingual travel phrasebooks with Hebrew phonetics and BCP-47 TTS locales (voice_concierge_agent, Agent #37).",
-      "tool_module": "backend.app.tools.voice_concierge_tools",
+      "name": "offline-vault-specialist",
+      "description": "Packages trips into SHA-256 checksummed, PII-free OfflineSurvivalPack bundles (<= 256 KB) with Local-Script Taxi Cards, emergency/embassy contacts, and currency cheat sheets synced to PWA IndexedDB (offline_vault_agent, Agent #39).",
+      "tool_module": "backend.app.tools.offline_vault_tools",
       "skills": [
-        "live-voice-concierge"
+        "offline-pwa-trip-vault"
+      ]
+    },
+    {
+      "name": "layover-lounge-specialist",
+      "description": "Matches Israeli & global credit-card tier entitlements (never card numbers) across TLV + 20 hub lounges, computes conservative 4.5h+ GO/STAY layover feasibility, and exposes Telegram /lounge <IATA> (layover_lounge_agent, Agent #38).",
+      "tool_module": "backend.app.tools.layover_lounge_tools",
+      "skills": [
+        "layover-lounge-optimizer"
       ]
     }
   ]

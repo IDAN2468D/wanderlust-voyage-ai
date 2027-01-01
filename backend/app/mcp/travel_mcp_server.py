@@ -597,22 +597,61 @@ async def generate_blender_city_tour_video(
 
 
 @mcp.tool()
-def generate_travel_phrasebook(
+def build_offline_survival_pack(
     destination: str,
-    categories: Optional[list[str]] = None,
+    start_date: Optional[str] = None,
+    duration_days: int = 5,
+    hotel_name: Optional[str] = None,
+    hotel_address: Optional[str] = None,
+    hotel_confirmation_code: Optional[str] = None,
+    flight_number: Optional[str] = None,
+    flight_confirmation_code: Optional[str] = None,
+    airport_code: Optional[str] = None,
     language: str = "he",
 ) -> str:
-    """Agent #37: Generate a destination-aware travel phrasebook with Hebrew phonetics and BCP-47 TTS locales."""
+    """Agent #39: Compile a SHA-256 checksummed, PII-free OfflineSurvivalPack with local-script Taxi Cards."""
     import json
 
-    from app.tools.voice_concierge_tools import build_phrasebook_response
+    from app.tools.offline_vault_tools import build_offline_survival_pack as _build_pack
 
-    result = build_phrasebook_response(
-        destination=destination,
-        categories=categories,
+    pack = _build_pack({
+        "destination": destination,
+        "start_date": start_date,
+        "duration_days": duration_days,
+        "hotel_name": hotel_name,
+        "hotel_address": hotel_address,
+        "hotel_confirmation_code": hotel_confirmation_code,
+        "flight_number": flight_number,
+        "flight_confirmation_code": flight_confirmation_code,
+        "airport_code": airport_code,
+        "language": language if language in ("he", "en") else "he",
+    })
+    return json.dumps(pack.model_dump(), ensure_ascii=False)
+
+
+@mcp.tool()
+def optimize_airport_layover_and_lounges(
+    airport_code: str,
+    layover_hours: float = 3.0,
+    card_programs: list[str] | None = None,
+    arrival_time_hhmm: str = "10:00",
+    currency: str = "ILS",
+    language: str = "he",
+) -> str:
+    """MCP #24 (Agent #38): Match credit-card lounge tiers and compute GO/STAY layover safety."""
+    import json
+    from app.api.layover_schemas import LayoverOptimizeRequest
+    from app.tools.layover_lounge_tools import optimize_layover_and_lounges
+
+    req = LayoverOptimizeRequest(
+        airport_code=airport_code,
+        layover_hours=layover_hours,
+        card_programs=card_programs or ["amex_platinum", "priority_pass"],
+        arrival_time_hhmm=arrival_time_hhmm,
+        currency=currency if currency in ("ILS", "USD", "EUR") else "ILS",
         language=language if language in ("he", "en") else "he",
     )
-    return json.dumps(result, ensure_ascii=False)
+    return json.dumps(optimize_layover_and_lounges(req).model_dump(), ensure_ascii=False)
 
 
 if __name__ == "__main__":

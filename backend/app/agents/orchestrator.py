@@ -1256,24 +1256,21 @@ async def stream_multi_agent_execution(
     })
     await asyncio.sleep(0.1)
 
-    # Stage 15.95: Live Voice Concierge & Spatial Audio Phrasebook (Agent #37)
+    # Stage 15.95: Smart Layover & Airport Lounge Navigator (Agent #38)
     yield format_sse("step", {
-        "agent": "voice_concierge_agent",
-        "stage": "VOICE_CONCIERGE",
+        "agent": "layover_lounge_agent",
+        "stage": "LAYOVER_LOUNGE",
         "status": "running",
-        "title": "[STAGE: VOICE_CONCIERGE] קונסיירז' קולי חי ושיחון פונטי",
-        "message": f"מכין שיחון פונטי בעברית ותמיכה קולית חיה עבור {destination}...",
+        "title": "[STAGE: LAYOVER_LOUNGE] סוכן טרקלינים וקונקשן חכם",
+        "message": f"בודק זכאות לטרקלינים ב-{origin.upper()} ובמרכזי קונקשן וזמני GO/STAY...",
     })
-    try:
-        _vc_pb = voice_concierge_agent(destination=destination, categories=["taxi", "allergy_kosher"])
-        _vc_count = len(_vc_pb.get("cards", []))
-    except Exception:
-        _vc_count = 0
+    _layover_res = layover_lounge_agent(airport_code=origin.upper() or "TLV", layover_hours=3.0)
     yield format_sse("tool_call", {
-        "agent": "voice_concierge_agent",
-        "tool": "generate_travel_phrasebook",
-        "summary": f"שיחון קולי מוכן ({_vc_count} כרטיסי דיבור עם תעתיק עברי ו-BCP-47 TTS).",
+        "agent": "layover_lounge_agent",
+        "tool": "optimize_airport_layover_and_lounges",
+        "summary": f"{_layover_res.get('airport_code', 'TLV')}: {_layover_res.get('eligible_lounges_count', 0)} טרקלינים זכאים ({_layover_res.get('verdict_label_he', '')}).",
     })
+    await asyncio.sleep(0.1)
 
     # Stage 15.10: Blender 3D City Tour Video (Agent #40 — explicit requests only)
     _video_keywords = ("video tour", "3d tour", "city tour video", "blender", "סרטון", "וידאו", "סיור תלת")
@@ -1293,6 +1290,25 @@ async def stream_multi_agent_execution(
             "tool": "build_tour_video_plan",
             "summary": f"תוכנית סיור 3D מוכנה ({_tour_plan.get('total_frames', 0)} פריימים, profile={_tour_plan.get('profile', 'preview')}).",
         })
+
+    # Stage 15.11: Offline PWA Trip Vault (Agent #39)
+    yield format_sse("step", {
+        "agent": "offline_vault_agent",
+        "stage": "OFFLINE_VAULT",
+        "status": "running",
+        "title": "[STAGE: OFFLINE_VAULT] כספת אופליין וכרטיסי מונית בשפה מקומית",
+        "message": f"מייצר חבילת OfflineSurvivalPack חתומת SHA-256 עבור {destination}...",
+    })
+    _vault_pack = offline_vault_agent(
+        destination=destination,
+        start_date=start_date,
+        duration_days=duration_days,
+    )
+    yield format_sse("tool_call", {
+        "agent": "offline_vault_agent",
+        "tool": "build_offline_survival_pack",
+        "summary": f"כספת אופליין מוכנה ({_vault_pack.get('payload_bytes', 0)}B, SHA-256: {_vault_pack.get('sha256_checksum', '')[:12]}…).",
+    })
 
     # Stage 16: Final Synthesis & Markdown Stream
     yield format_sse("step", {
@@ -1669,6 +1685,23 @@ def receipt_menu_vision_agent(
     )
 
 
+def layover_lounge_agent(
+    airport_code: str,
+    layover_hours: float = 3.0,
+    card_programs: Optional[List[str]] = None,
+    currency: str = "ILS",
+) -> Dict[str, Any]:
+    """Agent #38 thin hook: optimize airport lounge entitlements and GO/STAY layover safety."""
+    from app.tools.layover_lounge_tools import get_layover_summary_for_orchestrator
+
+    return get_layover_summary_for_orchestrator(
+        airport_code=airport_code,
+        layover_hours=layover_hours,
+        card_programs=card_programs,
+        currency=currency,
+    )
+
+
 def blender_tour_agent(
     stops: List[Any],
     profile: str = "preview",
@@ -1689,19 +1722,30 @@ def blender_tour_agent(
     return plan.model_dump()
 
 
-def voice_concierge_agent(
+def offline_vault_agent(
     destination: str,
-    categories: Optional[List[str]] = None,
-    language: str = "he",
+    start_date: Optional[str] = None,
+    duration_days: int = 5,
+    hotel_name: Optional[str] = None,
+    hotel_address: Optional[str] = None,
+    hotel_confirmation_code: Optional[str] = None,
+    flight_number: Optional[str] = None,
+    flight_confirmation_code: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Agent #37 thin hook: build bilingual travel phrasebook with Hebrew phonetics."""
-    from app.tools.voice_concierge_tools import build_phrasebook_response
+    """Agent #39 thin hook: compile a SHA-256 checksummed OfflineSurvivalPack."""
+    from app.tools.offline_vault_tools import build_offline_survival_pack
 
-    return build_phrasebook_response(
-        destination=destination,
-        categories=categories,
-        language=language,
-    )
+    pack = build_offline_survival_pack({
+        "destination": destination,
+        "start_date": start_date,
+        "duration_days": duration_days,
+        "hotel_name": hotel_name,
+        "hotel_address": hotel_address,
+        "hotel_confirmation_code": hotel_confirmation_code,
+        "flight_number": flight_number,
+        "flight_confirmation_code": flight_confirmation_code,
+    })
+    return pack.model_dump()
 
 
 # Global instances for export

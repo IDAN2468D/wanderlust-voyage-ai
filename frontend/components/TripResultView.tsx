@@ -56,14 +56,15 @@ import { useCurrency } from "@/context/CurrencyContext";
 import { useAuth } from "@/context/AuthContext";
 import { getApiBaseUrl } from "@/utils/apiConfig";
 import { BookingPaymentModal } from "@/components/BookingPaymentModal";
-import { VisaComplianceCard } from "@/components/track-h/VisaComplianceCard";
 import dynamic from "next/dynamic";
+import { VisaComplianceCard } from "@/components/track-h/VisaComplianceCard";
 import { BlenderCityTourCard } from "@/components/track-h/BlenderCityTourCard";
 
-const VoiceConciergeOrb = dynamic(
-  () => import("@/components/track-h/VoiceConciergeOrb").then((m) => m.VoiceConciergeOrb),
+const OfflineVaultDrawer = dynamic(
+  () => import("@/components/track-h/OfflineVaultDrawer").then((m) => m.OfflineVaultDrawer),
   { ssr: false }
 );
+import { LayoverLoungeCard } from "@/components/track-h/LayoverLoungeCard";
 import { BentoTripOverview } from "@/components/ui-v5/BentoTripOverview";
 import TripDayRail from "@/components/ui-v6/TripDayRail";
 
@@ -239,6 +240,7 @@ export const TripResultView: React.FC<TripResultViewProps> = ({
   const [activeDay, setActiveDay] = useState<number | null>(1);
   const [lockedDays, setLockedDays] = useState<Record<number, boolean>>({});
   const [showGeoRoute, setShowGeoRoute] = useState(false);
+  const [isVaultOpen, setIsVaultOpen] = useState(false);
 
   // Co-Pilot Re-Planner Drawer state
   const [isReplanOpen, setIsReplanOpen] = useState(false);
@@ -724,6 +726,16 @@ export const TripResultView: React.FC<TripResultViewProps> = ({
             )}
 
             <button
+              type="button"
+              onClick={() => setIsVaultOpen(true)}
+              className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 text-xs px-3.5 py-2.5 rounded-2xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-800 dark:text-emerald-200 border border-emerald-500/35 transition font-semibold"
+              title="פתח כספת אופליין וכרטיסי מונית בשפה מקומית"
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>כספת Offline</span>
+            </button>
+
+            <button
               onClick={handlePrint}
               className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 text-xs px-3.5 py-2.5 rounded-2xl bg-elevated/70 hover:bg-elevated text-ink border border-hairline transition font-medium"
               title="הדפסה או שמירה כקובץ PDF"
@@ -988,13 +1000,6 @@ export const TripResultView: React.FC<TripResultViewProps> = ({
               tripId={sessionId}
               destination={destination}
               stops={tourVideoStops}
-            />
-
-            {/* Live Voice Concierge & Spatial Audio Phrasebook (Agent #37) */}
-            <VoiceConciergeOrb
-              destination={destination}
-              currency={currencyConfig.code === "EUR" ? "EUR" : currencyConfig.code === "USD" ? "USD" : "ILS"}
-              sessionId={sessionId}
             />
 
             {/* Structured Daily Schedule Accordion */}
@@ -2589,6 +2594,13 @@ export const TripResultView: React.FC<TripResultViewProps> = ({
               </div>
             </div>
 
+            {/* Smart Layover & Airport Lounge Navigator (Agent #38) */}
+            <LayoverLoungeCard
+              initialAirport="TLV"
+              initialLayoverHours={3.0}
+              travelDate={startDateFormatted}
+            />
+
             {/* Meta-Critic Audit Card */}
             {criticAudit && (
               <div className="p-5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 space-y-3">
@@ -3035,6 +3047,27 @@ export const TripResultView: React.FC<TripResultViewProps> = ({
           flightCostUsd: flightCost,
           hotelCostUsd: hotelCost,
         }}
+      />
+
+      {/* Offline PWA Trip Vault & Local-Script Taxi Cards Drawer (Agent #39) */}
+      <OfflineVaultDrawer
+        isOpen={isVaultOpen}
+        onClose={() => setIsVaultOpen(false)}
+        destination={destination}
+        tripId={sessionId}
+        startDate={startDateFormatted}
+        durationDays={durationDays}
+        hotelName={selectedHotel?.name}
+        hotelAddress={selectedHotel?.neighborhood}
+        flightNumber={recommendedFlight?.flight_number}
+        daySummaries={(structuredDays || []).map((d) => ({
+          day_number: d.day_number,
+          date_formatted: d.date_formatted || "",
+          title: d.title || `יום ${d.day_number}`,
+          highlights: [d.morning?.activity, d.afternoon?.activity, d.evening?.activity].filter(
+            (v): v is string => Boolean(v)
+          ),
+        }))}
       />
     </>
   );
