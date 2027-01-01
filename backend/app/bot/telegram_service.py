@@ -29,6 +29,7 @@ from app.bot.handlers.multi_city_handler import handle_multicity_command
 from app.bot.handlers.street_lens_handler import handle_lens_command
 from app.bot.layover_handler import handle_lounge_command
 from app.bot.tour_video_handler import handle_tourvideo_command
+from app.bot.hotel_twin_handler import handle_hoteltwin_command
 from app.bot.query_parser import (
     build_package_inline_keyboard, handle_visa_command, parse_vacation_query,
     render_package_email_html, render_telegram_package_card,
@@ -190,6 +191,8 @@ class TelegramVacationBotService:
             return await handle_lounge_command(self.client, chat_id, arg)
         if cmd == "/tourvideo":
             return await handle_tourvideo_command(self.client, chat_id, arg)
+        if cmd == "/hoteltwin":
+            return await handle_hoteltwin_command(self.client, chat_id, arg)
         if cmd == "/jetlag":
             return await handle_jetlag_command(self.client, chat_id, arg)
         if cmd == "/multicity":

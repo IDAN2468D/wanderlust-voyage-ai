@@ -59,6 +59,7 @@ import { getApiBaseUrl } from "@/utils/apiConfig";
 import { BookingPaymentModal } from "@/components/BookingPaymentModal";
 import { VisaComplianceCard } from "@/components/track-h/VisaComplianceCard";
 import { BlenderCityTourCard } from "@/components/track-h/BlenderCityTourCard";
+import { HotelTwinCard } from "@/components/track-h/HotelTwinCard";
 
 const DisruptionSwapBanner = dynamic(
   () => import("@/components/track-h/DisruptionSwapBanner").then((m) => m.DisruptionSwapBanner),
@@ -1032,6 +1033,14 @@ export const TripResultView: React.FC<TripResultViewProps> = ({
               stops={tourVideoStops}
             />
 
+            {/* Hotel 3D Sun, Noise & Walkability Digital Twin (Agent #48) */}
+            {selectedHotel && (
+              <HotelTwinCard
+                hotelName={selectedHotel.name}
+                city={destination}
+                checkInDate={startDateFormatted}
+              />
+            )}
             {/* Proactive Rain/Heat/Strike HITL Auto-Swapper (Agent #51) */}
             <DisruptionSwapBanner
               tripId={sessionId || "default_trip"}

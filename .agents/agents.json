@@ -267,6 +267,14 @@
       ]
     },
     {
+      "name": "hotel-3d-twin-specialist",
+      "description": "Analyzes hotel sunlight orientation, OSM nightlife noise index, and DEM walking slope grades with Zero-RCE Blender 5.3 RTX 5060 turntable rendering and automatic Three.js WebGL fallback (hotel_3d_twin_agent, Agent #48).",
+      "tool_module": "backend.app.tools.hotel_twin_tools",
+      "skills": [
+        "blender-city-tour-video"
+      ]
+    },
+    {
       "name": "disruption-auto-swapper-specialist",
       "description": "Proactively monitors active trips for heavy rain, extreme heat, and transit strikes, drafting Shabbat- and budget-safe indoor replacement proposals gated by mandatory HITL confirmation with double-tap idempotency (disruption_auto_swapper_agent, Agent #51).",
       "tool_module": "backend.app.tools.disruption_swap_tools",
