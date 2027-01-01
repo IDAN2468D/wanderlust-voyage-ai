@@ -25,6 +25,7 @@ export const metadata: Metadata = {
   title: "AgentTravelPlanner | תכנון חופשות ומסעות בהתאמה אישית",
   description:
     "גלו יעדים עוצרי נשימה ותכננו את החופשה המושלמת בעזרת 36+ מומחי טיולים חכמים מבוססי AI: טיסות, מלונות, כשרות, תקציב ומסלולים.",
+  manifest: "/manifest.json",
 };
 
 export default function RootLayout({
