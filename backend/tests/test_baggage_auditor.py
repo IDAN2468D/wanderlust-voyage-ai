@@ -212,7 +212,8 @@ def test_telegram_baggage_command_and_photo():
     ok = asyncio.run(baggage_handler.handle_baggage_command(client, "101", "Wizz Air 55x40x20 9.5kg"))
     assert ok["status"] == "ok" and ok["verdict"] == "GATE_FINE_RISK"
     assert "Wizz Air" in client.messages[-1]["text"]
-    assert 'dir="ltr"' in client.messages[-1]["text"]
+    assert "dir=" not in client.messages[-1]["text"]
+    assert "<code>40x30x20 cm</code>" in client.messages[-1]["text"]
 
     photo_ok = asyncio.run(
         baggage_handler.handle_baggage_photo(client, "101", PNG_BYTES, caption="/baggage Ryanair")

@@ -74,12 +74,12 @@ def format_baggage_telegram_html(res: BaggageAuditResponse) -> str:
     lines = [
         f"🧳 <b>ביקורת כבודה — {esc(res.airline_normalized)}</b>",
         f"סטטוס: <b>{_VERDICT_BADGE_HE.get(res.verdict, res.verdict)}</b>",
-        f"מותר ({esc(res.fare_tier)}): <code dir=\"ltr\">{esc(res.allowed_dims_cm)} cm</code> | <code dir=\"ltr\">{res.allowed_weight_kg:g} kg</code>",
+        f"מותר ({esc(res.fare_tier)}): <code>{esc(res.allowed_dims_cm)} cm</code> | <code>{res.allowed_weight_kg:g} kg</code>",
     ]
     if max(res.overflow_cm) > 0:
-        lines.append(f"חריגת מידות: <code dir=\"ltr\">{'×'.join(f'{v:g}' for v in res.overflow_cm)} cm</code>")
+        lines.append(f"חריגת מידות: <code>{'×'.join(f'{v:g}' for v in res.overflow_cm)} cm</code>")
     if res.overweight_kg > 0:
-        lines.append(f"חריגת משקל: <code dir=\"ltr\">+{res.overweight_kg:g} kg</code>")
+        lines.append(f"חריגת משקל: <code>+{res.overweight_kg:g} kg</code>")
     if res.potential_savings_ils > 0 or res.gate_penalty_cost_ils > 0:
         lines.append(
             f"💰 שדרוג אונליין: <b>₪{res.online_upgrade_cost_ils:,.0f}</b> (€{res.online_upgrade_cost_eur:g}) "
