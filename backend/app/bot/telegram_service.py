@@ -12,6 +12,7 @@ from app.bot.document_handler import handle_document_update
 from app.bot.group_poll_handler import handle_poll_command, handle_split_command
 from app.bot.handlers.disruption_swap_handler import handle_autoswap_command, handle_swap_callback
 from app.bot.handlers.circadian_handler import handle_jetlag_command
+from app.bot.handlers.aircraft_seat_handler import handle_seats_command
 from app.bot.handlers.swarm_v2_handlers import (
     get_session_mode, handle_claim_command, handle_diary_command, handle_guide_command,
     handle_radar_command, handle_shabbat_command, handle_sniper_command,
@@ -196,6 +197,8 @@ class TelegramVacationBotService:
             return await handle_hoteltwin_command(self.client, chat_id, arg)
         if cmd == "/jetlag":
             return await handle_jetlag_command(self.client, chat_id, arg)
+        if cmd == "/seats":
+            return await handle_seats_command(self.client, chat_id, arg)
         if cmd == "/multicity":
             return await handle_multicity_command(self.client, chat_id, arg)
         if cmd == "/vat":
