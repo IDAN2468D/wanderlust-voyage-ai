@@ -1275,6 +1275,15 @@ async def stream_multi_agent_execution(
     })
     await asyncio.sleep(0.1)
 
+    # Stage 15.95: Live Disruption Proactive Auto-Swapper (Agent #51, HITL-gated)
+    yield format_sse("step", {
+        "agent": "disruption_auto_swapper_agent",
+        "stage": "DISRUPTION_SWAP",
+        "status": "running",
+        "title": "[STAGE: DISRUPTION_SWAP] סריקת גשם/חום/שביתות להצעות החלפה (HITL)",
+        "message": f"בודק הפרעות צפויות ב-{destination} (אינו משנה מסלול ללא אישור)...",
+    })
+    await asyncio.sleep(0.05)
     # Stage 15.95: Street Sign, Transit Machine & Product AR Vision Lens (Agent #49)
     yield format_sse("step", {
         "agent": "street_vision_lens_agent",
@@ -1816,6 +1825,31 @@ def blender_tour_agent(
     return plan.model_dump()
 
 
+def disruption_swap_agent(
+    trip_id: str,
+    city: str,
+    target_date: str,
+    planned_activity: str,
+    is_outdoor: bool = True,
+    shabbat_observant: bool = False,
+    max_delta_ils: float = 150.0,
+) -> Dict[str, Any]:
+    """Agent #51 thin hook: evaluate disruptions and persist pending_hitl swap proposal."""
+    from app.api.disruption_swap_schemas import DisruptionCheckRequest
+    from app.tools.disruption_swap_tools import evaluate_live_disruption_swap
+
+    prop = evaluate_live_disruption_swap(
+        DisruptionCheckRequest(
+            trip_id=trip_id,
+            city=city,
+            target_date=target_date,
+            planned_activity=planned_activity,
+            is_outdoor=is_outdoor,
+            shabbat_observant=shabbat_observant,
+            max_delta_ils=max_delta_ils,
+        )
+    )
+    return prop.model_dump()
 def circadian_pacer_agent(
     destination: str,
     start_date: Optional[str] = None,

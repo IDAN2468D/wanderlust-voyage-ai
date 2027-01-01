@@ -597,6 +597,36 @@ async def generate_blender_city_tour_video(
 
 
 @mcp.tool()
+def evaluate_live_disruption_swap(
+    trip_id: str,
+    city: str,
+    target_date: str,
+    planned_activity: str,
+    is_outdoor: bool = True,
+    shabbat_observant: bool = False,
+    max_delta_ils: float = 150.0,
+) -> str:
+    """Agent #51: Evaluate rain/heat/strike disruption and draft a pending_hitl indoor swap (never auto-mutates)."""
+    import json
+
+    from app.api.disruption_swap_schemas import DisruptionCheckRequest
+    from app.tools.disruption_swap_tools import evaluate_live_disruption_swap as _eval_swap
+
+    prop = _eval_swap(
+        DisruptionCheckRequest(
+            trip_id=trip_id,
+            city=city,
+            target_date=target_date,
+            planned_activity=planned_activity,
+            is_outdoor=is_outdoor,
+            shabbat_observant=shabbat_observant,
+            max_delta_ils=max_delta_ils,
+        )
+    )
+    return json.dumps(prop.model_dump(), ensure_ascii=False)
+
+
+@mcp.tool()
 def build_jet_lag_circadian_plan(
     destination_city: str,
     departure_date: str,

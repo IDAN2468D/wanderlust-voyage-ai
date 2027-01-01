@@ -60,6 +60,10 @@ import { BookingPaymentModal } from "@/components/BookingPaymentModal";
 import { VisaComplianceCard } from "@/components/track-h/VisaComplianceCard";
 import { BlenderCityTourCard } from "@/components/track-h/BlenderCityTourCard";
 
+const DisruptionSwapBanner = dynamic(
+  () => import("@/components/track-h/DisruptionSwapBanner").then((m) => m.DisruptionSwapBanner),
+  { ssr: false }
+);
 const CircadianPacerTimeline = dynamic(
   () => import("@/components/track-h/CircadianPacerTimeline").then((m) => m.CircadianPacerTimeline),
   { ssr: false }
@@ -1028,6 +1032,13 @@ export const TripResultView: React.FC<TripResultViewProps> = ({
               stops={tourVideoStops}
             />
 
+            {/* Proactive Rain/Heat/Strike HITL Auto-Swapper (Agent #51) */}
+            <DisruptionSwapBanner
+              tripId={sessionId || "default_trip"}
+              city={destination}
+              targetDate={startDateFormatted && /^\d{2}\/\d{2}\/\d{4}$/.test(startDateFormatted) ? startDateFormatted : "15/10/2027"}
+              plannedActivity={structuredDays?.[0]?.morning?.activity || `סיור בוקר פתוח ב${destination}`}
+              shabbatObservant={Boolean(travelerMemory?.shabbat_observant)}
             {/* Jet-Lag & Circadian Pacer Timeline (Agent #50) */}
             <CircadianPacerTimeline
               destinationCity={destination}
