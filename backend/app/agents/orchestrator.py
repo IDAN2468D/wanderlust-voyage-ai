@@ -1256,6 +1256,22 @@ async def stream_multi_agent_execution(
     })
     await asyncio.sleep(0.1)
 
+    # Stage 15.95: Smart Layover & Airport Lounge Navigator (Agent #38)
+    yield format_sse("step", {
+        "agent": "layover_lounge_agent",
+        "stage": "LAYOVER_LOUNGE",
+        "status": "running",
+        "title": "[STAGE: LAYOVER_LOUNGE] סוכן טרקלינים וקונקשן חכם",
+        "message": f"בודק זכאות לטרקלינים ב-{origin.upper()} ובמרכזי קונקשן וזמני GO/STAY...",
+    })
+    _layover_res = layover_lounge_agent(airport_code=origin.upper() or "TLV", layover_hours=3.0)
+    yield format_sse("tool_call", {
+        "agent": "layover_lounge_agent",
+        "tool": "optimize_airport_layover_and_lounges",
+        "summary": f"{_layover_res.get('airport_code', 'TLV')}: {_layover_res.get('eligible_lounges_count', 0)} טרקלינים זכאים ({_layover_res.get('verdict_label_he', '')}).",
+    })
+    await asyncio.sleep(0.1)
+
     # Stage 15.10: Blender 3D City Tour Video (Agent #40 — explicit requests only)
     _video_keywords = ("video tour", "3d tour", "city tour video", "blender", "סרטון", "וידאו", "סיור תלת")
     if include_tour_video or any(
@@ -1666,6 +1682,23 @@ def receipt_menu_vision_agent(
         target_currency=target_currency,
         language=language,
         mime_type=mime_type,
+    )
+
+
+def layover_lounge_agent(
+    airport_code: str,
+    layover_hours: float = 3.0,
+    card_programs: Optional[List[str]] = None,
+    currency: str = "ILS",
+) -> Dict[str, Any]:
+    """Agent #38 thin hook: optimize airport lounge entitlements and GO/STAY layover safety."""
+    from app.tools.layover_lounge_tools import get_layover_summary_for_orchestrator
+
+    return get_layover_summary_for_orchestrator(
+        airport_code=airport_code,
+        layover_hours=layover_hours,
+        card_programs=card_programs,
+        currency=currency,
     )
 
 
