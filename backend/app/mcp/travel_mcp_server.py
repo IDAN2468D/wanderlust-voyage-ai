@@ -596,5 +596,31 @@ async def generate_blender_city_tour_video(
     return json.dumps(result, ensure_ascii=False)
 
 
+@mcp.tool()
+def build_jet_lag_circadian_plan(
+    destination_city: str,
+    departure_date: str,
+    origin_tz: str = "Asia/Jerusalem",
+    destination_tz: Optional[str] = None,
+    arrival_local_hour: int = 10,
+    chronotype: str = "balanced",
+) -> str:
+    """Agent #50 (MCP #24 on branch / V16 codename #30): Build a DST-safe circadian jet-lag plan."""
+    import json
+    from app.api.circadian_schemas import CircadianPlanRequest
+    from app.tools.circadian_pacer_tools import build_circadian_plan
+
+    safe_chrono = chronotype if chronotype in ("early_bird", "balanced", "night_owl") else "balanced"
+    req = CircadianPlanRequest(
+        origin_tz=origin_tz,
+        destination_city=destination_city,
+        destination_tz=destination_tz,
+        departure_date=departure_date,
+        arrival_local_hour=arrival_local_hour,
+        chronotype=safe_chrono,  # type: ignore[arg-type]
+    )
+    return json.dumps(build_circadian_plan(req).model_dump(), ensure_ascii=False)
+
+
 if __name__ == "__main__":
     mcp.run()

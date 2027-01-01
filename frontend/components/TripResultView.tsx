@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import dynamic from "next/dynamic";
 import {
   Plane,
   Calendar,
@@ -58,6 +59,11 @@ import { getApiBaseUrl } from "@/utils/apiConfig";
 import { BookingPaymentModal } from "@/components/BookingPaymentModal";
 import { VisaComplianceCard } from "@/components/track-h/VisaComplianceCard";
 import { BlenderCityTourCard } from "@/components/track-h/BlenderCityTourCard";
+
+const CircadianPacerTimeline = dynamic(
+  () => import("@/components/track-h/CircadianPacerTimeline").then((m) => m.CircadianPacerTimeline),
+  { ssr: false }
+);
 import { BentoTripOverview } from "@/components/ui-v5/BentoTripOverview";
 import TripDayRail from "@/components/ui-v6/TripDayRail";
 
@@ -982,6 +988,12 @@ export const TripResultView: React.FC<TripResultViewProps> = ({
               tripId={sessionId}
               destination={destination}
               stops={tourVideoStops}
+            />
+
+            {/* Jet-Lag & Circadian Pacer Timeline (Agent #50) */}
+            <CircadianPacerTimeline
+              destinationCity={destination}
+              departureDate={startDateFormatted}
             />
 
             {/* Structured Daily Schedule Accordion */}

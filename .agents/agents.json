@@ -265,6 +265,14 @@
       "skills": [
         "blender-city-tour-video"
       ]
+    },
+    {
+      "name": "circadian-pacer-specialist",
+      "description": "Computes DST-safe eastward/westward circadian schedules, light/caffeine/sleep windows, Day 1-2 itinerary pacing rules, RFC 5545 .ics exports, and Telegram /jetlag cards with general-wellness disclaimer (circadian_pacer_agent, Agent #50).",
+      "tool_module": "backend.app.tools.circadian_pacer_tools",
+      "skills": [
+        "jet-lag-circadian-pacer"
+      ]
     }
   ]
 }

@@ -10,6 +10,7 @@ from typing import Any, Dict, List, Optional
 from app.bot.calendar_bridge import handle_calendar_callback, handle_calendar_command
 from app.bot.document_handler import handle_document_update
 from app.bot.group_poll_handler import handle_poll_command, handle_split_command
+from app.bot.handlers.circadian_handler import handle_jetlag_command
 from app.bot.handlers.swarm_v2_handlers import (
     get_session_mode, handle_claim_command, handle_diary_command, handle_guide_command,
     handle_radar_command, handle_shabbat_command, handle_sniper_command,
@@ -174,6 +175,8 @@ class TelegramVacationBotService:
             return await dispatch[cmd](self.client, chat_id, arg)
         if cmd == "/tourvideo":
             return await handle_tourvideo_command(self.client, chat_id, arg)
+        if cmd == "/jetlag":
+            return await handle_jetlag_command(self.client, chat_id, arg)
         if cmd == "/plan" or is_swarm_planning_intent(text):
             return await run_swarm_for_telegram(self.client, chat_id, text)
 

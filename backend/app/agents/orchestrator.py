@@ -1275,6 +1275,24 @@ async def stream_multi_agent_execution(
             "summary": f"תוכנית סיור 3D מוכנה ({_tour_plan.get('total_frames', 0)} פריימים, profile={_tour_plan.get('profile', 'preview')}).",
         })
 
+    # Stage 15.11: Jet-Lag & Circadian Pacer (Agent #50 — triggered when |tz_delta| >= 4h)
+    _circadian = circadian_pacer_agent(destination=destination, start_date=start_date)
+    if abs(float(_circadian.get("tz_delta_hours", 0.0))) >= 4.0:
+        yield format_sse("step", {
+            "agent": "circadian_pacer_agent",
+            "stage": "CIRCADIAN_PACER",
+            "status": "running",
+            "title": "[STAGE: CIRCADIAN_PACER] סוכן הסתגלות לג'ט-לג ושעון ביולוגי",
+            "tz_delta_hours": _circadian["tz_delta_hours"],
+            "direction": _circadian["direction"],
+            "message": f"מחשב חלונות אור, קפאין וקצב ימים 1–2 ({_circadian['tz_delta_hours']:+.1f}h, {_circadian['direction']})...",
+        })
+        yield format_sse("tool_call", {
+            "agent": "circadian_pacer_agent",
+            "tool": "build_jet_lag_circadian_plan",
+            "summary": f"תוכנית ג'ט-לג מוכנה ({_circadian['estimated_adaptation_days']} ימי הסתגלות).",
+        })
+
     # Stage 16: Final Synthesis & Markdown Stream
     yield format_sse("step", {
         "agent": "travel_orchestrator",
@@ -1668,6 +1686,34 @@ def blender_tour_agent(
         lighting=lighting,
     )
     return plan.model_dump()
+
+
+def circadian_pacer_agent(
+    destination: str,
+    start_date: Optional[str] = None,
+    origin_tz: str = "Asia/Jerusalem",
+    arrival_local_hour: int = 10,
+    chronotype: str = "balanced",
+) -> Dict[str, Any]:
+    """Agent #50 thin hook: compute DST-safe circadian plan for long-haul trips."""
+    from datetime import datetime as _dt
+    from app.tools.circadian_pacer_tools import plan_jet_lag_for_orchestrator
+
+    dep_dmy: Optional[str] = None
+    if start_date:
+        for fmt in ("%d/%m/%Y", "%Y-%m-%d"):
+            try:
+                dep_dmy = _dt.strptime(start_date.strip(), fmt).strftime("%d/%m/%Y")
+                break
+            except ValueError:
+                continue
+    return plan_jet_lag_for_orchestrator(
+        destination=destination,
+        departure_date=dep_dmy,
+        origin_tz=origin_tz,
+        arrival_local_hour=arrival_local_hour,
+        chronotype=chronotype if chronotype in ("early_bird", "balanced", "night_owl") else "balanced",
+    )
 
 
 # Global instances for export
