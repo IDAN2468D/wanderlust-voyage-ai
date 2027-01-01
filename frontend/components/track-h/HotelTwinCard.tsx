@@ -49,7 +49,7 @@ export const HotelTwinCard: React.FC<HotelTwinCardProps> = ({
     let attempts = 0;
     const timer = setInterval(async () => {
       attempts += 1;
-      if (attempts > 40) { clearInterval(timer); return; }
+      if (attempts > 60) { clearInterval(timer); return; }
       try {
         const res = await fetch(`/api/hotels/3d-twin?job_id=${encodeURIComponent(jobId)}`, { cache: "no-store" });
         const job = await res.json().catch(() => null);

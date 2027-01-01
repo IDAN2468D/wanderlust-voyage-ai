@@ -197,6 +197,7 @@ def test_cpu_render_produces_real_mp4():
     if not shutil.which("ffmpeg"):
         pytest.skip("ffmpeg not installed")
     from app.api.hotel_twin_schemas import HotelTwinSceneJSON
-    from app.services.hotel_twin_cpu_render import render_cpu_mp4
+    from app.services.hotel_twin_cpu_render import FPS, FRAMES, HEIGHT, WIDTH, render_cpu_mp4
+    assert (WIDTH, HEIGHT) == (1280, 720) and FRAMES / FPS == 6  # 720p, 6 seconds
     data = render_cpu_mp4(HotelTwinSceneJSON(**_sample_scene()))
-    assert len(data) > 10_000 and b"ftyp" in data[:16]
+    assert len(data) > 100_000 and b"ftyp" in data[:16]
