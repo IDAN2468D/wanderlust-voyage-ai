@@ -32,6 +32,7 @@ from app.api.voice_routes import router as voice_router
 from app.api.offline_vault_routes import router as offline_vault_router
 from app.api.layover_routes import router as layover_router
 from app.api.family_balancer_routes import router as family_balancer_router
+from app.api.trip_studio_routes import router as trip_studio_router
 from app.tools.acp_gateway_tools import get_acp_manifest
 
 # Configure structured logging
@@ -134,6 +135,7 @@ app.include_router(voice_router, prefix="/api")
 app.include_router(offline_vault_router, prefix="/api")
 app.include_router(layover_router, prefix="/api")
 app.include_router(family_balancer_router, prefix="/api")
+app.include_router(trip_studio_router, prefix="/api")
 
 
 if __name__ == "__main__":

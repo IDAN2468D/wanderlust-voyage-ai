@@ -341,6 +341,15 @@
       "description": "Balances multi-generational itineraries with safest weakest-link daily walking caps (<=5km for toddler/senior), afternoon nap/rest windows, and stroller/step-free venue flags (family_accessibility_agent, Agent #56).",
       "tool_module": "backend.app.tools.family_accessibility_tools",
       "stage": "[STAGE: FAMILY_BALANCER]"
+    },
+    {
+      "name": "trip-studio-recalc-specialist",
+      "description": "Deterministic <50ms drag-and-drop itinerary recalculation engine computing daily/total ILS budgets, Haversine walking/transit minutes, pacing overload warnings (>4 stops/day), and live Shabbat cutoff gates (trip_studio_recalc_agent, Agent #59).",
+      "tool_module": "backend.app.tools.trip_studio_recalc_tools",
+      "stage": "[STAGE: TRIP_STUDIO_RECALC]",
+      "skills": [
+        "drag-drop-trip-studio"
+      ]
     }
   ]
 }
