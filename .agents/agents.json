@@ -267,6 +267,12 @@
       ]
     },
     {
+      "name": "duty-free-vat-tracker-specialist",
+      "description": "Tracks trip shopping receipts, calculates top-20 destination VAT refund eligibility and net ILS refunds, monitors the Israeli Customs $200/person exemption gauge, and hooks into Telegram /vat and /receipt Vision cards (duty_free_vat_tracker_agent, Agent #52).",
+      "tool_module": "backend.app.tools.duty_free_vat_tools",
+      "stage": "[STAGE: VAT_CUSTOMS_TRACKER]"
+    },
+    {
       "name": "street-vision-lens-specialist",
       "description": "RAM-only (<=5MB, magic-byte checked) visual decoder for foreign transit ticket kiosks, parking/ZTL signs, supermarket kosher/allergen ingredients, and OTC pharmacy labels with mandatory Hebrew disclaimers (street_vision_lens_agent, Agent #49).",
       "tool_module": "backend.app.tools.street_vision_lens_tools",

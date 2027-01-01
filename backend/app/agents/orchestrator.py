@@ -21,6 +21,7 @@ from app.tools.events_tools import search_seasonal_events_and_gems
 from app.tools.transit_tools import get_transit_guide
 from app.tools.culinary_tools import get_culinary_guide
 from app.tools.shopping_tools import get_shopping_and_tax_free
+from app.tools.duty_free_vat_tools import summarize_vat_for_orchestrator
 from app.tools.calendar_tools import generate_trip_calendar_pack
 from app.tools.sentinel_tools import get_ground_sentinel_alerts
 from app.tools.briefing_tools import generate_whatsapp_daily_briefings
@@ -1025,6 +1026,24 @@ async def stream_multi_agent_execution(
         ),
     })
     await asyncio.sleep(0.2)
+
+    vat_summary = summarize_vat_for_orchestrator(
+        destination=destination,
+        estimated_spend_usd=float(shopping_taxfree.get("projected_shopping_budget_usd") or 350.0),
+        travelers=travelers,
+    )
+    yield format_sse("step", {
+        "agent": "duty_free_vat_tracker_agent",
+        "stage": "VAT_CUSTOMS_TRACKER",
+        "status": "completed",
+        "title": "[STAGE: VAT_CUSTOMS_TRACKER] מעקב החזר מע\"מ וסף מכס ($200 לאדם)",
+        "message": (
+            f"סטטוס מכס: {vat_summary['customs_status']} | "
+            f"החזר מע\"מ נטו משוער: ₪{vat_summary['total_estimated_vat_refund_ils']:.2f}"
+        ),
+        **vat_summary,
+    })
+    await asyncio.sleep(0.1)
 
     # Stage 11: Calendar & Workspace Specialist
     calendar_events = plan_data.get("calendar_events") or generate_trip_calendar_pack(
