@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import uuid
@@ -18,6 +19,7 @@ from app.api.hotel_twin_schemas import (
     RenderStatus,
 )
 from app.services.blender_profiles import resolve_worker_config
+from app.services.hotel_twin_cpu_render import render_cpu_mp4
 from app.tools.hotel_twin_tools import analyze_hotel_3d_twin
 
 logger = logging.getLogger("hotel_twin_service")
@@ -56,6 +58,33 @@ async def probe_worker_online(worker_url: str, secret: str) -> bool:
         return False
 
 
+def _start_cpu_job(analysis: HotelTwinAnalysis) -> HotelTwinAnalysis:
+    """Queue lightweight CPU MP4 render (honest fallback when GPU worker offline)."""
+    job_id = uuid.uuid4().hex[:12]
+    rec: dict[str, Any] = {"job_id": job_id, "remote_id": "", "status": "rendering",
+                           "render_status": "rendering", "progress_pct": 20, "video_url": None,
+                           "error": None, "fallback_used": True, "render_engine": "cpu_fallback",
+                           "video_bytes": None}
+    _twin_jobs[job_id] = rec
+    scene = analysis.scene_json
+
+    async def _run() -> None:
+        try:
+            rec["video_bytes"] = await asyncio.to_thread(render_cpu_mp4, scene)
+            rec.update(status="completed", render_status="completed", progress_pct=100,
+                       video_url=f"/api/v1/hotels/3d-twin/{job_id}/file")
+        except Exception as exc:  # noqa: BLE001 - degrade to WebGL, never crash request
+            logger.warning("CPU hotel twin render failed: %s", exc)
+            rec.update(status="failed", render_status="webgl_fallback", error=str(exc), render_engine="webgl")
+
+    asyncio.create_task(_run())
+    analysis.job_id = job_id
+    analysis.render_status = "rendering"
+    analysis.fallback_used = True
+    analysis.render_engine = "cpu_fallback"
+    return analysis
+
+
 async def create_hotel_twin(req: HotelTwinRequest, live_network: bool = True) -> HotelTwinAnalysis:
     """Analyze hotel neighborhood and optionally dispatch GPU turntable MP4 render."""
     analysis = await analyze_hotel_3d_twin(req, live_network=live_network)
@@ -66,9 +95,7 @@ async def create_hotel_twin(req: HotelTwinRequest, live_network: bool = True) ->
 
     wurl, secret = resolve_worker_config()
     if not await probe_worker_online(wurl, secret):
-        analysis.render_status = "webgl_fallback"
-        analysis.fallback_used = True
-        return analysis
+        return _start_cpu_job(analysis)
 
     job_id = uuid.uuid4().hex[:12]
     try:
@@ -82,9 +109,7 @@ async def create_hotel_twin(req: HotelTwinRequest, live_network: bool = True) ->
             data = resp.json()
     except (httpx.HTTPError, ValueError) as exc:
         logger.warning("GPU worker hotel twin dispatch failed: %s", exc)
-        analysis.render_status = "webgl_fallback"
-        analysis.fallback_used = True
-        return analysis
+        return _start_cpu_job(analysis)
 
     remote_id = str(data.get("job_id") or "")
     remote_status = str(data.get("status") or "queued")
@@ -99,10 +124,12 @@ async def create_hotel_twin(req: HotelTwinRequest, live_network: bool = True) ->
         "progress_pct": int(data.get("progress_pct", 0)),
         "video_url": video_url,
         "error": data.get("error"),
+        "render_engine": "blender_gpu",
     }
     analysis.job_id = job_id
     analysis.render_status = render_status
     analysis.video_url = video_url
+    analysis.render_engine = "blender_gpu"
     return analysis
 
 
@@ -140,13 +167,20 @@ async def get_hotel_twin_job(job_id: str) -> HotelTwinJobResponse | None:
         video_url=rec.get("video_url"),
         error=rec.get("error"),
         fallback_used=bool(rec.get("fallback_used", False)),
+        render_engine=rec.get("render_engine", "webgl"),
     )
 
 
 async def stream_hotel_twin_video(job_id: str) -> StreamingResponse | None:
     """Stream completed turntable MP4 from GPU worker in 64KB chunks."""
     rec = _twin_jobs.get(job_id)
-    if not rec or rec.get("render_status") != "completed" or not rec.get("remote_id"):
+    if not rec or rec.get("render_status") != "completed":
+        return None
+    if rec.get("video_bytes"):
+        data = rec["video_bytes"]
+        return StreamingResponse(iter([data]), media_type="video/mp4",
+                                 headers={"Content-Length": str(len(data))})
+    if not rec.get("remote_id"):
         return None
     wurl, secret = resolve_worker_config()
 

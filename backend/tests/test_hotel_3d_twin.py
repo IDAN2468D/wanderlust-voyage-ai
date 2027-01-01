@@ -102,9 +102,19 @@ def test_offline_deterministic_fallback_and_webgl_status():
     a2 = asyncio.run(analyze_hotel_3d_twin(req, live_network=False))
     assert a1.fallback_used is True and a1.render_status == "webgl_fallback"
     assert a1.quietness_score == a2.quietness_score and a1.max_slope_percent > 0.0 and a1.scene_json is not None
-    with patch("app.services.hotel_twin_service.probe_worker_online", new=AsyncMock(return_value=False)):
-        res = asyncio.run(create_hotel_twin(req, live_network=False))
-    assert res.render_status == "webgl_fallback" and res.fallback_used is True and res.video_url is None
+    with patch("app.services.hotel_twin_service.probe_worker_online", new=AsyncMock(return_value=False)), \
+         patch("app.services.hotel_twin_service.render_cpu_mp4", return_value=b"\x00\x00\x00\x18ftypmp42fake"):
+        async def _cpu():
+            r = await create_hotel_twin(req, live_network=False)
+            for _ in range(50):
+                j = await __import__("app.services.hotel_twin_service", fromlist=["get_hotel_twin_job"]).get_hotel_twin_job(r.job_id)
+                if j.render_status == "completed":
+                    return r, j
+                await asyncio.sleep(0.05)
+            return r, j
+        res, job = asyncio.run(_cpu())
+    assert res.render_engine == "cpu_fallback" and res.fallback_used is True and res.job_id
+    assert job.render_status == "completed" and job.video_url and job.render_engine == "cpu_fallback"
 
 
 def test_worker_online_dispatches_queued_job():
@@ -163,12 +173,30 @@ def test_telegram_hoteltwin_command():
     assert req.hotel_name == "Hotel Eden" and req.city == "Rome" and req.check_in_date == "15/07/2027"
     sent: list[tuple[str, str]] = []
 
+    videos: list[bytes] = []
+
     class FakeClient:
         async def send_message(self, chat_id: str, text: str) -> dict:
             sent.append((chat_id, text))
             return {"ok": True}
 
-    with patch("app.services.hotel_twin_service.probe_worker_online", new=AsyncMock(return_value=False)):
+        async def send_video(self, chat_id: str, data: bytes, **kw) -> dict:
+            videos.append(data)
+            return {"ok": True}
+
+    with patch("app.services.hotel_twin_service.probe_worker_online", new=AsyncMock(return_value=False)), \
+         patch("app.services.hotel_twin_service.render_cpu_mp4", return_value=b"\x00\x00\x00\x18ftypmp42fake"):
         res = asyncio.run(mod.handle_hoteltwin_command(FakeClient(), "12345", "Hotel Eden, Rome 15/07/2027", live_network=False))
-    assert res["status"] == "ok" and res["render_status"] == "webgl_fallback"
-    assert len(sent) == 1 and "Hotel Eden" in sent[0][1] and "15/07/2027" in sent[0][1] and "WebGL" in sent[0][1]
+    assert res["status"] == "ok" and res["render_status"] == "completed" and res["video_sent"] is True
+    assert res["render_engine"] == "cpu_fallback" and len(videos) == 1
+    assert len(sent) == 1 and "Hotel Eden" in sent[0][1] and "15/07/2027" in sent[0][1]
+
+
+def test_cpu_render_produces_real_mp4():
+    import shutil
+    if not shutil.which("ffmpeg"):
+        pytest.skip("ffmpeg not installed")
+    from app.api.hotel_twin_schemas import HotelTwinSceneJSON
+    from app.services.hotel_twin_cpu_render import render_cpu_mp4
+    data = render_cpu_mp4(HotelTwinSceneJSON(**_sample_scene()))
+    assert len(data) > 10_000 and b"ftyp" in data[:16]
