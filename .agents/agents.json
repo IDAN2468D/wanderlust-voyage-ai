@@ -265,6 +265,12 @@
       "skills": [
         "blender-city-tour-video"
       ]
+    },
+    {
+      "name": "duty-free-vat-tracker-specialist",
+      "description": "Tracks trip shopping receipts, calculates top-20 destination VAT refund eligibility and net ILS refunds, monitors the Israeli Customs $200/person exemption gauge, and hooks into Telegram /vat and /receipt Vision cards (duty_free_vat_tracker_agent, Agent #52).",
+      "tool_module": "backend.app.tools.duty_free_vat_tools",
+      "stage": "[STAGE: VAT_CUSTOMS_TRACKER]"
     }
   ]
 }

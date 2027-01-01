@@ -58,6 +58,7 @@ import { getApiBaseUrl } from "@/utils/apiConfig";
 import { BookingPaymentModal } from "@/components/BookingPaymentModal";
 import { VisaComplianceCard } from "@/components/track-h/VisaComplianceCard";
 import { BlenderCityTourCard } from "@/components/track-h/BlenderCityTourCard";
+import { DutyFreeVatTrackerCard } from "@/components/track-h/DutyFreeVatTrackerCard";
 import { BentoTripOverview } from "@/components/ui-v5/BentoTripOverview";
 import TripDayRail from "@/components/ui-v6/TripDayRail";
 
@@ -2067,6 +2068,10 @@ export const TripResultView: React.FC<TripResultViewProps> = ({
             ) : (
               <div className="text-center py-10 text-ink-subtle text-xs">מדריך השופינג נטען...</div>
             )}
+            <DutyFreeVatTrackerCard
+              tripId={sessionId || `trip-${destination}`}
+              travelersCount={travelers || 1}
+            />
           </div>
         )}
 

@@ -10,6 +10,7 @@ import logging
 import os
 from typing import Any, Awaitable, Callable, Dict, List, Optional
 
+from app.bot.handlers.vat_tracker_handler import build_receipt_vat_markup
 from app.bot.live_translator_handler import handle_translator_voice_note
 from app.bot.reel_media_handler import contains_reel_url, handle_reel_url_update  # noqa: F401
 from app.bot.subscriber_store import get_voice_prefs
@@ -119,8 +120,9 @@ async def handle_photo_update(client: Any, msg: Dict[str, Any], search_engine: A
         except ValueError as exc:
             await client.send_message(chat_id, f"⚠️ {html.escape(str(exc), quote=False)}")
             return {"status": "error", "action": f"photo_{scan_mode}_invalid", "chat_id": chat_id, "file_id": file_id, "error": str(exc)}
-        await client.send_message(chat_id, _render_scan_html(scan_res, scan_mode))
-        return {"status": "ok", "action": f"photo_{scan_mode}_scan", "chat_id": chat_id, "file_id": file_id, "mode": scan_mode, "fallback_used": bool(scan_res.get("fallback_used"))}
+        vat_markup = build_receipt_vat_markup(scan_res, chat_id) if scan_mode == "receipt" else None
+        await client.send_message(chat_id, _render_scan_html(scan_res, scan_mode), reply_markup=vat_markup)
+        return {"status": "ok", "action": f"photo_{scan_mode}_scan", "chat_id": chat_id, "file_id": file_id, "mode": scan_mode, "fallback_used": bool(scan_res.get("fallback_used")), "vat_hook_attached": bool(vat_markup)}
 
     image_b64 = base64.b64encode(image_bytes).decode("ascii") if image_bytes else ""
     vision = await asyncio.to_thread(
