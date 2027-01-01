@@ -624,8 +624,8 @@ def test_mcp_tools_21_to_26_registered():
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
         and any(isinstance(d, ast.Call) and ast.unparse(d.func) == "mcp.tool" for d in node.decorator_list)
     ]
-    # 17 pre-existing tools (incl. generate_blender_city_tour_video) + 6 new + hotel 3D twin
-    assert len(tools) == 32
+    # 17 pre-existing tools (incl. generate_blender_city_tour_video) + 6 new + hotel 3D twin + baggage auditor
+    assert len(tools) == 33
     expected_new = [
         "create_price_sniper_watch",
         "trigger_gps_audio_guide",
@@ -634,16 +634,17 @@ def test_mcp_tools_21_to_26_registered():
         "compile_trip_memory_diary",
         "analyze_tourist_price_radar",
     ]
-    assert tools[-10] == "generate_blender_city_tour_video"
-    assert tools[-9] == "generate_hotel_3d_neighborhood_twin"
-    assert tools[-8] == "evaluate_live_disruption_swap"
-    assert tools[-7] == "build_jet_lag_circadian_plan"
-    assert tools[-6] == "optimize_multi_city_open_jaw_route"
-    assert tools[-5] == "calculate_duty_free_vat_refund"
-    assert tools[-4] == "analyze_street_transit_product_photo"
-    assert tools[-3] == "generate_travel_phrasebook"
-    assert tools[-2] == "build_offline_survival_pack"
-    assert tools[-1] == "optimize_airport_layover_and_lounges"
+    assert tools[-11] == "generate_blender_city_tour_video"
+    assert tools[-10] == "generate_hotel_3d_neighborhood_twin"
+    assert tools[-9] == "evaluate_live_disruption_swap"
+    assert tools[-8] == "build_jet_lag_circadian_plan"
+    assert tools[-7] == "optimize_multi_city_open_jaw_route"
+    assert tools[-6] == "calculate_duty_free_vat_refund"
+    assert tools[-5] == "analyze_street_transit_product_photo"
+    assert tools[-4] == "generate_travel_phrasebook"
+    assert tools[-3] == "build_offline_survival_pack"
+    assert tools[-2] == "optimize_airport_layover_and_lounges"
+    assert tools[-1] == "audit_airline_baggage_rules"
 
 
 def test_loc_budget_all_new_modules_le_200():

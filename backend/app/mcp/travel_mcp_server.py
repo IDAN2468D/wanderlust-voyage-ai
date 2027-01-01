@@ -828,5 +828,33 @@ def optimize_airport_layover_and_lounges(
     return json.dumps(optimize_layover_and_lounges(req).model_dump(), ensure_ascii=False)
 
 
+@mcp.tool()
+def audit_airline_baggage_rules(
+    airline: str,
+    length_cm: float,
+    width_cm: float,
+    depth_cm: float,
+    weight_kg: float,
+    fare_tier: str = "basic_personal",
+    flight_date: Optional[str] = None,
+) -> str:
+    """MCP #34 (Agent #54): Sorted-axis carry-on/checked audit & gate-fine savings in ILS across 15 TLV airlines."""
+    import json
+    from app.api.baggage_auditor_schemas import BaggageAuditRequest
+    from app.tools.baggage_auditor_tools import audit_baggage
+
+    tier = fare_tier if fare_tier in ("basic_personal", "cabin_priority", "checked_20kg") else "basic_personal"
+    req = BaggageAuditRequest(
+        airline=airline,
+        fare_tier=tier,  # type: ignore[arg-type]
+        length_cm=length_cm,
+        width_cm=width_cm,
+        depth_cm=depth_cm,
+        weight_kg=weight_kg,
+        flight_date=flight_date,
+    )
+    return json.dumps(audit_baggage(req).model_dump(), ensure_ascii=False)
+
+
 if __name__ == "__main__":
     mcp.run()

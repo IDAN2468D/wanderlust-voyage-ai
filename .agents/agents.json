@@ -335,6 +335,12 @@
       "skills": [
         "layover-lounge-optimizer"
       ]
+    },
+    {
+      "name": "baggage-vision-auditor-specialist",
+      "description": "Audits carry-on and checked luggage dimensions (sorted-axis) and optional RAM-only photos (<=5MB, magic-byte checked) against 15 TLV airlines, calculating gate-fine vs. online upgrade savings in ILS (baggage_vision_auditor_agent, Agent #54).",
+      "tool_module": "backend.app.tools.baggage_auditor_tools",
+      "stage": "[STAGE: BAGGAGE_AUDITOR]"
     }
   ]
 }
