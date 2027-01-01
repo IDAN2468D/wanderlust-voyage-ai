@@ -828,5 +828,26 @@ def optimize_airport_layover_and_lounges(
     return json.dumps(optimize_layover_and_lounges(req).model_dump(), ensure_ascii=False)
 
 
+@mcp.tool()
+def recalculate_drag_drop_itinerary(
+    days: list[dict[str, Any]],
+    shabbat_observant: bool = False,
+    budget_cap_ils: float = 10000.0,
+) -> str:
+    """MCP #39 (Agent #59): Recalculate budget (ILS), transit minutes, pacing, and Shabbat conflicts."""
+    import json
+    from app.api.trip_studio_schemas import TripStudioRecalcRequest
+    from app.tools.trip_studio_recalc_tools import (
+        recalculate_drag_drop_itinerary as _recalc_studio,
+    )
+
+    req = TripStudioRecalcRequest(
+        shabbat_observant=shabbat_observant,
+        budget_cap_ils=budget_cap_ils,
+        days=days,  # type: ignore[arg-type]
+    )
+    return json.dumps(_recalc_studio(req).model_dump(mode="json"), ensure_ascii=False)
+
+
 if __name__ == "__main__":
     mcp.run()
