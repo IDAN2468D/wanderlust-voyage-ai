@@ -380,6 +380,15 @@
       "skills": [
         "bleisure-per-diem-split"
       ]
+    },
+    {
+      "name": "aircraft-seat-specialist",
+      "description": "Analyzes common TLV fleet aircraft (787-9, 737-800, A321neo, A320, A350-900, 777-300ER) to recommend best/avoid seat zones by traveler priority, sun-side scenic heading, and Wi-Fi/power specs with deterministic offline fallback and Telegram /seats (aircraft_seat_agent, Agent #58).",
+      "tool_module": "backend.app.tools.aircraft_seat_tools",
+      "stage": "[STAGE: AIRCRAFT_SEATS]",
+      "skills": [
+        "aircraft-seat-intelligence"
+      ]
     }
   ]
 }
