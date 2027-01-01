@@ -57,7 +57,13 @@ import { useAuth } from "@/context/AuthContext";
 import { getApiBaseUrl } from "@/utils/apiConfig";
 import { BookingPaymentModal } from "@/components/BookingPaymentModal";
 import { VisaComplianceCard } from "@/components/track-h/VisaComplianceCard";
+import dynamic from "next/dynamic";
 import { BlenderCityTourCard } from "@/components/track-h/BlenderCityTourCard";
+
+const VoiceConciergeOrb = dynamic(
+  () => import("@/components/track-h/VoiceConciergeOrb").then((m) => m.VoiceConciergeOrb),
+  { ssr: false }
+);
 import { BentoTripOverview } from "@/components/ui-v5/BentoTripOverview";
 import TripDayRail from "@/components/ui-v6/TripDayRail";
 
@@ -982,6 +988,13 @@ export const TripResultView: React.FC<TripResultViewProps> = ({
               tripId={sessionId}
               destination={destination}
               stops={tourVideoStops}
+            />
+
+            {/* Live Voice Concierge & Spatial Audio Phrasebook (Agent #37) */}
+            <VoiceConciergeOrb
+              destination={destination}
+              currency={currencyConfig.code === "EUR" ? "EUR" : currencyConfig.code === "USD" ? "USD" : "ILS"}
+              sessionId={sessionId}
             />
 
             {/* Structured Daily Schedule Accordion */}

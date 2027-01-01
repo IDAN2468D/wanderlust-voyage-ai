@@ -1256,6 +1256,25 @@ async def stream_multi_agent_execution(
     })
     await asyncio.sleep(0.1)
 
+    # Stage 15.95: Live Voice Concierge & Spatial Audio Phrasebook (Agent #37)
+    yield format_sse("step", {
+        "agent": "voice_concierge_agent",
+        "stage": "VOICE_CONCIERGE",
+        "status": "running",
+        "title": "[STAGE: VOICE_CONCIERGE] קונסיירז' קולי חי ושיחון פונטי",
+        "message": f"מכין שיחון פונטי בעברית ותמיכה קולית חיה עבור {destination}...",
+    })
+    try:
+        _vc_pb = voice_concierge_agent(destination=destination, categories=["taxi", "allergy_kosher"])
+        _vc_count = len(_vc_pb.get("cards", []))
+    except Exception:
+        _vc_count = 0
+    yield format_sse("tool_call", {
+        "agent": "voice_concierge_agent",
+        "tool": "generate_travel_phrasebook",
+        "summary": f"שיחון קולי מוכן ({_vc_count} כרטיסי דיבור עם תעתיק עברי ו-BCP-47 TTS).",
+    })
+
     # Stage 15.10: Blender 3D City Tour Video (Agent #40 — explicit requests only)
     _video_keywords = ("video tour", "3d tour", "city tour video", "blender", "סרטון", "וידאו", "סיור תלת")
     if include_tour_video or any(
@@ -1668,6 +1687,21 @@ def blender_tour_agent(
         lighting=lighting,
     )
     return plan.model_dump()
+
+
+def voice_concierge_agent(
+    destination: str,
+    categories: Optional[List[str]] = None,
+    language: str = "he",
+) -> Dict[str, Any]:
+    """Agent #37 thin hook: build bilingual travel phrasebook with Hebrew phonetics."""
+    from app.tools.voice_concierge_tools import build_phrasebook_response
+
+    return build_phrasebook_response(
+        destination=destination,
+        categories=categories,
+        language=language,
+    )
 
 
 # Global instances for export
