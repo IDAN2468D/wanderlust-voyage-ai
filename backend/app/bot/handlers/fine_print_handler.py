@@ -43,13 +43,13 @@ def render_fine_print_html(res: FinePrintAuditResponse) -> str:
     if res.is_non_refundable:
         lines.append("⛔ <b>ללא החזר (Non-Refundable)</b>")
     elif res.free_cancellation_deadline:
-        lines.append(f"🗓️ <b>ביטול חינם עד:</b> <span dir=\"ltr\">{_esc(res.free_cancellation_deadline)}</span>")
+        lines.append(f"🗓️ <b>ביטול חינם עד:</b> <code>\u200e{_esc(res.free_cancellation_deadline)}</code>")
         if res.reminder_t48_date:
-            lines.append(f"⏰ <b>תזכורת מומלצת (T-48h):</b> <span dir=\"ltr\">{_esc(res.reminder_t48_date)}</span>")
+            lines.append(f"⏰ <b>תזכורת מומלצת (T-48h):</b> <code>\u200e{_esc(res.reminder_t48_date)}</code>")
     if res.hidden_fees:
-        lines.append(f"\n💸 <b>עמלות/פיקדונות שזוהו:</b> <span dir=\"ltr\">₪{res.total_hidden_fees_ils:,.2f}</span>")
+        lines.append(f"\n💸 <b>עמלות/פיקדונות שזוהו:</b> <code>\u200e₪{res.total_hidden_fees_ils:,.2f}</code>")
         for f in res.hidden_fees[:6]:
-            lines.append(f"• {_esc(f.label_he)} — <span dir=\"ltr\">{f.amount_local:g} {f.currency} (₪{f.amount_ils:,.0f})</span>")
+            lines.append(f"• {_esc(f.label_he)} — <code>\u200e{f.amount_local:g} {f.currency} (₪{f.amount_ils:,.0f})</code>")
     else:
         lines.append("\n✅ לא זוהו עמלות נסתרות בטקסט שסופק.")
     if res.traps_he:
@@ -131,8 +131,8 @@ async def handle_fine_print_callback(client: Any, cb_id: str, chat_id: str, data
     if not already:
         await client.send_message(
             chat_id,
-            f"⏰ <b>תזכורת ביטול הופעלה!</b>\nנזכיר לכם ב-<span dir=\"ltr\">{_esc(t48)}</span> "
-            f"(48 שעות לפני מועד הביטול החינמי: <span dir=\"ltr\">{_esc(entry['free_cancellation_deadline'])}</span>).",
+            f"⏰ <b>תזכורת ביטול הופעלה!</b>\nנזכיר לכם ב-<code>\u200e{_esc(t48)}</code> "
+            f"(48 שעות לפני מועד הביטול החינמי: <code>\u200e{_esc(entry['free_cancellation_deadline'])}</code>).",
         )
     return {"status": "ok", "action": "fp_rem", "chat_id": chat_id, "reminder_t48_date": t48, "idempotent": already}
 

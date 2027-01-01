@@ -201,6 +201,8 @@ def test_telegram_fineprint_command_and_fp_rem_callback(monkeypatch: pytest.Monk
     assert ok1["status"] == "ok" and ok1["idempotent"] is False
     assert ok2["status"] == "ok" and ok2["idempotent"] is True
     assert handler.get_reminder_record(token)["confirmed"] is True
+    for sent in client.messages:
+        assert "<span" not in sent["text"] and "dir=" not in sent["text"]
 
 
 def test_new_modules_loc_cap_and_no_disk_writes():
