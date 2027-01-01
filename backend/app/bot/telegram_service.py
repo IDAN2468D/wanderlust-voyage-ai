@@ -20,6 +20,7 @@ from app.bot.handlers.swarm_v2_handlers import (
 )
 from app.bot.handlers.fine_print_handler import handle_fine_print_callback, handle_fine_print_command
 from app.bot.handlers.vat_tracker_handler import handle_add_vat_callback, handle_vat_command
+from app.bot.handlers.bleisure_handler import handle_bleisure_command
 from app.bot.handlers.vault_handler import handle_vault_command
 from app.bot.handlers.traveler_dna_handler import handle_dna_command
 from app.bot.hitl_callbacks import create_telegram_hitl_card, handle_session_callback, handle_watch_command, resolve_hitl_callback
@@ -212,6 +213,8 @@ class TelegramVacationBotService:
             return await handle_vat_command(self.client, chat_id, arg)
         if cmd == "/fineprint":
             return await handle_fine_print_command(self.client, chat_id, arg)
+        if cmd == "/bleisure":
+            return await handle_bleisure_command(self.client, chat_id, arg)
         if cmd == "/vault":
             return await handle_vault_command(self.client, chat_id, arg)
         if cmd == "/dna":

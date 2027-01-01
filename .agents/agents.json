@@ -371,6 +371,15 @@
       "description": "Audits carry-on and checked luggage dimensions (sorted-axis) and optional RAM-only photos (<=5MB, magic-byte checked) against 15 TLV airlines, calculating gate-fine vs. online upgrade savings in ILS (baggage_vision_auditor_agent, Agent #54).",
       "tool_module": "backend.app.tools.baggage_auditor_tools",
       "stage": "[STAGE: BAGGAGE_AUDITOR]"
+    },
+    {
+      "name": "bleisure-per-diem-split-specialist",
+      "description": "Enforces corporate hotel-night and daily meal per-diem caps, builds exact penny-balanced Work vs. Personal expense ledgers, and exports formula-safe UTF-8-BOM CSV reports with Telegram /bleisure support (bleisure_expense_agent, Agent #57).",
+      "tool_module": "backend.app.tools.bleisure_expense_tools",
+      "stage": "[STAGE: BLEISURE_SPLIT]",
+      "skills": [
+        "bleisure-per-diem-split"
+      ]
     }
   ]
 }
