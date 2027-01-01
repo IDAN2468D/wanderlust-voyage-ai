@@ -22,7 +22,14 @@ from app.api.a2a_routes import (
 from app.api.vision_scan_routes import router as vision_scan_router
 from app.api.swarm_v2_routes import router as swarm_v2_router
 from app.api.blender_tour_routes import router as blender_tour_router
-from app.api.hotel_twin_routes import router as hotel_twin_router
+from app.api.disruption_swap_routes import router as disruption_swap_router
+from app.api.circadian_routes import router as circadian_router
+from app.api.multi_city_routes import router as multi_city_router
+from app.api.vat_tracker_routes import router as vat_tracker_router
+from app.api.street_lens_routes import router as street_lens_router
+from app.api.voice_routes import router as voice_router
+from app.api.offline_vault_routes import router as offline_vault_router
+from app.api.layover_routes import router as layover_router
 from app.tools.acp_gateway_tools import get_acp_manifest
 
 # Configure structured logging
@@ -111,7 +118,14 @@ app.include_router(a2a_router, prefix="/api")
 app.include_router(vision_scan_router, prefix="/api")
 app.include_router(swarm_v2_router, prefix="/api")
 app.include_router(blender_tour_router, prefix="/api")
-app.include_router(hotel_twin_router, prefix="/api")
+app.include_router(disruption_swap_router, prefix="/api")
+app.include_router(circadian_router, prefix="/api")
+app.include_router(multi_city_router, prefix="/api")
+app.include_router(vat_tracker_router, prefix="/api")
+app.include_router(street_lens_router, prefix="/api")
+app.include_router(voice_router, prefix="/api")
+app.include_router(offline_vault_router, prefix="/api")
+app.include_router(layover_router, prefix="/api")
 
 
 if __name__ == "__main__":
