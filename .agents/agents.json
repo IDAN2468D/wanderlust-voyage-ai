@@ -335,6 +335,12 @@
       "skills": [
         "layover-lounge-optimizer"
       ]
+    },
+    {
+      "name": "family-accessibility-specialist",
+      "description": "Balances multi-generational itineraries with safest weakest-link daily walking caps (<=5km for toddler/senior), afternoon nap/rest windows, and stroller/step-free venue flags (family_accessibility_agent, Agent #56).",
+      "tool_module": "backend.app.tools.family_accessibility_tools",
+      "stage": "[STAGE: FAMILY_BALANCER]"
     }
   ]
 }
