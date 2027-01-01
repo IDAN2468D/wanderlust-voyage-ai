@@ -28,6 +28,11 @@ WORKER_POST_TIMEOUT_SEC = 5.0
 STREAM_CHUNK_BYTES = 64 * 1024
 
 _twin_jobs: dict[str, dict[str, Any]] = {}
+# Cache + single-flight: site and Telegram asking for the same hotel/date
+# share ONE render instead of competing for the free-tier CPU.
+_job_by_key: dict[str, str] = {}
+_render_semaphore = asyncio.Semaphore(1)  # one CPU render at a time; rest queue
+_MAX_CACHED_JOBS = 6
 
 
 def _headers(secret: str) -> dict[str, str]:
@@ -58,28 +63,61 @@ async def probe_worker_online(worker_url: str, secret: str) -> bool:
         return False
 
 
-def _start_cpu_job(analysis: HotelTwinAnalysis) -> HotelTwinAnalysis:
-    """Queue lightweight CPU MP4 render (honest fallback when GPU worker offline)."""
+def _cache_key(req: HotelTwinRequest) -> str:
+    return "|".join((req.hotel_name.strip().lower(), req.city.strip().lower(), req.check_in_date))
+
+
+def _evict_old_jobs() -> None:
+    """Keep at most _MAX_CACHED_JOBS finished jobs (video bytes in RAM)."""
+    finished = [jid for jid, r in _twin_jobs.items() if r.get("render_status") in ("completed", "webgl_fallback")]
+    for jid in finished[:-_MAX_CACHED_JOBS] if len(finished) > _MAX_CACHED_JOBS else []:
+        _twin_jobs.pop(jid, None)
+        for key, val in list(_job_by_key.items()):
+            if val == jid:
+                _job_by_key.pop(key, None)
+
+
+def _start_cpu_job(analysis: HotelTwinAnalysis, req: HotelTwinRequest | None = None) -> HotelTwinAnalysis:
+    """Queue CPU MP4 render, reusing a cached/in-flight job for the same hotel+date."""
+    key = _cache_key(req) if req is not None else ""
+    if key:
+        existing = _twin_jobs.get(_job_by_key.get(key, ""))
+        if existing is not None and existing.get("render_status") in ("queued", "rendering", "completed"):
+            analysis.job_id = existing["job_id"]
+            analysis.render_status = existing["render_status"]
+            analysis.video_url = existing.get("video_url")
+            analysis.fallback_used = True
+            analysis.render_engine = "cpu_fallback"
+            return analysis
     job_id = uuid.uuid4().hex[:12]
-    rec: dict[str, Any] = {"job_id": job_id, "remote_id": "", "status": "rendering",
-                           "render_status": "rendering", "progress_pct": 20, "video_url": None,
+    rec: dict[str, Any] = {"job_id": job_id, "remote_id": "", "status": "queued",
+                           "render_status": "queued", "progress_pct": 5, "video_url": None,
                            "error": None, "fallback_used": True, "render_engine": "cpu_fallback",
                            "video_bytes": None}
     _twin_jobs[job_id] = rec
+    if key:
+        _job_by_key[key] = job_id
     scene = analysis.scene_json
 
     async def _run() -> None:
-        try:
-            rec["video_bytes"] = await asyncio.to_thread(render_cpu_mp4, scene)
-            rec.update(status="completed", render_status="completed", progress_pct=100,
-                       video_url=f"/api/v1/hotels/3d-twin/{job_id}/file")
-        except Exception as exc:  # noqa: BLE001 - degrade to WebGL, never crash request
-            logger.warning("CPU hotel twin render failed: %s", exc)
-            rec.update(status="failed", render_status="webgl_fallback", error=str(exc), render_engine="webgl")
+        async with _render_semaphore:  # serialize: concurrent renders starve free CPU
+            rec.update(status="rendering", render_status="rendering", progress_pct=20)
+            try:
+                rec["video_bytes"] = await asyncio.to_thread(
+                    render_cpu_mp4, scene,
+                    lambda pct: rec.update(progress_pct=max(rec["progress_pct"], pct)))
+                rec.update(status="completed", render_status="completed", progress_pct=100,
+                           video_url=f"/api/v1/hotels/3d-twin/{job_id}/file")
+            except Exception as exc:  # noqa: BLE001 - degrade to WebGL, never crash request
+                logger.warning("CPU hotel twin render failed: %s", exc)
+                rec.update(status="failed", render_status="webgl_fallback", error=str(exc), render_engine="webgl")
+                if key and _job_by_key.get(key) == job_id:
+                    _job_by_key.pop(key, None)  # allow retry after failure
+            _evict_old_jobs()
 
     asyncio.create_task(_run())
     analysis.job_id = job_id
-    analysis.render_status = "rendering"
+    analysis.render_status = "queued"
     analysis.fallback_used = True
     analysis.render_engine = "cpu_fallback"
     return analysis
@@ -95,7 +133,7 @@ async def create_hotel_twin(req: HotelTwinRequest, live_network: bool = True) ->
 
     wurl, secret = resolve_worker_config()
     if not await probe_worker_online(wurl, secret):
-        return _start_cpu_job(analysis)
+        return _start_cpu_job(analysis, req)
 
     job_id = uuid.uuid4().hex[:12]
     try:
@@ -109,7 +147,7 @@ async def create_hotel_twin(req: HotelTwinRequest, live_network: bool = True) ->
             data = resp.json()
     except (httpx.HTTPError, ValueError) as exc:
         logger.warning("GPU worker hotel twin dispatch failed: %s", exc)
-        return _start_cpu_job(analysis)
+        return _start_cpu_job(analysis, req)
 
     remote_id = str(data.get("job_id") or "")
     remote_status = str(data.get("status") or "queued")
