@@ -1032,6 +1032,7 @@ export const TripResultView: React.FC<TripResultViewProps> = ({
             <CircadianPacerTimeline
               destinationCity={destination}
               departureDate={startDateFormatted}
+            />
             {/* Multi-City Open-Jaw & Rail-vs-Flight Optimizer (Agent #47) */}
             <MultiCityRouteCard
               initialCities={destination.includes(",") ? destination.split(",").map((c) => c.trim()) : undefined}
