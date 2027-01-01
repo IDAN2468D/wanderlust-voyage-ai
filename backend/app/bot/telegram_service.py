@@ -23,6 +23,7 @@ from app.bot.live_translator_handler import (
 from app.bot.location_concierge_handler import handle_location_update
 from app.bot.media_handler import contains_reel_url, handle_photo_update, handle_reel_url_update, handle_voice_update
 from app.bot.sos_briefing_handler import handle_morning_command, handle_sos_command
+from app.bot.handlers.multi_city_handler import handle_multicity_command
 from app.bot.handlers.street_lens_handler import handle_lens_command
 from app.bot.layover_handler import handle_lounge_command
 from app.bot.tour_video_handler import handle_tourvideo_command
@@ -183,6 +184,8 @@ class TelegramVacationBotService:
             return await handle_lounge_command(self.client, chat_id, arg)
         if cmd == "/tourvideo":
             return await handle_tourvideo_command(self.client, chat_id, arg)
+        if cmd == "/multicity":
+            return await handle_multicity_command(self.client, chat_id, arg)
         if cmd == "/vat":
             return await handle_vat_command(self.client, chat_id, arg)
         if cmd == "/plan" or is_swarm_planning_intent(text):

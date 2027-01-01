@@ -267,6 +267,14 @@
       ]
     },
     {
+      "name": "multi-city-route-specialist",
+      "description": "Computes 2-opt multi-city ordering, Open-Jaw vs. Round-Trip flight savings, and door-to-door High-Speed Rail vs. Internal Flight scoring with baggage fees and deterministic offline corridor fallback (multi_city_route_agent, Agent #47).",
+      "tool_module": "backend.app.tools.multi_city_route_tools",
+      "skills": [
+        "multi-city-open-jaw-optimizer"
+      ]
+    },
+    {
       "name": "duty-free-vat-tracker-specialist",
       "description": "Tracks trip shopping receipts, calculates top-20 destination VAT refund eligibility and net ILS refunds, monitors the Israeli Customs $200/person exemption gauge, and hooks into Telegram /vat and /receipt Vision cards (duty_free_vat_tracker_agent, Agent #52).",
       "tool_module": "backend.app.tools.duty_free_vat_tools",
