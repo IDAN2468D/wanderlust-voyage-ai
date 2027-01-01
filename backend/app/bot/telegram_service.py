@@ -17,6 +17,7 @@ from app.bot.handlers.swarm_v2_handlers import (
     handle_radar_command, handle_shabbat_command, handle_sniper_command,
     handle_swarm_v2_callback, handle_swarm_v2_location, handle_swarm_v2_media, is_guide_mode_active,
 )
+from app.bot.handlers.fine_print_handler import handle_fine_print_callback, handle_fine_print_command
 from app.bot.handlers.vat_tracker_handler import handle_add_vat_callback, handle_vat_command
 from app.bot.handlers.vault_handler import handle_vault_command
 from app.bot.hitl_callbacks import create_telegram_hitl_card, handle_session_callback, handle_watch_command, resolve_hitl_callback
@@ -106,6 +107,8 @@ class TelegramVacationBotService:
             return await handle_swarm_v2_callback(self.client, cb_id, chat_id, data)
         if data.startswith("add_vat:"):
             return await handle_add_vat_callback(self.client, cb_id, chat_id, data)
+        if data.startswith("fp_rem:"):
+            return await handle_fine_print_callback(self.client, cb_id, chat_id, data)
         if data.startswith("email:"):
             pid = data.split(":", 1)[1].strip()
             pkg = self._get_package_by_id(pid)
@@ -200,6 +203,8 @@ class TelegramVacationBotService:
             return await handle_multicity_command(self.client, chat_id, arg)
         if cmd == "/vat":
             return await handle_vat_command(self.client, chat_id, arg)
+        if cmd == "/fineprint":
+            return await handle_fine_print_command(self.client, chat_id, arg)
         if cmd == "/vault":
             return await handle_vault_command(self.client, chat_id, arg)
         if cmd == "/plan" or is_swarm_planning_intent(text):

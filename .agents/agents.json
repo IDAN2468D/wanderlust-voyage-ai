@@ -335,6 +335,15 @@
       "skills": [
         "layover-lounge-optimizer"
       ]
+    },
+    {
+      "name": "booking-fine-print-guardian-specialist",
+      "description": "Audits hotel, rental car, activity, and flight confirmations strictly in RAM with PII/card redaction, surfaces hidden city/resort/deposit fees in ILS/USD/EUR, calculates free-cancellation deadlines and T-48h reminders, and wires MCP #33 and Telegram /fineprint (fine_print_guardian_agent, Agent #53).",
+      "tool_module": "backend.app.tools.fine_print_guardian_tools",
+      "stage": "[STAGE: FINE_PRINT_GUARDIAN]",
+      "skills": [
+        "booking-fine-print-guardian"
+      ]
     }
   ]
 }
