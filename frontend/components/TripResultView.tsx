@@ -58,7 +58,6 @@ import { getApiBaseUrl } from "@/utils/apiConfig";
 import { BookingPaymentModal } from "@/components/BookingPaymentModal";
 import dynamic from "next/dynamic";
 import { VisaComplianceCard } from "@/components/track-h/VisaComplianceCard";
-import dynamic from "next/dynamic";
 import { BlenderCityTourCard } from "@/components/track-h/BlenderCityTourCard";
 
 const VoiceConciergeOrb = dynamic(
