@@ -597,39 +597,6 @@ async def generate_blender_city_tour_video(
 
 
 @mcp.tool()
-def build_offline_survival_pack(
-    destination: str,
-    start_date: Optional[str] = None,
-    duration_days: int = 5,
-    hotel_name: Optional[str] = None,
-    hotel_address: Optional[str] = None,
-    hotel_confirmation_code: Optional[str] = None,
-    flight_number: Optional[str] = None,
-    flight_confirmation_code: Optional[str] = None,
-    airport_code: Optional[str] = None,
-    language: str = "he",
-) -> str:
-    """Agent #39: Compile a SHA-256 checksummed, PII-free OfflineSurvivalPack with local-script Taxi Cards."""
-    import json
-
-    from app.tools.offline_vault_tools import build_offline_survival_pack as _build_pack
-
-    pack = _build_pack({
-        "destination": destination,
-        "start_date": start_date,
-        "duration_days": duration_days,
-        "hotel_name": hotel_name,
-        "hotel_address": hotel_address,
-        "hotel_confirmation_code": hotel_confirmation_code,
-        "flight_number": flight_number,
-        "flight_confirmation_code": flight_confirmation_code,
-        "airport_code": airport_code,
-        "language": language if language in ("he", "en") else "he",
-    })
-    return json.dumps(pack.model_dump(), ensure_ascii=False)
-
-
-@mcp.tool()
 def optimize_airport_layover_and_lounges(
     airport_code: str,
     layover_hours: float = 3.0,
