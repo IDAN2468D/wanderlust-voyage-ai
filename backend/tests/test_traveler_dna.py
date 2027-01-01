@@ -101,6 +101,9 @@ def test_tampered_luxury_score_rejected(monkeypatch: pytest.MonkeyPatch) -> None
     assert verdict.valid is False
     assert verdict.reason == "signature_mismatch"
 
+    unstripped = passport.model_copy(update={"pii_stripped": False})
+    assert verify_traveler_dna_passport(unstripped).reason == "pii_not_stripped"
+
 
 def test_zero_pii_scrubbing_removes_email_phone_card_passport() -> None:
     raw = TravelerDnaInput(
@@ -210,7 +213,9 @@ def test_telegram_dna_command_and_jsonld_attachment(monkeypatch: pytest.MonkeyPa
     result = asyncio.run(handler.handle_dna_command(client, "7701", "בוטיק שקט allergies=<script>x()</script>,peanuts"))
     assert result["status"] == "ok"
     assert result["document_sent"] is True
-    assert client.messages and "<script>" not in client.messages[0]["text"]
+    msg_html = client.messages[0]["text"]
+    assert "<script>" not in msg_html
+    assert "<span" not in msg_html and "dir=" not in msg_html
     assert client.docs and client.docs[0]["filename"] == "traveler-dna-passport.jsonld"
     doc = json.loads(client.docs[0]["bytes"].decode("utf-8"))
     assert doc["@type"] == "TravelerDnaPassport"

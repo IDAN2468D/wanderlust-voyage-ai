@@ -125,6 +125,14 @@ def verify_traveler_dna_passport(passport: TravelerDnaPassport) -> TravelerDnaVe
             context_urn=passport.context_urn,
             issued_at_date=passport.issued_at_date,
         )
+    if not passport.pii_stripped:
+        return TravelerDnaVerifyResponse(
+            valid=False,
+            reason="pii_not_stripped",
+            context_urn=passport.context_urn,
+            issued_at_date=passport.issued_at_date,
+            pii_clean=False,
+        )
     expected = compute_passport_signature(_unsigned_passport_body(passport))
     if not hmac.compare_digest(expected, passport.signature_sha256):
         return TravelerDnaVerifyResponse(

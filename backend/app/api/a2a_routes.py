@@ -105,10 +105,18 @@ async def get_agent_card() -> AgentCard:
 
 def _create_or_403(payload: A2ATaskRequest, tenant_id: str) -> A2ATaskResponse:
     if payload.traveler_dna is not None:
+        from pydantic import ValidationError
+
         from app.api.traveler_dna_schemas import TravelerDnaPassport
         from app.tools.traveler_dna_tools import verify_traveler_dna_passport
 
-        passport = TravelerDnaPassport.model_validate(payload.traveler_dna)
+        try:
+            passport = TravelerDnaPassport.model_validate(payload.traveler_dna)
+        except ValidationError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Malformed traveler_dna passport: {exc.error_count()} validation error(s).",
+            ) from exc
         check = verify_traveler_dna_passport(passport)
         if not check.valid:
             raise HTTPException(
