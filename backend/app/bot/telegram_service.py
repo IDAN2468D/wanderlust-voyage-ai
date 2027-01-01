@@ -18,6 +18,7 @@ from app.bot.handlers.swarm_v2_handlers import (
     handle_swarm_v2_callback, handle_swarm_v2_location, handle_swarm_v2_media, is_guide_mode_active,
 )
 from app.bot.handlers.vat_tracker_handler import handle_add_vat_callback, handle_vat_command
+from app.bot.handlers.vault_handler import handle_vault_command
 from app.bot.hitl_callbacks import create_telegram_hitl_card, handle_session_callback, handle_watch_command, resolve_hitl_callback
 from app.bot.live_translator_handler import (
     handle_phrasebook_command, handle_translate_command, handle_voice_callback, handle_voice_mode_command,
@@ -199,6 +200,8 @@ class TelegramVacationBotService:
             return await handle_multicity_command(self.client, chat_id, arg)
         if cmd == "/vat":
             return await handle_vat_command(self.client, chat_id, arg)
+        if cmd == "/vault":
+            return await handle_vault_command(self.client, chat_id, arg)
         if cmd == "/plan" or is_swarm_planning_intent(text):
             return await run_swarm_for_telegram(self.client, chat_id, text)
 
