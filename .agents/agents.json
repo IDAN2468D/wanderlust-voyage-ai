@@ -267,6 +267,14 @@
       ]
     },
     {
+      "name": "disruption-auto-swapper-specialist",
+      "description": "Proactively monitors active trips for heavy rain, extreme heat, and transit strikes, drafting Shabbat- and budget-safe indoor replacement proposals gated by mandatory HITL confirmation with double-tap idempotency (disruption_auto_swapper_agent, Agent #51).",
+      "tool_module": "backend.app.tools.disruption_swap_tools",
+      "skills": [
+        "live-disruption-auto-swapper"
+      ]
+    },
+    {
       "name": "circadian-pacer-specialist",
       "description": "Computes DST-safe eastward/westward circadian schedules, light/caffeine/sleep windows, Day 1-2 itinerary pacing rules, RFC 5545 .ics exports, and Telegram /jetlag cards with general-wellness disclaimer (circadian_pacer_agent, Agent #50).",
       "tool_module": "backend.app.tools.circadian_pacer_tools",

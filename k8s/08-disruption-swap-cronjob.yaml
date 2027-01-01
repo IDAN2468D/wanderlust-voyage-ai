@@ -1,0 +1,46 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: wanderlust-disruption-auto-swapper
+  namespace: wanderlust
+  labels:
+    app: wanderlust-disruption-auto-swapper
+    app.kubernetes.io/name: wanderlust-disruption-auto-swapper
+    app.kubernetes.io/part-of: wanderlust-voyage-ai
+spec:
+  # Every 6 hours — scans active trips and drafts HITL indoor swap cards (never auto-mutates)
+  schedule: "0 */6 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        metadata:
+          labels:
+            app: wanderlust-disruption-auto-swapper
+            app.kubernetes.io/name: wanderlust-disruption-auto-swapper
+            app.kubernetes.io/part-of: wanderlust-voyage-ai
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: disruption-swap-scanner
+              image: wanderlust-backend:local
+              imagePullPolicy: IfNotPresent
+              command:
+                - sh
+                - -c
+                - |
+                  set -eu
+                  echo "Scanning active trips for heavy rain, extreme heat, or transit strikes..."
+                  RESP=$(curl -fsS -X POST "http://backend:8001/api/v1/disruptions/scan-active" \
+                    -H "Content-Type: application/json")
+                  echo "Scan response: $RESP"
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 200m
+                  memory: 128Mi
